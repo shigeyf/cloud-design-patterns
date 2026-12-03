@@ -1,10 +1,10 @@
-# Cloud Pattern Lab
+# Cloud Design Patterns Lab
 
 [English](README.md)
 
-クラウドデザインパターンの挙動と、Azure での構成例を学べる日本語の Web アプリです。デモはブラウザー内で実行され、Azure のアカウントやバックエンドは不要です。
+クラウドデザインパターンの挙動と、Azure での構成例を学べる Web アプリです。共通画面と再試行デモは日英両対応で、ほかのデモは現在日本語のみです。ブラウザー内で実行され、Azure のアカウントやバックエンドは不要です。
 
-現在は **45パターン**を収録しています。Microsoft Learn の Cloud Design Patterns 44件に、関連パターンの Transactional Outbox を加えた構成です。一覧から英語・日本語の名称で検索し、分野を絞って開けます。
+現在は Transactional Outbox を含む **45パターン**を収録しています。一覧から英語・日本語の名称で検索し、分野を絞って開けます。
 
 操作はパターンに合わせて、ステップ再生または負荷・障害・構成の切り替えを利用します。各ページにパターンの解説、操作結果、Azure サービスの構成例、注意点、公式資料を掲載しています。
 
@@ -30,7 +30,7 @@ npm run build
 npm run preview
 ```
 
-`app/` で実行した `npm run build` は型チェック後に `app/dist/` を生成し、`npm run preview` は本番ビルドをローカルで配信します。ファイルを直接開きたい場合は、既存の [単体 HTML デモ](samples/queue-based-load-leveling/index.html) を使ってください。React 版は `index.html` をダブルクリックするのではなく、上のコマンドで起動します。
+`app/` で実行した `npm run build` は型チェック後に `app/dist/` を生成し、`npm run preview` は本番ビルドをローカルで配信します。プレビュー URL の `/#/patterns/retry` を開き、正常・一時障害・継続障害を比較できます。「次の試行」を押すたびに、再試行あり・なしの結果と待ち時間を確認できます。「リセット」は選択したシナリオと再試行上限を維持します。言語切替やアニメーションのオン・オフで結果は変わりません。
 
 ## Azure Static Web Apps へデプロイする
 

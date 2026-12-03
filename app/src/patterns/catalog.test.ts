@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { patterns } from ".";
 
-const official = [
+const catalogBaseline = [
   "Ambassador", "Anti-Corruption Layer", "Asynchronous Request-Reply", "Backends for Frontends",
   "Bulkhead", "Cache-Aside", "Choreography", "Circuit Breaker", "Claim Check",
   "Compensating Transaction", "Competing Consumers", "Compute Resource Consolidation", "CQRS",
@@ -15,10 +15,10 @@ const official = [
 ] as const;
 
 describe("full catalog", () => {
-  it("covers Microsoft's 44 cloud patterns plus Transactional Outbox exactly once", () => {
+  it("keeps every pattern in the existing catalog exactly once", () => {
     const names = patterns.map(pattern => pattern.englishTitle);
     expect(new Set(names).size).toBe(45);
-    expect(names).toEqual(expect.arrayContaining([...official, "Transactional Outbox"]));
+    expect(names).toEqual(expect.arrayContaining([...catalogBaseline, "Transactional Outbox"]));
     expect(names).toHaveLength(45);
   });
 
@@ -37,9 +37,13 @@ describe("full catalog", () => {
     }
   });
 
-  it("uses the official exception URL for Rate Limiting", () => {
-    expect(patterns.find(pattern => pattern.id === "rate-limiting")?.references[0].url)
-      .toBe("https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern");
+  it.each([
+    ["rate-limiting", "rate-limiting-pattern"],
+    ["geode", "geodes"],
+    ["deployment-stamps", "deployment-stamp"],
+  ])("links %s to the official pattern path", (id, path) => {
+    expect(patterns.find(pattern => pattern.id === id)?.references[0].url)
+      .toBe(`https://learn.microsoft.com/en-us/azure/architecture/patterns/${path}`);
   });
 
   it("matches each implementation wave and leaves no hidden conditional registration", () => {
