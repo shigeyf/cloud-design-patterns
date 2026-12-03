@@ -8,6 +8,9 @@
     "location": {
       "value": "${AZURE_LOCATION}"
     },
+    "staticWebAppLocation": {
+      "value": "${AZURE_STATIC_WEB_APP_LOCATION=}"
+    },
     "staticWebAppSku": {
       "value": "${AZURE_STATIC_WEB_APP_SKU=Free}"
     },

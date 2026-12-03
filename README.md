@@ -44,6 +44,15 @@ azd up
 
 `azd` deploys `infra/main.bicep` at subscription scope using the environment name and region selected by `azd env new`. By default, it creates a resource group and a Free SKU Azure Static Web App, then builds `app/` and deploys `app/dist/`.
 
+The resource group region (`AZURE_LOCATION`) and the Static Web App's supported region can be set independently. For example, to use Japan East for the resource group and East Asia for the Static Web App, set these before `azd up`:
+
+```sh
+azd env set AZURE_LOCATION japaneast
+azd env set AZURE_STATIC_WEB_APP_LOCATION eastasia
+```
+
+For local use, an omitted or empty `AZURE_STATIC_WEB_APP_LOCATION` retains the previous behavior of using `AZURE_LOCATION`, which must then support Static Web Apps. An unsupported region is never automatically replaced with another region.
+
 To use the Standard SKU for organizational use, set this before `azd up`:
 
 ```sh
@@ -61,7 +70,9 @@ azd env set AZURE_STATIC_WEB_APP_NAME "<static-web-app-name>"
 
 ### Deploy production with GitHub Actions
 
-CI runs on pushes to `dev` and pull requests targeting `dev` or `main`. Without Azure credentials, it checks application tests, types and builds, deployment helpers, Bicep, and workflow syntax.
+CI runs on pushes to `dev` and pull requests targeting `dev` or `main`. Without Azure credentials, it checks application tests, types and builds, deployment pre/post checks, Bicep, and workflow syntax.
+
+`.github/scripts/deployment-checks.mjs` only validates settings before deployment and checks the served build afterward. AZD performs the actual resource and application deployment.
 
 CD runs on pushes to `main`. It validates the actual deployment commit using the reusable CI workflow, waits for GitHub Environment approval, authenticates with OIDC, then runs `azd provision` followed by `azd deploy web`. Deployments to production are serialized without canceling an in-progress deployment when another push arrives. The Job Summary reports the URL, and a smoke check verifies that the expected build's HTML, JavaScript, and CSS are served. There is no manual trigger or PR preview deployment.
 
@@ -135,7 +146,7 @@ With the default subject configuration, append `:environment:azure-prod-cd` to t
 
 ### 3. Register Environment Variables
 
-Under Settings → Environments → `azure-prod-cd`, add these eight **Environment variables**. All are required; missing values, whitespace, and invalid names fail CD. These identifiers are not authentication secrets, so use Variables.
+Under Settings → Environments → `azure-prod-cd`, add these nine **Environment variables**. All are required; missing values, whitespace, and invalid names fail CD. These identifiers are not authentication secrets, so use Variables.
 
 | Variable | Value |
 | --- | --- |
@@ -143,14 +154,15 @@ Under Settings → Environments → `azure-prod-cd`, add these eight **Environme
 | `AZURE_SUBSCRIPTION_ID` | Target Azure subscription ID |
 | `AZURE_CLIENT_ID` | The identity's `clientId`, not its `principalId` |
 | `AZURE_ENV_NAME` | `azure-prod-cd` |
-| `AZURE_LOCATION` | A Static Web Apps region identifier, for example `eastasia` |
+| `AZURE_LOCATION` | Resource group / AZD region identifier, for example `japaneast` |
+| `AZURE_STATIC_WEB_APP_LOCATION` | A Static Web Apps region identifier, for example `eastasia` |
 | `AZURE_RESOURCE_GROUP` | Your explicit application resource group name, 1–90 characters |
 | `AZURE_STATIC_WEB_APP_NAME` | Your explicit Azure application name, 1–40 letters, digits, hyphens, or underscores |
 | `AZURE_STATIC_WEB_APP_SKU` | `Free` for personal hosting, or paid `Standard` when an SLA is needed |
 
 The application name is the Azure resource name, not `azure.yaml.name` or the displayed application title. Resource group names allow letters, digits, `_`, `-`, `.`, `(`, and `)`, and cannot end in a period.
 
-`AZURE_LOCATION` applies to both the application resource group and Static Web App. Do not assume arbitrary regions such as `japaneast` are supported. Also check subscription policy and quota restrictions.
+`AZURE_LOCATION` and `AZURE_STATIC_WEB_APP_LOCATION` may differ. Production CD requires both explicitly and does not fall back to the resource group region when the SWA region is missing. Pre-deployment checks validate region identifier syntax only, not service availability. Choose a SWA-supported region and check subscription policy and quota restrictions.
 
 ```sh
 az provider show --namespace Microsoft.Web \
@@ -160,6 +172,8 @@ az provider show --namespace Microsoft.Web \
 Static content is distributed globally; choosing a region does not guarantee delivery or storage only within Japan. Free has no SLA.
 
 Bicep creates or updates the named resource group. An existing resource group is not referenced read-only; its location and tags are managed too, so a dedicated group is recommended. Keep environment name, resource group name, application name, and region unchanged for routine reruns. Changing them can create different resources or change resource associations.
+
+Changing `AZURE_STATIC_WEB_APP_LOCATION` does not automatically migrate an existing app. Review migration steps, such as redeploying to a new resource, before changing a deployed app's region. The resolved SWA region is also saved to the AZD environment through the Bicep output with the same name.
 
 No client secret, `AZURE_CREDENTIALS`, PAT, or pre-registered Static Web Apps Deployment Token is needed. AZD authenticates using OIDC and obtains the deployment token at runtime. The current static application also needs no runtime identity, database, ACR, Key Vault, or custom domain. Do not commit or publish `.azure/` or tokens as artifacts.
 

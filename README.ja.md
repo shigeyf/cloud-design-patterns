@@ -44,6 +44,15 @@ azd up
 
 `azd env new` で入力した環境名とリージョンを使って `infra/main.bicep` をサブスクリプションスコープでデプロイします。既定値ではFree SKUの Azure Static Web Apps とリソースグループを作成し、その後 `app/` をビルドして `app/dist/` をデプロイします。
 
+リソースグループのリージョン（`AZURE_LOCATION`）と Static Web App の対応リージョンは別々に指定できます。例えば RG を Japan East、Static Web App を East Asia にする場合は、`azd up` 前に次を設定します。
+
+```sh
+azd env set AZURE_LOCATION japaneast
+azd env set AZURE_STATIC_WEB_APP_LOCATION eastasia
+```
+
+ローカル利用で `AZURE_STATIC_WEB_APP_LOCATION` が未指定または空文字の場合は、従来どおり `AZURE_LOCATION` を使用します。その場合も Static Web Apps の対応リージョンが必要です。未対応リージョンを別の対応地域に自動変更する処理はありません。
+
 組織用途でStandard SKUを使う場合は、`azd up` 前に次を設定します。
 
 ```sh
@@ -61,7 +70,9 @@ azd env set AZURE_STATIC_WEB_APP_NAME "<static-web-app-name>"
 
 ### GitHub Actions から本番に展開する
 
-CI は `dev` への push と、`dev` / `main` をマージ先とする PR で動きます。Azure 認証なしで、アプリのテスト・型チェック・ビルド、展開ヘルパー、Bicep、ワークフローを検証します。
+CI は `dev` への push と、`dev` / `main` をマージ先とする PR で動きます。Azure 認証なしで、アプリのテスト・型チェック・ビルド、展開前後のチェック用スクリプト、Bicep、ワークフローを検証します。
+
+`.github/scripts/deployment-checks.mjs` は、展開前の設定値検証と展開後の配信確認だけを行います。リソースやアプリの展開自体は AZD が行います。
 
 CD は `main` への push で起動します。展開対象のコミット自体を共通 CI で再検証し、GitHub Environment の承認後に OIDC で認証して `azd provision` → `azd deploy web` を実行します。同じ本番環境への同時展開を防ぎ、進行中の展開は後続 push で強制中断しません。成功時は Job Summary に URL を表示し、そのビルドの HTML・JavaScript・CSS の配信を確認します。手動実行や PR プレビュー展開は行いません。
 
@@ -135,7 +146,7 @@ gh api repos/shigeyf/cloud-design-patterns/actions/oidc/customization/sub
 
 ### 3. Environment Variables を登録する
 
-Settings → Environments → `azure-prod-cd` の **Environment variables** に次の 8 項目を登録します。すべて必須で、欠落や空白、不正な名前は CD でエラーになります。識別子は認証秘密ではないので Variables を使います。
+Settings → Environments → `azure-prod-cd` の **Environment variables** に次の 9 項目を登録します。すべて必須で、欠落や空白、不正な名前は CD でエラーになります。識別子は認証秘密ではないので Variables を使います。
 
 | 変数 | 値 |
 | --- | --- |
@@ -143,14 +154,15 @@ Settings → Environments → `azure-prod-cd` の **Environment variables** に�
 | `AZURE_SUBSCRIPTION_ID` | 対象の Azure Subscription ID |
 | `AZURE_CLIENT_ID` | 上で作成した Identity の `clientId`。`principalId` ではありません |
 | `AZURE_ENV_NAME` | `azure-prod-cd` |
-| `AZURE_LOCATION` | Static Web Apps が対応するリージョン識別子。例: `eastasia` |
+| `AZURE_LOCATION` | リソースグループ／AZD のリージョン識別子。例: `japaneast` |
+| `AZURE_STATIC_WEB_APP_LOCATION` | Static Web Apps が対応するリージョン識別子。例: `eastasia` |
 | `AZURE_RESOURCE_GROUP` | 別途指定するアプリ用リソースグループ名（1〜90文字） |
 | `AZURE_STATIC_WEB_APP_NAME` | 別途指定する Azure 上のアプリ名（英数字・ハイフン・アンダースコア、1〜40文字） |
 | `AZURE_STATIC_WEB_APP_SKU` | 個人公開用は `Free`。SLA が必要な場合は有料の `Standard` |
 
 アプリ名は Azure のリソース名です。`azure.yaml.name` や画面タイトルを変更する設定ではありません。RG 名は英数字などの文字・数字、`_`、`-`、`.`、`(`、`)` を使用でき、末尾を `.` にできません。
 
-`AZURE_LOCATION` はアプリ用 RG と Static Web App の両方に使います。`japaneast` などを任意に選べるとは限りません。対象サブスクリプションのサービス対応地域、ポリシー、クォータも確認してください。
+`AZURE_LOCATION` と `AZURE_STATIC_WEB_APP_LOCATION` は異なっていて構いません。本番 CD は両方の明示指定が必要で、SWA 専用リージョンが未設定でも RG のリージョンには戻しません。展開前チェックはリージョン識別子の形式を検証するだけで、サービスの対応地域や利用可否を保証しません。SWA の対応リージョンと対象サブスクリプションのポリシー、クォータを確認して指定してください。
 
 ```sh
 az provider show --namespace Microsoft.Web \
@@ -160,6 +172,8 @@ az provider show --namespace Microsoft.Web \
 静的コンテンツはグローバル配信されます。リージョン指定は日本だけに配信・保存する保証ではありません。Free には SLA がありません。
 
 指定した RG は Bicep が作成・更新します。既存 RG も参照のみにはならず、場所やタグの管理に影響するため、専用 RG を推奨します。通常の再実行では環境名・RG 名・アプリ名・リージョンを固定してください。変更すると別リソースが作られたり、既存リソースとの関連付けが変わったりします。
+
+`AZURE_STATIC_WEB_APP_LOCATION` を変えても既存アプリは自動移行されません。配置済みアプリのリージョンを変える場合は、別リソースへの再展開などの移行手順を確認してください。解決済みの SWA リージョンは同名の Bicep 出力として AZD 環境に保存されます。
 
 クライアントシークレット、`AZURE_CREDENTIALS`、PAT、事前登録する Static Web Apps Deployment Token は不要です。AZD が OIDC で認証し、Deployment Token を実行時に取得します。アプリ用の実行 ID、DB、ACR、Key Vault、独自ドメインも現行構成では不要です。`.azure/` やトークンをコミット・成果物公開しないでください。
 

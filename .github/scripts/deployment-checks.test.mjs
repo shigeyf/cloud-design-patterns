@@ -1,25 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateDeploymentEnvironment, verifyDeployment } from "./deployment.mjs";
+import { validateDeploymentEnvironment, verifyDeployment } from "./deployment-checks.mjs";
 
 const environment = {
   AZURE_TENANT_ID: "11111111-1111-1111-1111-111111111111",
   AZURE_SUBSCRIPTION_ID: "22222222-2222-2222-2222-222222222222",
   AZURE_CLIENT_ID: "33333333-3333-3333-3333-333333333333",
   AZURE_ENV_NAME: "azure-prod-cd",
-  AZURE_LOCATION: "eastasia",
+  AZURE_LOCATION: "japaneast",
+  AZURE_STATIC_WEB_APP_LOCATION: "eastasia",
   AZURE_RESOURCE_GROUP: "rg-explicit-production",
   AZURE_STATIC_WEB_APP_NAME: "cloud-pattern-lab",
   AZURE_STATIC_WEB_APP_SKU: "Free",
 };
 
-test("accepts explicit production settings and Azure naming length limits", () => {
+test("accepts independent resource group and Static Web App regions and Azure naming length limits", () => {
   assert.doesNotThrow(() => validateDeploymentEnvironment(environment));
   assert.doesNotThrow(() =>
     validateDeploymentEnvironment({
       ...environment,
       AZURE_RESOURCE_GROUP: "a".repeat(90),
       AZURE_STATIC_WEB_APP_NAME: "a".repeat(40),
+      AZURE_STATIC_WEB_APP_LOCATION: environment.AZURE_LOCATION,
       AZURE_STATIC_WEB_APP_SKU: "Standard",
     }),
   );
@@ -27,10 +29,12 @@ test("accepts explicit production settings and Azure naming length limits", () =
 
 test("rejects missing deployment variables rather than using implicit resource names", () => {
   for (const name of Object.keys(environment)) {
-    assert.throws(
-      () => validateDeploymentEnvironment({ ...environment, [name]: " " }),
-      new RegExp(name),
-    );
+    for (const value of [undefined, "", " "]) {
+      assert.throws(
+        () => validateDeploymentEnvironment({ ...environment, [name]: value }),
+        new RegExp(name),
+      );
+    }
   }
 });
 
@@ -39,6 +43,7 @@ test("rejects incorrect environment, identifiers, SKU, and resource names", () =
     ["AZURE_ENV_NAME", "dev"],
     ["AZURE_TENANT_ID", "not-a-guid"],
     ["AZURE_LOCATION", "East Asia"],
+    ["AZURE_STATIC_WEB_APP_LOCATION", "East Asia"],
     ["AZURE_STATIC_WEB_APP_SKU", "free"],
     ["AZURE_RESOURCE_GROUP", "a".repeat(91)],
     ["AZURE_RESOURCE_GROUP", "rg-invalid."],

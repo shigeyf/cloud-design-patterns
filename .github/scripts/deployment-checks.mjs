@@ -5,6 +5,7 @@ export function validateDeploymentEnvironment(env) {
     "AZURE_CLIENT_ID",
     "AZURE_ENV_NAME",
     "AZURE_LOCATION",
+    "AZURE_STATIC_WEB_APP_LOCATION",
     "AZURE_RESOURCE_GROUP",
     "AZURE_STATIC_WEB_APP_NAME",
     "AZURE_STATIC_WEB_APP_SKU",
@@ -27,8 +28,10 @@ export function validateDeploymentEnvironment(env) {
   if (env.AZURE_ENV_NAME !== "azure-prod-cd") {
     throw new Error("AZURE_ENV_NAME must be azure-prod-cd");
   }
-  if (!/^[a-z][a-z0-9]+$/.test(env.AZURE_LOCATION)) {
-    throw new Error("AZURE_LOCATION must be an Azure region identifier, such as eastasia");
+  for (const name of ["AZURE_LOCATION", "AZURE_STATIC_WEB_APP_LOCATION"]) {
+    if (!/^[a-z][a-z0-9]+$/.test(env[name])) {
+      throw new Error(`${name} must be an Azure region identifier, such as eastasia`);
+    }
   }
   if (
     env.AZURE_RESOURCE_GROUP.length > 90 ||

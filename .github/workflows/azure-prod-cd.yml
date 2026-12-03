@@ -34,6 +34,7 @@ jobs:
       AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME }}
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+      AZURE_STATIC_WEB_APP_LOCATION: ${{ vars.AZURE_STATIC_WEB_APP_LOCATION }}
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       AZURE_STATIC_WEB_APP_NAME: ${{ vars.AZURE_STATIC_WEB_APP_NAME }}
       AZURE_STATIC_WEB_APP_SKU: ${{ vars.AZURE_STATIC_WEB_APP_SKU }}
@@ -60,7 +61,7 @@ jobs:
             exit 1
           fi
           node --input-type=module <<'JS'
-          import { validateDeploymentEnvironment } from './.github/scripts/deployment.mjs';
+          import { validateDeploymentEnvironment } from './.github/scripts/deployment-checks.mjs';
           validateDeploymentEnvironment(process.env);
           JS
 
@@ -88,6 +89,7 @@ jobs:
             --location "$AZURE_LOCATION" \
             --no-prompt
           azd env set AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP" --no-prompt
+          azd env set AZURE_STATIC_WEB_APP_LOCATION "$AZURE_STATIC_WEB_APP_LOCATION" --no-prompt
           azd env set AZURE_STATIC_WEB_APP_NAME "$AZURE_STATIC_WEB_APP_NAME" --no-prompt
           azd env set AZURE_STATIC_WEB_APP_SKU "$AZURE_STATIC_WEB_APP_SKU" --no-prompt
 
@@ -118,7 +120,7 @@ jobs:
           for attempt in {1..6}; do
             if node --input-type=module <<'JS'
           import { readFile } from 'node:fs/promises';
-          import { verifyDeployment } from './.github/scripts/deployment.mjs';
+          import { verifyDeployment } from './.github/scripts/deployment-checks.mjs';
           await verifyDeployment(process.env.SERVICE_WEB_URI, await readFile('app/dist/index.html', 'utf8'));
           JS
             then
