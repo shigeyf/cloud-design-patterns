@@ -1,0 +1,71 @@
+.throttling-learning .throttling-flow {
+  display: grid;
+  justify-items: center;
+  padding: .45rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+}
+.throttling-learning .throttling-node {
+  display: grid;
+  min-width: 0;
+  padding: .25rem .4rem;
+  border: 1px solid var(--control);
+  border-radius: .4rem;
+  background: var(--inset);
+  text-align: center;
+  font-size: .79rem;
+  overflow-wrap: anywhere;
+}
+.throttling-learning .throttling-boundary { border: 3px double var(--control); }
+.throttling-learning .throttling-branches { display: grid; width: 100%; }
+.throttling-learning .throttling-fork {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: .35rem;
+}
+.throttling-learning .throttling-fork::before {
+  content: "";
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 50%;
+  height: .3rem;
+  border-block-end: 1px solid var(--control);
+  background: linear-gradient(var(--control), var(--control)) center / 1px 100% no-repeat;
+}
+.throttling-learning .throttling-branch { display: grid; grid-template-rows: auto 1fr; }
+.throttling-learning .throttling-track {
+  position: relative;
+  justify-self: center;
+  width: 0;
+  height: 1rem;
+  border-inline-start: 2px solid var(--good);
+  color: var(--good);
+}
+.throttling-learning .throttling-track::after {
+  content: "";
+  position: absolute;
+  inset: auto auto .1rem -.28rem;
+  width: .32rem;
+  height: .32rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.throttling-learning .throttling-reject-track { border-inline-start-style: dashed; color: var(--bad); border-color: currentColor; }
+.throttling-learning .throttling-reject { border-style: dashed; border-color: var(--bad); }
+.throttling-learning .throttling-track i {
+  position: absolute;
+  top: 0;
+  left: -.3rem;
+  width: .46rem;
+  height: .46rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+}
+.motion-enabled .throttling-learning .throttling-track i { animation: throttling-flow-send 290ms ease-in; }
+.motion-enabled .throttling-learning .throttling-branch .throttling-track i { animation-delay: 250ms; }
+.motion-disabled .throttling-learning .throttling-track i { animation: none; }
+@keyframes throttling-flow-send {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: .8; transform: translateY(.6rem); }
+}

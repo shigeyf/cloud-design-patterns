@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { breakerModel, defaultBreakerSettings } from "./model";
 import type { BreakerSettings } from "./model";
 
-function run(count: number, overrides: Partial<BreakerSettings> = {}) {
+function run(count: number, overrides: Partial<BreakerSettings> & { retry?: boolean } = {}) {
   const settings = { ...defaultBreakerSettings, ...overrides };
   let state = breakerModel.initial(settings);
   return Array.from({ length: count }, () => {
@@ -38,5 +38,31 @@ describe("circuit breaker", () => {
     const states = run(8, { outage: 1, threshold: 1, cooldown: 1 });
     expect(states.slice(3, 7).map(state => state.attemptedPhase)).toEqual(["closed", "open", "half-open", "closed"]);
     expect(states.slice(3, 7).map(state => state.protected.last)).toEqual(["failure", "blocked", "success", "success"]);
+  });
+
+  it("blocks a retry when the initial failure trips the breaker without advancing cooldown", () => {
+    const states = run(8, { retry: true, threshold: 1, cooldown: 2, outage: 2 });
+    const [tripped, firstBlocked, secondBlocked, probe, closed] = states.slice(3);
+
+    expect(tripped.attempts).toEqual({ direct: ["failure", "failure"], protected: ["failure", "blocked"] });
+    expect(tripped.nextCircuit).toEqual({ phase: "open", remaining: 2 });
+    expect(firstBlocked.attempts).toEqual({ direct: ["failure", "failure"], protected: ["blocked"] });
+    expect(secondBlocked.attempts.protected).toEqual(["blocked"]);
+    expect(probe.attemptedPhase).toBe("half-open");
+    expect(probe.attempts.protected).toEqual(["success"]);
+    expect(closed.attemptedPhase).toBe("closed");
+    expect(closed.direct.forwarded).toBe(10);
+    expect(closed.protected.forwarded).toBe(6);
+  });
+
+  it("counts a forwarded retry toward the threshold and does not forward a second half-open probe", () => {
+    const states = run(8, { retry: true, threshold: 2, cooldown: 1 });
+    const [tripped, , probeFailure] = states.slice(3);
+
+    expect(tripped.attempts.protected).toEqual(["failure", "failure"]);
+    expect(tripped.nextCircuit.phase).toBe("open");
+    expect(probeFailure.attemptedPhase).toBe("half-open");
+    expect(probeFailure.attempts.protected).toEqual(["failure", "blocked"]);
+    expect(probeFailure.nextCircuit).toEqual({ phase: "open", remaining: 1 });
   });
 });

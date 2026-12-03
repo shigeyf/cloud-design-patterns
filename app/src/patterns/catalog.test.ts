@@ -38,12 +38,17 @@ describe("full catalog", () => {
   });
 
   it.each([
-    ["rate-limiting", "rate-limiting-pattern"],
-    ["geode", "geodes"],
-    ["deployment-stamps", "deployment-stamp"],
-  ])("links %s to the official pattern path", (id, path) => {
+    ["rate-limiting", "rate-limiting-pattern", "ja-jp"],
+    ["geode", "geodes", "en-us"],
+    ["deployment-stamps", "deployment-stamp", "en-us"],
+  ])("links %s to the official pattern path", (id, path, locale) => {
     expect(patterns.find(pattern => pattern.id === id)?.references[0].url)
-      .toBe(`https://learn.microsoft.com/en-us/azure/architecture/patterns/${path}`);
+      .toBe(`https://learn.microsoft.com/${locale}/azure/architecture/patterns/${path}`);
+  });
+
+  it("uses the official English rate-limiting path when viewing the translated lesson", () => {
+    expect(patterns.find(pattern => pattern.id === "rate-limiting")?.english?.references[0].url)
+      .toBe("https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern");
   });
 
   it("matches each implementation wave and leaves no hidden conditional registration", () => {

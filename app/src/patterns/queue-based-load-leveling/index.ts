@@ -28,10 +28,37 @@ export const queuePattern = {
   notes: [
     "処理結果が必要な場合は、状態確認用の API などを別途設計します。すぐに結果が必要な同期処理には向きません。",
     "Functions の最大並列度が高すぎると、SQL Database に負荷が移ります。滞留件数だけでなく最古メッセージの経過時間も監視します。",
-    "デモはステップ内で処理を完了する簡易モデルです。永続化・再試行・重複配送・タイムアウトは再現しません。",
+    "デモでは、処理枠を得たリクエストはそのステップ内で完了します。待機時間は仮想ステップ数で、Azure の実測値ではありません。永続化・再試行・重複配送・タイムアウトは再現しません。",
   ],
   references: [
     { label: "Microsoft Learn: キュー ベースの負荷平準化", url: "https://learn.microsoft.com/ja-jp/azure/architecture/patterns/queue-based-load-leveling" },
     { label: "Amazon Builders’ Library: キューの滞留", url: "https://builder.aws.com/content/3EuRcgkTP1MI0c7zM8W6HL3WIqA/avoiding-insurmountable-queue-backlogs" },
   ],
+  english: {
+    summary: "Compare the same burst with and without a queue to see how protecting the worker can add wait time.",
+    objectives: [
+      "A queue absorbs temporary bursts without increasing processing capacity.",
+      "When arrivals keep exceeding capacity, waits build up and new requests are rejected once the queue is full.",
+    ],
+    architecture: {
+      description: "Separate request intake from database writes so the worker can catch up at a safe rate.",
+      nodes: [
+        { name: "Client", role: "Requests work" },
+        { name: "Azure App Service", role: "Validates input and accepts work", via: "HTTP request" },
+        { name: "Azure Service Bus", role: "Queues messages", via: "Enqueue work" },
+        { name: "Azure Functions", role: "Receives queued messages and controls processing concurrency", via: "Receive queued work" },
+        { name: "Azure SQL Database", role: "Persists results", via: "Save result" },
+      ],
+      response: "Azure App Service → Client: in this example, the service returns HTTP 202 after enqueueing succeeds. This acknowledges acceptance, not completion.",
+    },
+    notes: [
+      "If callers need results, provide a separate status API or another way to check for completion. This pattern is not suitable for synchronous work that needs an immediate result.",
+      "Setting Functions concurrency too high can shift the load to SQL Database. Monitor the age of the oldest queued message as well as queue depth.",
+      "In the demo, requests given a processing slot complete in that step. Wait is measured in simulation steps, not Azure timings. The demo does not model persistence, retries, duplicate delivery, or timeouts.",
+    ],
+    references: [
+      { label: "Microsoft Learn: Queue-Based Load Leveling pattern", url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling" },
+      { label: "Amazon Builders’ Library: Avoiding insurmountable queue backlogs", url: "https://builder.aws.com/content/3EuRcgkTP1MI0c7zM8W6HL3WIqA/avoiding-insurmountable-queue-backlogs" },
+    ],
+  },
 } satisfies Pattern;

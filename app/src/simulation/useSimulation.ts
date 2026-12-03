@@ -3,6 +3,7 @@ import { useEffect, useReducer } from "react";
 export interface StepModel<Config, State extends { step: number }> {
   initial(config: Config): State;
   advance(previous: State, config: Config): State;
+  isComplete?(state: State): boolean;
 }
 
 type Frame<Config, State> = {
@@ -28,7 +29,9 @@ export function useSimulation<Config, State extends { step: number }>(
   });
 
   function advance(frame: Frame<Config, State>): Frame<Config, State> {
-    return { ...frame, previous: frame.current, current: model.advance(frame.current, frame.config) };
+    if (model.isComplete?.(frame.current)) return frame;
+    const current = model.advance(frame.current, frame.config);
+    return { ...frame, previous: frame.current, current, playing: frame.playing && !model.isComplete?.(current) };
   }
 
   const [frame, dispatch] = useReducer(
@@ -36,7 +39,9 @@ export function useSimulation<Config, State extends { step: number }>(
       switch (action.type) {
         case "configure": return start(action.config);
         case "reset": return start(frame.config);
-        case "toggle": return frame.playing ? { ...frame, playing: false } : { ...advance(frame), playing: true };
+        case "toggle": return frame.playing || model.isComplete?.(frame.current)
+          ? { ...frame, playing: false }
+          : advance({ ...frame, playing: true });
         case "step": return frame.playing ? frame : advance(frame);
         case "tick": return frame.playing ? advance(frame) : frame;
       }

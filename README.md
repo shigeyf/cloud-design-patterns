@@ -2,13 +2,22 @@
 
 [日本語](README.ja.md)
 
-Cloud Design Patterns Lab is a learning application for exploring cloud design-pattern behavior and example Azure architectures. The catalog controls and Retry demo are available in Japanese and English; other demos are currently in Japanese. Everything runs in the browser without an Azure account or backend.
+Cloud Design Patterns Lab is a learning application for exploring cloud design-pattern behavior and example Azure architectures. The catalog controls and the six resilience demos below are available in Japanese and English; other demos are currently in Japanese. Everything runs in the browser without an Azure account or backend.
 
 The catalog currently includes **45 patterns**, including Transactional Outbox. Search by English or Japanese name and filter patterns by category.
 
 Patterns use either stepped playback or interactive load, failure, and configuration controls. Each detail page includes an explanation, interactive results, an Azure service architecture, design considerations, and official references.
 
-Representative examples are Queue-Based Load Leveling and Circuit Breaker. The former supports arrival volume, processing capacity, and queue size controls; the latter supports failure thresholds, cooldown duration, and outage duration.
+For a resilience review, open these routes on the local preview:
+
+| Route | What to compare |
+| --- | --- |
+| `/#/patterns/retry` | A direct call versus a proxy retrying on the caller's behalf |
+| `/#/patterns/circuit-breaker` | Forwarded attempts, blocked calls, and a recovery probe, with or without Retry |
+| `/#/patterns/bulkhead` | Shared and isolated capacity under load |
+| `/#/patterns/throttling` | What happens when a service rejects excess traffic |
+| `/#/patterns/rate-limiting` | What happens when the sender paces requests instead |
+| `/#/patterns/queue-based-load-leveling` | Queue depth, wait time, and rejections during burst and sustained load |
 
 Applying settings stops playback and returns the simulation to step 0. Reset preserves applied settings, while Restore Defaults returns the parameters to their default values.
 
@@ -30,7 +39,7 @@ npm run build
 npm run preview
 ```
 
-Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. Open `/#/patterns/retry` on the preview URL to compare healthy, transient, and persistent faults. Use **Next attempt** to read the outcome and backoff in both lanes. **Reset** keeps the selected scenario and retry limit. Switching languages or turning off motion does not change the result.
+Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. Open `/#/patterns/retry` on the preview URL to compare direct and proxied requests under healthy, transient, and persistent conditions. Select **Send one request** once: only the proxy makes further attempts while its caller waits for a single response. **Reset** keeps the selected scenario and retry limit. Switching languages or turning off motion does not change the result.
 
 ## Deploy to Azure Static Web Apps
 
@@ -204,10 +213,10 @@ See GitHub's [Environment protection reference](https://docs.github.com/en/actio
 The Circuit Breaker folder at `app/src/patterns/circuit-breaker/` is a representative example. Shared pages, routing, and theme code do not need pattern-specific changes.
 
 1. Create `app/src/patterns/<id>/`. IDs must be unique, lowercase kebab-case values. Keep the demo, pattern-specific explanation, and architecture in this folder.
-2. For stepped playback, implement `StepModel<Config, State>.initial` and `advance` in `model.ts`. Include `step` in state and keep updates immutable and independent of time, the DOM, and rendering. Verify behavior and boundaries in `model.test.ts`. For configuration comparisons, define a model in `Demo.tsx` that derives before/after results from input values.
-3. Create `Demo.tsx`. Use `useSimulation` and `PlaybackControls` for stepped simulations, or shared `ConceptDemo` presentation with a pattern-owned model for configuration comparisons. Keep shared code limited to presentation components; keep calculations and observation labels in the pattern folder. Use `SettingsForm` for integer settings.
-4. Export a `Pattern` definition from `index.ts`, including the demo, title, learning objectives, Azure architecture, service communication, caveats, and official references. Register it once in `app/src/patterns/index.ts`.
+2. Keep the model used by the demo in `model.ts` and verify behavior and boundaries in `model.test.ts`. For stepped playback, implement `StepModel<Config, State>.initial` and `advance`. Include `step` in state and keep updates immutable and independent of wall-clock time, the DOM, and rendering.
+3. Use `useSimulation` and `PlaybackControls` for stepped playback and `SettingsForm` for integer settings. In bilingual demos, use the `language` prop for labels and pass it to the shared controls. Keep the model independent of language.
+4. Export a `Pattern` definition from `index.ts`, including the demo, title, objectives, Azure architecture, caveats, and references. Put English content in `english` and register the pattern once in `app/src/patterns/index.ts`.
 
-When adding a new catalog target, update the official-reference list and expected count in `catalog.test.ts`. That test verifies stable IDs, English/Japanese names, references, Azure architecture, and per-wave counts.
+When adding a new catalog entry, update the expected catalog in `catalog.test.ts`. That test verifies stable IDs, English/Japanese names, references, Azure architecture, and per-wave counts.
 
 Azure diagrams are example compositions. When the learning model differs from real Azure behavior, document the difference in the design notes.

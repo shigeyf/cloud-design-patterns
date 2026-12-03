@@ -11,48 +11,56 @@ export const retryPattern = {
   Demo: RetryDemo,
   summary: "一時障害で失敗した要求を、待機してから上限付きで再試行します。",
   objectives: [
-    "同じ障害条件で、再試行あり・なしの結果を比較する。",
+    "同じ障害条件で、API へ直接送る場合と、プロキシだけが再試行する場合を比較する。",
     "待機時間が倍になる理由と、継続障害で打ち切る理由を説明する。",
   ],
   architecture: {
-    description: "Azure App Service 上の呼び出し元が、一時的な障害に限り再試行します。",
+    description: "Azure API Management をプロキシにして、Caller の1回の要求を受け取り、再試行対象のエラーに限ってバックエンドへの転送を繰り返します。",
     nodes: [
-      { name: "クライアント", role: "処理を要求する" },
-      { name: "Azure App Service", role: "待機時間と再試行上限を管理する", via: "HTTP 要求" },
-      { name: "依存先 API", role: "処理結果またはエラーを返す", via: "初回の呼び出し、必要なら再試行" },
+      { name: "呼び出し元", role: "1回だけ送信し、応答を待つ" },
+      { name: "Azure API Management", role: "retry ポリシーで待機時間と再試行上限を管理する", via: "HTTP 要求を1回送信" },
+      { name: "依存先 API", role: "転送された各試行に応答する", via: "初回の転送、必要なら再試行" },
     ],
-    response: "呼び出し元は成功した結果、または再試行を打ち切った時点のエラーを返します。",
+    response: "プロキシが成功結果または打ち切り時のエラーを、呼び出し元に1回だけ返します。",
   },
   notes: [
+    "呼び出し元のコードや SDK の設定を変更できるなら、その側で再試行を実装できます。既存アプリや外部製クライアントなど、呼び出し元にリトライ機能を追加開発できない場合は、通信をプロキシ経由にできれば、プロキシに再試行を任せられます。",
+    "呼び出し元とプロキシの両方で独立に再試行すると、依存先への負荷が増幅します。",
     "同じ操作を繰り返しても副作用が増えない場合に限り、安全に再試行できます。タイムアウトは、処理されなかったことを保証しません。",
+    "同期要求では、個々の試行と待機の合計が呼び出し元のタイムアウト内に収まるように設定します。",
     "障害が長引くと、再試行は負荷と待ち時間を増やします。継続障害ではサーキットブレーカーによる遮断も検討します。",
     "デモの待機時間は仮想秒です。通信や処理の時間は含まず、Azure サービスの既定値を示すものではありません。",
   ],
   references: [
     { label: "Microsoft Learn: 再試行パターン", url: "https://learn.microsoft.com/ja-jp/azure/architecture/patterns/retry" },
+    { label: "Microsoft Learn: API Management の retry ポリシー", url: "https://learn.microsoft.com/ja-jp/azure/api-management/retry-policy" },
   ],
   english: {
     summary: "Wait and retry a request that failed because of a transient fault, up to a configured limit.",
     objectives: [
-      "Compare what happens with and without retries under the same fault conditions.",
+      "Compare a direct call with a proxy that retries on the caller’s behalf under the same fault conditions.",
       "Explain why backoff doubles and why retries should stop during a persistent outage.",
     ],
     architecture: {
-      description: "A caller running on Azure App Service retries only transient failures.",
+      description: "Azure API Management can act as a proxy that accepts one caller request and retries backend forwarding only for eligible failures.",
       nodes: [
-        { name: "Client", role: "Requests an operation" },
-        { name: "Azure App Service", role: "Controls backoff and the retry limit", via: "HTTP request" },
-        { name: "Dependency API", role: "Returns a result or an error", via: "Initial call and retries, if needed" },
+        { name: "Caller", role: "Sends once and waits for a response" },
+        { name: "Azure API Management", role: "Controls backoff and limits through its retry policy", via: "One HTTP request" },
+        { name: "Dependency API", role: "Responds to each forwarded attempt", via: "Initial forwarding and retries, if needed" },
       ],
-      response: "The caller returns the successful result or the error it receives when it stops retrying.",
+      response: "The proxy returns one response to the caller: either the successful result or the error when it stops retrying.",
     },
     notes: [
+      "If you can change the caller’s code or SDK settings, you can implement retries there. If you cannot add retry logic to the caller, such as a legacy application or third-party client, the proxy can retry on its behalf as long as you can route its traffic through the proxy.",
+      "Independent retries in both the caller and the proxy can amplify backend load.",
       "Only retry operations that can safely be repeated without extra side effects. A timeout does not prove that the operation was never performed.",
+      "For synchronous requests, keep the combined time spent on attempts and backoff within the caller’s timeout.",
       "During a persistent outage, retries add load and wait time. Consider a circuit breaker to stop calls during a sustained failure.",
       "The demo uses simulated seconds. It excludes network and processing time and does not represent Azure service defaults.",
     ],
     references: [
       { label: "Microsoft Learn: Retry pattern", url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry" },
+      { label: "Microsoft Learn: API Management retry policy", url: "https://learn.microsoft.com/en-us/azure/api-management/retry-policy" },
     ],
   },
 } satisfies Pattern;
