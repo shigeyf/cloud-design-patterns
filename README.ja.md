@@ -52,6 +52,127 @@ azd env set AZURE_STATIC_WEB_APP_SKU Standard
 
 デプロイ済みのインフラだけを再適用する場合は `azd provision`、アプリだけを再デプロイする場合は `azd deploy web` を使います。アプリの直リンクは `/#/patterns/<id>` のハッシュルーティングなので、Static Web Apps側のフォールバック書き換えは必要ありません。
 
+リソース名を明示する場合は、`azd up` 前に次を設定します。未指定のローカル利用では、従来どおり環境名などから自動生成します。
+
+```sh
+azd env set AZURE_RESOURCE_GROUP "<resource-group-name>"
+azd env set AZURE_STATIC_WEB_APP_NAME "<static-web-app-name>"
+```
+
+### GitHub Actions から本番に展開する
+
+CI は `dev` への push と、`dev` / `main` をマージ先とする PR で動きます。Azure 認証なしで、アプリのテスト・型チェック・ビルド、展開ヘルパー、Bicep、ワークフローを検証します。
+
+CD は `main` への push で起動します。展開対象のコミット自体を共通 CI で再検証し、GitHub Environment の承認後に OIDC で認証して `azd provision` → `azd deploy web` を実行します。同じ本番環境への同時展開を防ぎ、進行中の展開は後続 push で強制中断しません。成功時は Job Summary に URL を表示し、そのビルドの HTML・JavaScript・CSS の配信を確認します。手動実行や PR プレビュー展開は行いません。
+
+**CD を `main` に取り込む前に、以下の初期設定を完了してください。** ワークフローの YAML だけでは承認ルールは作成されません。
+
+### 1. GitHub Environment の保護を設定する
+
+リポジトリを公開後、Settings → Environments の既存環境 `azure-prod-cd` を設定します。非公開リポジトリではプランによって Required reviewers が利用できないため、この CD は非公開の間はエラーで終了します。
+
+| 項目 | 設定 |
+| --- | --- |
+| Required reviewers | 自分の GitHub アカウント 1 人 |
+| Prevent self-review | 無効。自分がマージした展開も自分で承認できます |
+| Allow administrators to bypass configured protection rules | 無効 |
+| Deployment branches and tags | Selected branches and tags で Branch の `main` のみ。タグや PR は許可しません |
+
+承認者は複数人でなくても構いません。Environment 名と AZD 環境名は、ともに `azure-prod-cd` を使います。既定ブランチは `dev` のままで構いません。`main` を PR 経由に制限したい場合は、別途ブランチ保護で CI を必須にしてください。
+
+### 2. 展開用 User-assigned Managed Identity を作成する
+
+事前に Tenant ID、Subscription ID、Identity の配置先リソースグループ名・リージョン・Identity 名を決めます。配置先 RG はアプリ用 RG と別にでき、Identity のリージョンもアプリと同じである必要はありません。Identity をアプリの削除と分離して管理することを推奨します。
+
+初期設定をする人には、Identity・フェデレーション資格情報の作成権限と、サブスクリプションスコープのロール割り当て権限が必要です。例は Owner、または Contributor と Role Based Access Control Administrator / User Access Administrator の組み合わせです。Contributor 単独では他者へのロール割り当てはできません。
+
+以下は所有者の認証済み端末で行う新規作成例です。プレースホルダーを実値に置き換えてください。既存の Identity を使う場合は、先に既存の資格情報と権限を確認します。
+
+```sh
+AZURE_TENANT_ID="<tenant-id>"
+AZURE_SUBSCRIPTION_ID="<subscription-id>"
+IDENTITY_RESOURCE_GROUP="<identity-resource-group>"
+IDENTITY_LOCATION="<identity-region>"
+IDENTITY_NAME="<managed-identity-name>"
+
+az login --tenant "$AZURE_TENANT_ID"
+az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+az provider register --namespace Microsoft.ManagedIdentity --wait
+az provider register --namespace Microsoft.Web --wait
+az group create --name "$IDENTITY_RESOURCE_GROUP" --location "$IDENTITY_LOCATION"
+az identity create --name "$IDENTITY_NAME" \
+  --resource-group "$IDENTITY_RESOURCE_GROUP" --location "$IDENTITY_LOCATION"
+
+PRINCIPAL_ID="$(az identity show --name "$IDENTITY_NAME" \
+  --resource-group "$IDENTITY_RESOURCE_GROUP" --query principalId -o tsv)"
+
+az role assignment create --assignee-object-id "$PRINCIPAL_ID" \
+  --assignee-principal-type ServicePrincipal --role Contributor \
+  --scope "/subscriptions/$AZURE_SUBSCRIPTION_ID"
+
+az identity federated-credential create \
+  --name github-azure-prod-cd \
+  --identity-name "$IDENTITY_NAME" \
+  --resource-group "$IDENTITY_RESOURCE_GROUP" \
+  --issuer "https://token.actions.githubusercontent.com" \
+  --subject "repo:shigeyf@6917167/cloud-design-patterns@1482413397:environment:azure-prod-cd" \
+  --audiences "api://AzureADTokenExchange"
+
+az identity show --name "$IDENTITY_NAME" \
+  --resource-group "$IDENTITY_RESOURCE_GROUP" \
+  --query '{clientId:clientId,tenantId:tenantId,principalId:principalId,id:id}'
+```
+
+展開用 Identity には、現行のサブスクリプションスコープ Bicep に合わせて、**サブスクリプション全体の Contributor** を付与します。他の RG のリソースも変更できる強い権限です。展開用 Identity 自体に Owner やロール割り当て権限は不要です。
+
+このリポジトリの OIDC Subject は **immutable 形式**です。ポータルが自動生成する名前のみの旧形式をそのまま使わず、上の Subject を指定してください。設定確認には次を利用できます。別のリポジトリへのコピー、リネーム、移管、OIDC 設定変更時は Subject を再確認します。
+
+```sh
+gh api repos/shigeyf/cloud-design-patterns/actions/oidc/customization/sub
+```
+
+既定形式では、返される `sub_claim_prefix` に `:environment:azure-prod-cd` を追加した文字列が Subject です。Issuer は `https://token.actions.githubusercontent.com`、Audience は `api://AzureADTokenExchange` です。Subject は環境に紐づき、ブランチは含まれないため、Environment 側の `main` 制限も必須です。
+
+### 3. Environment Variables を登録する
+
+Settings → Environments → `azure-prod-cd` の **Environment variables** に次の 8 項目を登録します。すべて必須で、欠落や空白、不正な名前は CD でエラーになります。識別子は認証秘密ではないので Variables を使います。
+
+| 変数 | 値 |
+| --- | --- |
+| `AZURE_TENANT_ID` | 対象の Entra Tenant ID |
+| `AZURE_SUBSCRIPTION_ID` | 対象の Azure Subscription ID |
+| `AZURE_CLIENT_ID` | 上で作成した Identity の `clientId`。`principalId` ではありません |
+| `AZURE_ENV_NAME` | `azure-prod-cd` |
+| `AZURE_LOCATION` | Static Web Apps が対応するリージョン識別子。例: `eastasia` |
+| `AZURE_RESOURCE_GROUP` | 別途指定するアプリ用リソースグループ名（1〜90文字） |
+| `AZURE_STATIC_WEB_APP_NAME` | 別途指定する Azure 上のアプリ名（英数字・ハイフン・アンダースコア、1〜40文字） |
+| `AZURE_STATIC_WEB_APP_SKU` | 個人公開用は `Free`。SLA が必要な場合は有料の `Standard` |
+
+アプリ名は Azure のリソース名です。`azure.yaml.name` や画面タイトルを変更する設定ではありません。RG 名は英数字などの文字・数字、`_`、`-`、`.`、`(`、`)` を使用でき、末尾を `.` にできません。
+
+`AZURE_LOCATION` はアプリ用 RG と Static Web App の両方に使います。`japaneast` などを任意に選べるとは限りません。対象サブスクリプションのサービス対応地域、ポリシー、クォータも確認してください。
+
+```sh
+az provider show --namespace Microsoft.Web \
+  --query "resourceTypes[?resourceType=='staticSites'].locations | [0]" --output table
+```
+
+静的コンテンツはグローバル配信されます。リージョン指定は日本だけに配信・保存する保証ではありません。Free には SLA がありません。
+
+指定した RG は Bicep が作成・更新します。既存 RG も参照のみにはならず、場所やタグの管理に影響するため、専用 RG を推奨します。通常の再実行では環境名・RG 名・アプリ名・リージョンを固定してください。変更すると別リソースが作られたり、既存リソースとの関連付けが変わったりします。
+
+クライアントシークレット、`AZURE_CREDENTIALS`、PAT、事前登録する Static Web Apps Deployment Token は不要です。AZD が OIDC で認証し、Deployment Token を実行時に取得します。アプリ用の実行 ID、DB、ACR、Key Vault、独自ドメインも現行構成では不要です。`.azure/` やトークンをコミット・成果物公開しないでください。
+
+### 4. 初回展開と失敗時の確認
+
+設定後、`dev` の CI を通してから `main` にマージし、Actions の Azure production CD で対象コミットを確認して承認します。承認前は Azure 認証もインフラ変更も行いません。
+
+失敗時は Validate deployment commit、Validate production settings、Sign in、Provision、Deploy、配信確認の順に該当ログを確認します。認証失敗では Subject・Audience、Client ID と Principal ID の取り違え、RBAC スコープ、資格情報や権限の反映待ちを確認します。ログへ生の OIDC トークンや Deployment Token を出さないでください。原因を直して同じ設定で失敗ジョブを再実行するか、修正コミットをマージします。
+
+CI/CD は Node.js `24.23.0`、AZD `1.40.1`、Bicep `0.49.2`、actionlint `1.7.12` を使用し、GitHub Actions はコミット SHA で固定しています。AZD `1.40.1` には SWA の本番スロット指定の修正が含まれます。ただし、この AZD は内部で SWA CLI の `@latest` を実行するため、**SWA CLI とその内部依存まで完全に固定された構成ではありません**。更新時は本番スロットへの展開と配信確認を行ってください。
+
+Environment 保護の仕様は [GitHub の説明](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)、Subject は [OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)、Identity は [Microsoft Learn](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust-user-assigned-managed-identity) を参照してください。
+
 ## パターンを追加する
 
 サーキットブレーカーの `app/src/patterns/circuit-breaker/` を例に、次の手順で追加できます。共通ページ、ルーター、テーマに手を入れる必要はありません。

@@ -52,6 +52,127 @@ azd env set AZURE_STATIC_WEB_APP_SKU Standard
 
 Use `azd provision` to update infrastructure only, or `azd deploy web` to redeploy the application only. Pattern URLs use hash routing (`/#/patterns/<id>`), so Static Web Apps does not need a fallback rewrite.
 
+To choose explicit resource names, set these before `azd up`. Local deployments that omit them retain the generated resource names.
+
+```sh
+azd env set AZURE_RESOURCE_GROUP "<resource-group-name>"
+azd env set AZURE_STATIC_WEB_APP_NAME "<static-web-app-name>"
+```
+
+### Deploy production with GitHub Actions
+
+CI runs on pushes to `dev` and pull requests targeting `dev` or `main`. Without Azure credentials, it checks application tests, types and builds, deployment helpers, Bicep, and workflow syntax.
+
+CD runs on pushes to `main`. It validates the actual deployment commit using the reusable CI workflow, waits for GitHub Environment approval, authenticates with OIDC, then runs `azd provision` followed by `azd deploy web`. Deployments to production are serialized without canceling an in-progress deployment when another push arrives. The Job Summary reports the URL, and a smoke check verifies that the expected build's HTML, JavaScript, and CSS are served. There is no manual trigger or PR preview deployment.
+
+**Complete the following setup before merging the CD workflow into `main`.** Workflow YAML does not create Environment approval rules.
+
+### 1. Protect the GitHub Environment
+
+After making the repository public, configure the existing `azure-prod-cd` Environment under Settings → Environments. Required reviewers for private repositories depend on the GitHub plan, so this CD explicitly fails while the repository is private.
+
+| Setting | Value |
+| --- | --- |
+| Required reviewers | Your own GitHub account; one reviewer is sufficient |
+| Prevent self-review | Disabled, allowing you to approve deployments you triggered |
+| Allow administrators to bypass configured protection rules | Disabled |
+| Deployment branches and tags | Selected branches and tags: allow Branch `main` only, not tags or pull requests |
+
+Both the GitHub Environment and AZD environment are named `azure-prod-cd`. The default branch can remain `dev`. To require merges through PRs, separately protect `main` and require CI checks.
+
+### 2. Create a deployment user-assigned managed identity
+
+Choose the Tenant ID, Subscription ID, and the identity's resource group, location, and name. The identity can use a separate resource group and a different region from the application. Keeping it separate from the application's deletion lifecycle is recommended.
+
+The person performing setup needs permission to create the identity and federated credential, plus permission to assign roles at subscription scope. Examples are Owner, or Contributor combined with Role Based Access Control Administrator / User Access Administrator. Contributor alone cannot grant roles.
+
+The following creates a new identity from the owner's authenticated terminal. Replace the placeholders. Before reusing an existing identity, inspect its existing credentials and role assignments.
+
+```sh
+AZURE_TENANT_ID="<tenant-id>"
+AZURE_SUBSCRIPTION_ID="<subscription-id>"
+IDENTITY_RESOURCE_GROUP="<identity-resource-group>"
+IDENTITY_LOCATION="<identity-region>"
+IDENTITY_NAME="<managed-identity-name>"
+
+az login --tenant "$AZURE_TENANT_ID"
+az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+az provider register --namespace Microsoft.ManagedIdentity --wait
+az provider register --namespace Microsoft.Web --wait
+az group create --name "$IDENTITY_RESOURCE_GROUP" --location "$IDENTITY_LOCATION"
+az identity create --name "$IDENTITY_NAME" \
+  --resource-group "$IDENTITY_RESOURCE_GROUP" --location "$IDENTITY_LOCATION"
+
+PRINCIPAL_ID="$(az identity show --name "$IDENTITY_NAME" \
+  --resource-group "$IDENTITY_RESOURCE_GROUP" --query principalId -o tsv)"
+
+az role assignment create --assignee-object-id "$PRINCIPAL_ID" \
+  --assignee-principal-type ServicePrincipal --role Contributor \
+  --scope "/subscriptions/$AZURE_SUBSCRIPTION_ID"
+
+az identity federated-credential create \
+  --name github-azure-prod-cd \
+  --identity-name "$IDENTITY_NAME" \
+  --resource-group "$IDENTITY_RESOURCE_GROUP" \
+  --issuer "https://token.actions.githubusercontent.com" \
+  --subject "repo:shigeyf@6917167/cloud-design-patterns@1482413397:environment:azure-prod-cd" \
+  --audiences "api://AzureADTokenExchange"
+
+az identity show --name "$IDENTITY_NAME" \
+  --resource-group "$IDENTITY_RESOURCE_GROUP" \
+  --query '{clientId:clientId,tenantId:tenantId,principalId:principalId,id:id}'
+```
+
+The deployment identity receives **Contributor over the entire subscription**, matching the existing subscription-scope Bicep. This is a powerful role that can also modify resources in other resource groups. The deployment identity itself does not need Owner or permission to assign roles.
+
+This repository uses an **immutable OIDC subject**. Do not copy a legacy name-only subject generated by the portal; use the subject above. Inspect the current configuration with the following command. Recheck the subject when copying to another repository, renaming or transferring the repository, or changing OIDC settings.
+
+```sh
+gh api repos/shigeyf/cloud-design-patterns/actions/oidc/customization/sub
+```
+
+With the default subject configuration, append `:environment:azure-prod-cd` to the returned `sub_claim_prefix`. The issuer is `https://token.actions.githubusercontent.com` and the audience is `api://AzureADTokenExchange`. The subject identifies the Environment, not a branch, so the Environment's `main` restriction is also required.
+
+### 3. Register Environment Variables
+
+Under Settings → Environments → `azure-prod-cd`, add these eight **Environment variables**. All are required; missing values, whitespace, and invalid names fail CD. These identifiers are not authentication secrets, so use Variables.
+
+| Variable | Value |
+| --- | --- |
+| `AZURE_TENANT_ID` | Target Entra tenant ID |
+| `AZURE_SUBSCRIPTION_ID` | Target Azure subscription ID |
+| `AZURE_CLIENT_ID` | The identity's `clientId`, not its `principalId` |
+| `AZURE_ENV_NAME` | `azure-prod-cd` |
+| `AZURE_LOCATION` | A Static Web Apps region identifier, for example `eastasia` |
+| `AZURE_RESOURCE_GROUP` | Your explicit application resource group name, 1–90 characters |
+| `AZURE_STATIC_WEB_APP_NAME` | Your explicit Azure application name, 1–40 letters, digits, hyphens, or underscores |
+| `AZURE_STATIC_WEB_APP_SKU` | `Free` for personal hosting, or paid `Standard` when an SLA is needed |
+
+The application name is the Azure resource name, not `azure.yaml.name` or the displayed application title. Resource group names allow letters, digits, `_`, `-`, `.`, `(`, and `)`, and cannot end in a period.
+
+`AZURE_LOCATION` applies to both the application resource group and Static Web App. Do not assume arbitrary regions such as `japaneast` are supported. Also check subscription policy and quota restrictions.
+
+```sh
+az provider show --namespace Microsoft.Web \
+  --query "resourceTypes[?resourceType=='staticSites'].locations | [0]" --output table
+```
+
+Static content is distributed globally; choosing a region does not guarantee delivery or storage only within Japan. Free has no SLA.
+
+Bicep creates or updates the named resource group. An existing resource group is not referenced read-only; its location and tags are managed too, so a dedicated group is recommended. Keep environment name, resource group name, application name, and region unchanged for routine reruns. Changing them can create different resources or change resource associations.
+
+No client secret, `AZURE_CREDENTIALS`, PAT, or pre-registered Static Web Apps Deployment Token is needed. AZD authenticates using OIDC and obtains the deployment token at runtime. The current static application also needs no runtime identity, database, ACR, Key Vault, or custom domain. Do not commit or publish `.azure/` or tokens as artifacts.
+
+### 4. First deployment and troubleshooting
+
+After setup, pass CI on `dev`, merge into `main`, and approve the intended commit in the Azure production CD run. No Azure authentication or infrastructure changes occur before approval.
+
+On failure, inspect the relevant Validate deployment commit, Validate production settings, Sign in, Provision, Deploy, or smoke-check log. For authentication failures, check subject, audience, Client ID versus Principal ID, RBAC scope, and credential/role propagation delays. Never print raw OIDC or deployment tokens. After fixing the cause, rerun failed jobs with the same settings or merge a corrective commit.
+
+CI/CD uses Node.js `24.23.0`, AZD `1.40.1`, Bicep `0.49.2`, and actionlint `1.7.12`; GitHub Actions are pinned to commit SHAs. AZD `1.40.1` includes the SWA production-environment selection fix. However, that AZD version internally invokes SWA CLI with `@latest`: **SWA CLI and its internal dependencies are not fully pinned**. Verify the production slot and served build when upgrading.
+
+See GitHub's [Environment protection reference](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) and [OIDC reference](https://docs.github.com/en/actions/reference/security/oidc), and Microsoft Learn's [managed identity federation guide](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust-user-assigned-managed-identity) for details.
+
 ## Add a pattern
 
 The Circuit Breaker folder at `app/src/patterns/circuit-breaker/` is a representative example. Shared pages, routing, and theme code do not need pattern-specific changes.

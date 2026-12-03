@@ -1,0 +1,94 @@
+export function validateDeploymentEnvironment(env) {
+  const required = [
+    "AZURE_TENANT_ID",
+    "AZURE_SUBSCRIPTION_ID",
+    "AZURE_CLIENT_ID",
+    "AZURE_ENV_NAME",
+    "AZURE_LOCATION",
+    "AZURE_RESOURCE_GROUP",
+    "AZURE_STATIC_WEB_APP_NAME",
+    "AZURE_STATIC_WEB_APP_SKU",
+  ];
+  for (const name of required) {
+    if (!env[name]?.trim()) {
+      throw new Error(`Missing required Environment Variable: ${name}`);
+    }
+    if (env[name] !== env[name].trim()) {
+      throw new Error(`Remove surrounding whitespace from ${name}`);
+    }
+  }
+
+  const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  for (const name of ["AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID", "AZURE_CLIENT_ID"]) {
+    if (!guid.test(env[name])) {
+      throw new Error(`${name} must be a GUID`);
+    }
+  }
+  if (env.AZURE_ENV_NAME !== "azure-prod-cd") {
+    throw new Error("AZURE_ENV_NAME must be azure-prod-cd");
+  }
+  if (!/^[a-z][a-z0-9]+$/.test(env.AZURE_LOCATION)) {
+    throw new Error("AZURE_LOCATION must be an Azure region identifier, such as eastasia");
+  }
+  if (
+    env.AZURE_RESOURCE_GROUP.length > 90 ||
+    !/^[\p{L}\p{N}_.()-]+$/u.test(env.AZURE_RESOURCE_GROUP) ||
+    env.AZURE_RESOURCE_GROUP.endsWith(".")
+  ) {
+    throw new Error("AZURE_RESOURCE_GROUP must be a valid resource group name of 1-90 characters");
+  }
+  if (!/^[a-z0-9_-]{1,40}$/i.test(env.AZURE_STATIC_WEB_APP_NAME)) {
+    throw new Error("AZURE_STATIC_WEB_APP_NAME must contain 1-40 letters, digits, hyphens or underscores");
+  }
+  if (!["Free", "Standard"].includes(env.AZURE_STATIC_WEB_APP_SKU)) {
+    throw new Error("AZURE_STATIC_WEB_APP_SKU must be Free or Standard");
+  }
+}
+
+function assets(html) {
+  return [...html.matchAll(/\b(?:src|href)=["']([^"']+\.(?:js|css))["']/g)].map(
+    (match) => match[1],
+  );
+}
+
+export async function verifyDeployment(siteUrl, expectedHtml, fetchPage = fetch) {
+  const base = new URL(siteUrl);
+  if (base.protocol !== "https:") {
+    throw new Error("The deployment URL must use HTTPS");
+  }
+  const expectedAssets = assets(expectedHtml);
+  if (!expectedAssets.some((asset) => asset.endsWith(".js"))) {
+    throw new Error("The local build must reference a JavaScript bundle");
+  }
+
+  const page = await fetchPage(base, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!page.ok || !page.headers.get("content-type")?.includes("text/html")) {
+    throw new Error(`Production HTML request failed: HTTP ${page.status}`);
+  }
+  const html = await page.text();
+  const deployedAssets = new Set(assets(html).map((asset) => new URL(asset, base).href));
+  if (!/<div\b[^>]*\bid=["']root["']/.test(html)) {
+    throw new Error("Production did not serve the application root");
+  }
+
+  for (const asset of expectedAssets) {
+    const url = new URL(asset, base);
+    if (url.origin !== base.origin || !deployedAssets.has(url.href)) {
+      throw new Error("Production HTML does not reference the expected build assets");
+    }
+    const response = await fetchPage(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+    const contentType = response.headers.get("content-type") ?? "";
+    const validType = url.pathname.endsWith(".css")
+      ? contentType.includes("text/css")
+      : /(?:text|application)\/(?:javascript|ecmascript)/.test(contentType);
+    if (!response.ok || !validType || (await response.arrayBuffer()).byteLength === 0) {
+      throw new Error(`Production asset request failed: ${url.pathname} (HTTP ${response.status})`);
+    }
+  }
+}
