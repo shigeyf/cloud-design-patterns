@@ -1,0 +1,24 @@
+{
+  "recommendations": [
+    "bierner.markdown-mermaid",
+    "charliermarsh.ruff",
+    "DavidAnson.vscode-markdownlint",
+    "esbenp.prettier-vscode",
+    "GitHub.vscode-github-actions",
+    "humao.rest-client",
+    "ms-azuretools.vscode-azureresourcegroups",
+    "ms-azuretools.vscode-azure-github-copilot",
+    "ms-azuretools.vscode-azure-mcp-server",
+    "ms-azuretools.vscode-bicep",
+    "ms-python.python",
+    "ms-python.vscode-python-envs",
+    "ms-python.pylance",
+    "ms-toolsai.jupyter",
+    "ms-toolsai.jupyter-keymap",
+    "ms-toolsai.jupyter-renderers",
+    "ms-vscode.azurecli",
+    "redhat.vscode-yaml",
+    "tamasfe.even-better-toml",
+    "tfsec.tfsec",
+  ]
+}
