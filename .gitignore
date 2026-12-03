@@ -5,6 +5,11 @@ tmp/*
 */tmp
 */tmp/*
 
+node_modules/
+dist/
+coverage/
+.azure/
+
 # =============================
 # Python.gitignore
 # Recommended .gitignore for Python projects
