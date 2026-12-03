@@ -1,0 +1,50 @@
+targetScope = 'subscription'
+
+@minLength(1)
+@maxLength(64)
+param environmentName string
+
+param location string
+
+@allowed([
+  'Free'
+  'Standard'
+])
+param staticWebAppSku string = 'Free'
+
+@maxLength(90)
+param resourceGroupName string = ''
+
+@maxLength(40)
+param staticWebAppName string = ''
+
+var resourceToken = toLower(uniqueString(subscription().id, environmentName, location))
+var resolvedResourceGroupName = !empty(resourceGroupName) ? resourceGroupName : 'rg-${environmentName}'
+var resolvedStaticWebAppName = !empty(staticWebAppName) ? staticWebAppName : 'stapp-${resourceToken}'
+var tags = {
+  'azd-env-name': environmentName
+  application: 'cloud-pattern-lab'
+}
+
+resource resourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+  name: resolvedResourceGroupName
+  location: location
+  tags: tags
+}
+
+module staticWebApp './modules/staticWebApp.bicep' = {
+  name: 'staticWebApp-${resourceToken}'
+  scope: resourceGroup
+  params: {
+    name: resolvedStaticWebAppName
+    location: location
+    sku: staticWebAppSku
+    tags: tags
+    serviceName: 'web'
+  }
+}
+
+output AZURE_LOCATION string = location
+output AZURE_RESOURCE_GROUP string = resourceGroup.name
+output AZURE_STATIC_WEB_APP_NAME string = staticWebApp.outputs.name
+output SERVICE_WEB_URI string = 'https://${staticWebApp.outputs.defaultHostname}'

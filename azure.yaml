@@ -1,0 +1,11 @@
+infra:
+    module: main
+    path: infra
+    provider: bicep
+name: cloud-pattern-lab
+services:
+    web:
+        dist: dist
+        host: staticwebapp
+        language: js
+        project: ./app
