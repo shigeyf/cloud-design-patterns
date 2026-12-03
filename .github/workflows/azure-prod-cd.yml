@@ -1,0 +1,134 @@
+name: Azure production CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-prod-cd
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate deployment commit
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy production
+    needs: validate
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.event.repository.visibility == 'public'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: azure-prod-cd
+      url: ${{ steps.endpoint.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+      AZURE_STATIC_WEB_APP_LOCATION: ${{ vars.AZURE_STATIC_WEB_APP_LOCATION }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_STATIC_WEB_APP_NAME: ${{ vars.AZURE_STATIC_WEB_APP_NAME }}
+      AZURE_STATIC_WEB_APP_SKU: ${{ vars.AZURE_STATIC_WEB_APP_SKU }}
+      AZURE_CORE_COLLECT_TELEMETRY: "false"
+    steps:
+      - name: Checkout deployment commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24.23.0"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Validate production settings
+        run: |
+          node --input-type=module <<'JS'
+          import { validateDeploymentEnvironment } from './.github/scripts/deployment-checks.mjs';
+          validateDeploymentEnvironment(process.env);
+          JS
+
+      - name: Set up Azure Developer CLI
+        uses: Azure/setup-azd@413f112a14d9b57e38ed09d704c451124cd4ff08 # v2.4.1
+        with:
+          version: "1.40.1"
+
+      - name: Install application dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Sign in with GitHub OIDC
+        run: |
+          azd auth login \
+            --client-id "$AZURE_CLIENT_ID" \
+            --tenant-id "$AZURE_TENANT_ID" \
+            --federated-credential-provider github \
+            --no-prompt
+
+      - name: Initialize AZD environment
+        run: |
+          azd env new "$AZURE_ENV_NAME" \
+            --subscription "$AZURE_SUBSCRIPTION_ID" \
+            --location "$AZURE_LOCATION" \
+            --no-prompt
+          azd env set AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP" --no-prompt
+          azd env set AZURE_STATIC_WEB_APP_LOCATION "$AZURE_STATIC_WEB_APP_LOCATION" --no-prompt
+          azd env set AZURE_STATIC_WEB_APP_NAME "$AZURE_STATIC_WEB_APP_NAME" --no-prompt
+          azd env set AZURE_STATIC_WEB_APP_SKU "$AZURE_STATIC_WEB_APP_SKU" --no-prompt
+
+      - name: Provision infrastructure
+        run: azd provision --no-prompt
+
+      - name: Deploy application to production
+        run: azd deploy web --no-prompt
+
+      - name: Record deployment URL
+        id: endpoint
+        run: |
+          url="$(azd env get-value SERVICE_WEB_URI --no-prompt)"
+          node --input-type=module - "$url" <<'JS'
+          const url = new URL(process.argv[2]);
+          if (url.protocol !== 'https:' || !url.hostname.endsWith('.azurestaticapps.net')) {
+            throw new Error('Expected an HTTPS Azure Static Web Apps production URL.');
+          }
+          JS
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          printf '### Azure production deployment\n\nCommit: %s\n\nURL: %s\n' \
+            "$GITHUB_SHA" "$url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check deployed application and assets
+        env:
+          SERVICE_WEB_URI: ${{ steps.endpoint.outputs.url }}
+        run: |
+          for attempt in {1..6}; do
+            if node --input-type=module <<'JS'
+          import { readFile } from 'node:fs/promises';
+          import { verifyDeployment } from './.github/scripts/deployment-checks.mjs';
+          await verifyDeployment(process.env.SERVICE_WEB_URI, await readFile('app/dist/index.html', 'utf8'));
+          JS
+            then
+              echo "Production HTML and build assets are available."
+              exit 0
+            fi
+            echo "::warning::Deployment check $attempt/6 failed; waiting for global propagation."
+            if (( attempt < 6 )); then sleep 10; fi
+          done
+          echo "::error::Production did not serve the expected application and assets."
+          exit 1
