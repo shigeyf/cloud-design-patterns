@@ -74,20 +74,24 @@ CI は `dev` への push と、`dev` / `main` をマージ先とする PR で動
 
 `.github/scripts/deployment-checks.mjs` は、展開前の設定値検証と展開後の配信確認だけを行います。リソースやアプリの展開自体は AZD が行います。
 
-CD は `main` への push で起動します。展開対象のコミット自体を共通 CI で再検証し、GitHub Environment の承認後に OIDC で認証して `azd provision` → `azd deploy web` を実行します。同じ本番環境への同時展開を防ぎ、進行中の展開は後続 push で強制中断しません。成功時は Job Summary に URL を表示し、そのビルドの HTML・JavaScript・CSS の配信を確認します。手動実行や PR プレビュー展開は行いません。
+非公開での CD テストは、`main` を選択した手動実行（`workflow_dispatch`）で行います。非公開の間は `main` への push でも検証までに留め、展開ジョブはスキップします。公開後は `main` への push でも展開でき、手動実行も継続できます。`main` 以外の手動実行では検証・展開を行いません。
 
-**CD を `main` に取り込む前に、以下の初期設定を完了してください。** ワークフローの YAML だけでは承認ルールは作成されません。
+展開対象のコミット自体を共通 CI で再検証し、Environment に設定されている保護ルールを通過後、OIDC で認証して `azd provision` → `azd deploy web` を実行します。同じ本番環境への同時展開を防ぎ、進行中の展開は後続 push で強制中断しません。成功時は Job Summary に URL を表示し、そのビルドの HTML・JavaScript・CSS の配信を確認します。PR プレビュー展開は行いません。
+
+**手動実行や公開後の自動展開を始める前に、以下の初期設定を完了してください。** ワークフローの YAML だけでは承認ルールは作成されません。
 
 ### 1. GitHub Environment の保護を設定する
 
-リポジトリを公開後、Settings → Environments の既存環境 `azure-prod-cd` を設定します。非公開リポジトリではプランによって Required reviewers が利用できないため、この CD は非公開の間はエラーで終了します。
+非公開のまま、Settings → Environments の既存環境 `azure-prod-cd` を継続使用します。登録済みの Environment Secrets／Variables を Repository 側へ移す必要はありません。公開状態やプラン名だけを理由に、ワークフローで利用を禁止しません。
 
-| 項目 | 設定 |
-| --- | --- |
-| Required reviewers | 自分の GitHub アカウント 1 人 |
-| Prevent self-review | 無効。自分がマージした展開も自分で承認できます |
-| Allow administrators to bypass configured protection rules | 無効 |
-| Deployment branches and tags | Selected branches and tags で Branch の `main` のみ。タグや PR は許可しません |
+| 項目 | 非公開でのテスト中 | 公開後 |
+| --- | --- | --- |
+| Required reviewers | 利用できれば自分1人を設定。利用できなければ未設定で手動実行 | 自分の GitHub アカウント1人を設定 |
+| Prevent self-review | 承認機能を使う場合は無効 | 無効。自分がマージした展開も自分で承認できます |
+| Allow administrators to bypass configured protection rules | 設定可能なら無効 | 無効 |
+| Deployment branches and tags | 利用可能なら Selected branches and tags で Branch の `main` のみ | Selected branches and tags で Branch の `main` のみ |
+
+手動実行は開始判断であり、Required reviewers による承認とは別です。設定済みの保護ルールを手動実行で迂回することはありません。公開後は push による自動展開が有効になるため、公開する前に承認保護を設定するか、公開後に `main` へ push／手動実行する前に必ず設定してください。
 
 承認者は複数人でなくても構いません。Environment 名と AZD 環境名は、ともに `azure-prod-cd` を使います。既定ブランチは `dev` のままで構いません。`main` を PR 経由に制限したい場合は、別途ブランチ保護で CI を必須にしてください。
 
@@ -144,21 +148,21 @@ gh api repos/shigeyf/cloud-design-patterns/actions/oidc/customization/sub
 
 既定形式では、返される `sub_claim_prefix` に `:environment:azure-prod-cd` を追加した文字列が Subject です。Issuer は `https://token.actions.githubusercontent.com`、Audience は `api://AzureADTokenExchange` です。Subject は環境に紐づき、ブランチは含まれないため、Environment 側の `main` 制限も必須です。
 
-### 3. Environment Variables を登録する
+### 3. Environment Secrets／Variables を登録する
 
-Settings → Environments → `azure-prod-cd` の **Environment variables** に次の 9 項目を登録します。すべて必須で、欠落や空白、不正な名前は CD でエラーになります。識別子は認証秘密ではないので Variables を使います。
+Settings → Environments → `azure-prod-cd` に、次の **Secrets 3項目・Variables 6項目**を登録します。既にこの区分で登録済みなら移動・再登録は不要です。すべて必須で、欠落や空白、不正な名前は CD でエラーになります。ワークフローは Secrets を `secrets.*`、Variables を `vars.*` から取得します。値自体はログへ表示しません。
 
-| 変数 | 値 |
-| --- | --- |
-| `AZURE_TENANT_ID` | 対象の Entra Tenant ID |
-| `AZURE_SUBSCRIPTION_ID` | 対象の Azure Subscription ID |
-| `AZURE_CLIENT_ID` | 上で作成した Identity の `clientId`。`principalId` ではありません |
-| `AZURE_ENV_NAME` | `azure-prod-cd` |
-| `AZURE_LOCATION` | リソースグループ／AZD のリージョン識別子。例: `japaneast` |
-| `AZURE_STATIC_WEB_APP_LOCATION` | Static Web Apps が対応するリージョン識別子。例: `eastasia` |
-| `AZURE_RESOURCE_GROUP` | 別途指定するアプリ用リソースグループ名（1〜90文字） |
-| `AZURE_STATIC_WEB_APP_NAME` | 別途指定する Azure 上のアプリ名（英数字・ハイフン・アンダースコア、1〜40文字） |
-| `AZURE_STATIC_WEB_APP_SKU` | 個人公開用は `Free`。SLA が必要な場合は有料の `Standard` |
+| 名前 | 保存先 | 値 |
+| --- | --- | --- |
+| `AZURE_TENANT_ID` | Environment secrets | 対象の Entra Tenant ID |
+| `AZURE_SUBSCRIPTION_ID` | Environment secrets | 対象の Azure Subscription ID |
+| `AZURE_CLIENT_ID` | Environment secrets | 上で作成した Identity の `clientId`。`principalId` ではありません |
+| `AZURE_ENV_NAME` | Environment variables | `azure-prod-cd` |
+| `AZURE_LOCATION` | Environment variables | リソースグループ／AZD のリージョン識別子。例: `japaneast` |
+| `AZURE_STATIC_WEB_APP_LOCATION` | Environment variables | Static Web Apps が対応するリージョン識別子。例: `eastasia` |
+| `AZURE_RESOURCE_GROUP` | Environment variables | 別途指定するアプリ用リソースグループ名（1〜90文字） |
+| `AZURE_STATIC_WEB_APP_NAME` | Environment variables | 別途指定する Azure 上のアプリ名（英数字・ハイフン・アンダースコア、1〜40文字） |
+| `AZURE_STATIC_WEB_APP_SKU` | Environment variables | 個人公開用は `Free`。SLA が必要な場合は有料の `Standard` |
 
 アプリ名は Azure のリソース名です。`azure.yaml.name` や画面タイトルを変更する設定ではありません。RG 名は英数字などの文字・数字、`_`、`-`、`.`、`(`、`)` を使用でき、末尾を `.` にできません。
 
@@ -179,7 +183,15 @@ az provider show --namespace Microsoft.Web \
 
 ### 4. 初回展開と失敗時の確認
 
-設定後、`dev` の CI を通してから `main` にマージし、Actions の Azure production CD で対象コミットを確認して承認します。承認前は Azure 認証もインフラ変更も行いません。
+手動実行には、`workflow_dispatch` を含むワークフロー定義が既定ブランチ `dev` に存在し、実行対象の `main` にもワークフローとアプリの変更が反映されている必要があります。設定とレビュー後に所有者が反映してください。ここでの手順は、自動的なマージや展開を行うものではありません。
+
+Actions → Azure production CD → Run workflow で Branch に **`main`** を選び、対象コミットを確認して実行します。共通 CI が成功し、保護ルールがある場合は承認等を通過後に Azure 認証・展開が始まります。必要なら次でも起動できます。
+
+```sh
+gh workflow run azure-prod-cd.yml --repo shigeyf/cloud-design-patterns --ref main
+```
+
+公開後は `main` への push でも同じ CI と Environment 保護を経て展開します。レビュー承認を設定している場合、承認前は Azure 認証もインフラ変更も行いません。
 
 失敗時は Validate deployment commit、Validate production settings、Sign in、Provision、Deploy、配信確認の順に該当ログを確認します。認証失敗では Subject・Audience、Client ID と Principal ID の取り違え、RBAC スコープ、資格情報や権限の反映待ちを確認します。ログへ生の OIDC トークンや Deployment Token を出さないでください。原因を直して同じ設定で失敗ジョブを再実行するか、修正コミットをマージします。
 

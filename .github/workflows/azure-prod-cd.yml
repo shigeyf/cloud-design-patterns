@@ -3,6 +3,7 @@ name: Azure production CD
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,12 +15,16 @@ concurrency:
 jobs:
   validate:
     name: Validate deployment commit
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
   deploy:
     name: Deploy production
     needs: validate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.event.repository.visibility == 'public'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
@@ -29,16 +34,15 @@ jobs:
       contents: read
       id-token: write
     env:
-      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME }}
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
       AZURE_STATIC_WEB_APP_LOCATION: ${{ vars.AZURE_STATIC_WEB_APP_LOCATION }}
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       AZURE_STATIC_WEB_APP_NAME: ${{ vars.AZURE_STATIC_WEB_APP_NAME }}
       AZURE_STATIC_WEB_APP_SKU: ${{ vars.AZURE_STATIC_WEB_APP_SKU }}
-      REPOSITORY_VISIBILITY: ${{ github.event.repository.visibility }}
       AZURE_CORE_COLLECT_TELEMETRY: "false"
     steps:
       - name: Checkout deployment commit
@@ -56,10 +60,6 @@ jobs:
 
       - name: Validate production settings
         run: |
-          if [[ "$REPOSITORY_VISIBILITY" != "public" ]]; then
-            echo "::error::Publish the repository and configure Environment approval before deploying."
-            exit 1
-          fi
           node --input-type=module <<'JS'
           import { validateDeploymentEnvironment } from './.github/scripts/deployment-checks.mjs';
           validateDeploymentEnvironment(process.env);

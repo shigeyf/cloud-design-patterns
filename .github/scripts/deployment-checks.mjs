@@ -12,7 +12,7 @@ export function validateDeploymentEnvironment(env) {
   ];
   for (const name of required) {
     if (!env[name]?.trim()) {
-      throw new Error(`Missing required Environment Variable: ${name}`);
+      throw new Error(`Missing required deployment setting (Environment Secret or Variable): ${name}`);
     }
     if (env[name] !== env[name].trim()) {
       throw new Error(`Remove surrounding whitespace from ${name}`);

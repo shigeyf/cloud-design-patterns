@@ -74,20 +74,24 @@ CI runs on pushes to `dev` and pull requests targeting `dev` or `main`. Without 
 
 `.github/scripts/deployment-checks.mjs` only validates settings before deployment and checks the served build afterward. AZD performs the actual resource and application deployment.
 
-CD runs on pushes to `main`. It validates the actual deployment commit using the reusable CI workflow, waits for GitHub Environment approval, authenticates with OIDC, then runs `azd provision` followed by `azd deploy web`. Deployments to production are serialized without canceling an in-progress deployment when another push arrives. The Job Summary reports the URL, and a smoke check verifies that the expected build's HTML, JavaScript, and CSS are served. There is no manual trigger or PR preview deployment.
+While the repository is private, test CD by manually dispatching it against `main` (`workflow_dispatch`). Pushes to private `main` still validate the commit but skip deployment. Once public, pushes to `main` can deploy too; manual dispatch remains available. Manual dispatch against any other branch skips both validation and deployment.
 
-**Complete the following setup before merging the CD workflow into `main`.** Workflow YAML does not create Environment approval rules.
+CD validates the actual deployment commit using the reusable CI workflow, passes any configured Environment protection rules, authenticates with OIDC, then runs `azd provision` followed by `azd deploy web`. Deployments to production are serialized without canceling an in-progress deployment when another push arrives. The Job Summary reports the URL, and a smoke check verifies that the expected build's HTML, JavaScript, and CSS are served. There is no PR preview deployment.
+
+**Complete the following setup before manually dispatching CD or using automatic deployment after publication.** Workflow YAML does not create Environment approval rules.
 
 ### 1. Protect the GitHub Environment
 
-After making the repository public, configure the existing `azure-prod-cd` Environment under Settings → Environments. Required reviewers for private repositories depend on the GitHub plan, so this CD explicitly fails while the repository is private.
+Continue using the existing `azure-prod-cd` Environment under Settings → Environments while private. There is no need to move its configured Secrets or Variables to repository scope. The workflow does not prohibit their use based only on visibility or plan name.
 
-| Setting | Value |
-| --- | --- |
-| Required reviewers | Your own GitHub account; one reviewer is sufficient |
-| Prevent self-review | Disabled, allowing you to approve deployments you triggered |
-| Allow administrators to bypass configured protection rules | Disabled |
-| Deployment branches and tags | Selected branches and tags: allow Branch `main` only, not tags or pull requests |
+| Setting | Private testing | After publication |
+| --- | --- | --- |
+| Required reviewers | Configure yourself if available; otherwise leave unset and dispatch manually | Configure your own GitHub account as the single reviewer |
+| Prevent self-review | Disabled when using approval | Disabled, allowing you to approve deployments you triggered |
+| Allow administrators to bypass configured protection rules | Disabled where configurable | Disabled |
+| Deployment branches and tags | Where available, Selected branches and tags: Branch `main` only | Selected branches and tags: Branch `main` only |
+
+Manual dispatch is an initiation decision, not a separate reviewer approval, and does not bypass configured protection rules. Publishing enables push-based deployment, so configure approval protection before publication where possible, or before pushing to `main` or dispatching CD after publication.
 
 Both the GitHub Environment and AZD environment are named `azure-prod-cd`. The default branch can remain `dev`. To require merges through PRs, separately protect `main` and require CI checks.
 
@@ -144,21 +148,21 @@ gh api repos/shigeyf/cloud-design-patterns/actions/oidc/customization/sub
 
 With the default subject configuration, append `:environment:azure-prod-cd` to the returned `sub_claim_prefix`. The issuer is `https://token.actions.githubusercontent.com` and the audience is `api://AzureADTokenExchange`. The subject identifies the Environment, not a branch, so the Environment's `main` restriction is also required.
 
-### 3. Register Environment Variables
+### 3. Register Environment Secrets and Variables
 
-Under Settings → Environments → `azure-prod-cd`, add these nine **Environment variables**. All are required; missing values, whitespace, and invalid names fail CD. These identifiers are not authentication secrets, so use Variables.
+Under Settings → Environments → `azure-prod-cd`, configure **three Secrets and six Variables**. Existing entries already using these scopes do not need moving or re-registering. All are required; missing values, whitespace, and invalid names fail CD. The workflow reads Secrets from `secrets.*` and Variables from `vars.*` without printing their values.
 
-| Variable | Value |
-| --- | --- |
-| `AZURE_TENANT_ID` | Target Entra tenant ID |
-| `AZURE_SUBSCRIPTION_ID` | Target Azure subscription ID |
-| `AZURE_CLIENT_ID` | The identity's `clientId`, not its `principalId` |
-| `AZURE_ENV_NAME` | `azure-prod-cd` |
-| `AZURE_LOCATION` | Resource group / AZD region identifier, for example `japaneast` |
-| `AZURE_STATIC_WEB_APP_LOCATION` | A Static Web Apps region identifier, for example `eastasia` |
-| `AZURE_RESOURCE_GROUP` | Your explicit application resource group name, 1–90 characters |
-| `AZURE_STATIC_WEB_APP_NAME` | Your explicit Azure application name, 1–40 letters, digits, hyphens, or underscores |
-| `AZURE_STATIC_WEB_APP_SKU` | `Free` for personal hosting, or paid `Standard` when an SLA is needed |
+| Name | Scope | Value |
+| --- | --- | --- |
+| `AZURE_TENANT_ID` | Environment secrets | Target Entra tenant ID |
+| `AZURE_SUBSCRIPTION_ID` | Environment secrets | Target Azure subscription ID |
+| `AZURE_CLIENT_ID` | Environment secrets | The identity's `clientId`, not its `principalId` |
+| `AZURE_ENV_NAME` | Environment variables | `azure-prod-cd` |
+| `AZURE_LOCATION` | Environment variables | Resource group / AZD region identifier, for example `japaneast` |
+| `AZURE_STATIC_WEB_APP_LOCATION` | Environment variables | A Static Web Apps region identifier, for example `eastasia` |
+| `AZURE_RESOURCE_GROUP` | Environment variables | Your explicit application resource group name, 1–90 characters |
+| `AZURE_STATIC_WEB_APP_NAME` | Environment variables | Your explicit Azure application name, 1–40 letters, digits, hyphens, or underscores |
+| `AZURE_STATIC_WEB_APP_SKU` | Environment variables | `Free` for personal hosting, or paid `Standard` when an SLA is needed |
 
 The application name is the Azure resource name, not `azure.yaml.name` or the displayed application title. Resource group names allow letters, digits, `_`, `-`, `.`, `(`, and `)`, and cannot end in a period.
 
@@ -179,7 +183,15 @@ No client secret, `AZURE_CREDENTIALS`, PAT, or pre-registered Static Web Apps De
 
 ### 4. First deployment and troubleshooting
 
-After setup, pass CI on `dev`, merge into `main`, and approve the intended commit in the Azure production CD run. No Azure authentication or infrastructure changes occur before approval.
+Manual dispatch requires a workflow definition containing `workflow_dispatch` on the default branch (`dev`), and the workflow and application changes on the target branch (`main`). Have the owner promote the reviewed changes after setup. These instructions do not automatically merge or deploy anything.
+
+Under Actions → Azure production CD → Run workflow, select Branch **`main`**, verify the intended commit, and start the run. Azure authentication and deployment begin after reusable CI succeeds and any configured Environment protection rules pass. Alternatively:
+
+```sh
+gh workflow run azure-prod-cd.yml --repo shigeyf/cloud-design-patterns --ref main
+```
+
+After publication, pushes to `main` also deploy through the same CI and Environment protection rules. If reviewer approval is configured, Azure authentication and infrastructure changes do not occur before approval.
 
 On failure, inspect the relevant Validate deployment commit, Validate production settings, Sign in, Provision, Deploy, or smoke-check log. For authentication failures, check subject, audience, Client ID versus Principal ID, RBAC scope, and credential/role propagation delays. Never print raw OIDC or deployment tokens. After fixing the cause, rerun failed jobs with the same settings or merge a corrective commit.
 
