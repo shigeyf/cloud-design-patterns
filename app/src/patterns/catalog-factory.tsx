@@ -1,15 +1,16 @@
 import type { Pattern } from "../app/pattern";
-import type { ComponentType } from "react";
 import type { CatalogEntry } from "./catalog-entries";
 
 function learnUrl(id: string) {
   if (id === "rate-limiting") return "https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern";
+  if (id === "geode") return "https://learn.microsoft.com/en-us/azure/architecture/patterns/geodes";
+  if (id === "deployment-stamps") return "https://learn.microsoft.com/en-us/azure/architecture/patterns/deployment-stamp";
   return `https://learn.microsoft.com/en-us/azure/architecture/${id === "transactional-outbox"
     ? "databases/guide/transactional-out-box-cosmos"
     : `patterns/${id}`}`;
 }
 
-export function createCatalogPattern(entry: CatalogEntry, Demo: ComponentType): Pattern {
+export function createCatalogPattern(entry: CatalogEntry, Demo: Pattern["Demo"]): Pattern {
   Demo.displayName = `${entry.englishTitle}Demo`;
   return {
     id: entry.id,

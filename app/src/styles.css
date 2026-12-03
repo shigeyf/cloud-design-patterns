@@ -28,6 +28,8 @@
 body { margin: 0; background: radial-gradient(ellipse at 70% 0%, var(--glow), transparent 58%) no-repeat; }
 .page { max-width: 76rem; margin: auto; padding: 1.25rem clamp(1rem, 4vw, 3rem) 2.5rem; }
 .site-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .6rem 1rem; margin-bottom: 1rem; }
+.header-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1rem; }
+.language-picker { display: grid; justify-items: start; color: var(--muted); font-size: .79rem; font-weight: 700; }
 .brand { color: var(--good); font-weight: 800; letter-spacing: .06em; text-decoration: none; }
 .brand::before { content: ""; display: inline-block; margin-right: .55rem; width: .55rem; height: .55rem; border: 2px solid; transform: rotate(45deg); }
 h1, h2, h3, p, dl, dd, figure { margin: 0; }
@@ -187,17 +189,21 @@ button:disabled { opacity: .48; cursor: default; }
 .breaker-state.breaker-closed { fill: var(--good-tint); stroke: var(--good); }
 .breaker-state.breaker-open { fill: color-mix(in srgb, var(--bad) 30%, var(--surface)); stroke: var(--bad); stroke-width: 3; }
 .breaker-state.breaker-half-open { fill: var(--wait-tint); stroke: var(--wait); stroke-dasharray: 6 4; }
-.single-attempt { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .5rem; min-height: 6rem; padding: .5rem; border-radius: .45rem; background: var(--inset); }
-.attempt-node, .attempt-result { padding: .6rem; border: 1px solid var(--control); border-radius: .4rem; background: var(--surface); }
-.request-track { height: 3px; background: var(--control); }
-.attempt-result.failed { color: var(--on-good); border-color: var(--bad); background: var(--bad); }
-.attempt-result.succeeded { color: var(--on-good); border-color: var(--good); background: var(--good); }
+.retry-demo select { width: 100%; }
+.retry-demo button[aria-disabled="true"] { opacity: .48; cursor: default; }
+.retry-scenario { grid-column: 1 / -1; }
+.retry-route { display: grid; grid-template-columns: auto minmax(1.5rem, 1fr) auto; align-items: center; gap: .35rem; padding: .5rem; border-radius: .45rem; background: var(--inset); }
+.attempt-node { min-width: 0; padding: .4rem; border: 1px solid var(--control); border-radius: .4rem; background: var(--surface); overflow-wrap: anywhere; }
+.request-track { position: relative; height: 3px; background: var(--control); }
+.request-track::after { content: ""; position: absolute; right: 0; top: -3px; width: 7px; height: 7px; border: solid var(--control); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.retry-request { display: none; }
+.motion-enabled .retry-request { display: block; position: absolute; top: -.2rem; width: .55rem; height: .55rem; border-radius: 50%; background: currentColor; animation: concept-request-flow 650ms linear both; }
+.retry-demo .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .retry-timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: .35rem; padding: 0; list-style: none; }
 .retry-timeline li { display: grid; min-height: 6rem; align-content: center; justify-items: center; gap: .15rem; padding: .4rem; border: 2px solid var(--line); border-radius: .5rem; background: var(--inset); text-align: center; }
 .retry-timeline .attempt-number { font: 700 .75rem ui-monospace, monospace; color: var(--muted); }
 .retry-timeline .attempt-failure { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 13%, var(--inset)); }
 .retry-timeline .attempt-success { border-color: var(--good); background: var(--good-tint); }
-.retry-timeline .attempt-backoff { border-color: var(--wait); background: var(--wait-tint); }
 .retry-timeline .backoff { font-size: .72rem; color: var(--wait); }
 .consumer-flow { display: grid; grid-template-columns: minmax(8rem, .8fr) 1fr minmax(6rem, .55fr); align-items: stretch; gap: .5rem; }
 .message-queue, .downstream-capacity { display: grid; align-content: center; justify-items: center; min-height: 9rem; padding: .5rem; border: 2px solid var(--wait); border-radius: .6rem; background: var(--wait-tint); text-align: center; }

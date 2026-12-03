@@ -1,12 +1,9 @@
 import { useLayoutEffect, useState } from "react";
+import { appText, type Language } from "./language";
 
 const themeKey = "cloud-pattern-lab-theme";
-const themes = [
-  { value: "system", label: "端末設定" },
-  { value: "light", label: "ライト" },
-  { value: "dark", label: "ダーク" },
-] as const;
-type Theme = typeof themes[number]["value"];
+const themes = ["system", "light", "dark"] as const;
+type Theme = typeof themes[number];
 
 function initialTheme(): Theme {
   try {
@@ -19,8 +16,9 @@ function initialTheme(): Theme {
   return "system";
 }
 
-export function ThemePicker() {
+export function ThemePicker({ language }: { language: Language }) {
   const [theme, setTheme] = useState(initialTheme);
+  const text = appText[language];
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -38,13 +36,13 @@ export function ThemePicker() {
 
   return (
     <fieldset className="theme-picker">
-      <legend>表示モード</legend>
+      <legend>{text.themeLabel}</legend>
       <div className="button-row">
-        {themes.map(({ value, label }) => (
+        {themes.map(value => (
           <label key={value}>
             <input className="sr-only" type="radio" name="theme" value={value}
               checked={theme === value} onChange={() => choose(value)} />
-            <span>{label}</span>
+            <span>{text.themes[value]}</span>
           </label>
         ))}
       </div>

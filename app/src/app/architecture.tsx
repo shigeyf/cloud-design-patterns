@@ -1,14 +1,20 @@
+import type { Language } from "./language";
+
 export type Architecture = {
   description: string;
   nodes: readonly { name: string; role: string; via?: string }[];
   response?: string;
 };
 
-export function AzureArchitecture({ architecture }: { architecture: Architecture }) {
+export function AzureArchitecture({ architecture, heading, language }: {
+  architecture: Architecture;
+  heading: string;
+  language: Language;
+}) {
   return (
     <section className="detail-section" aria-labelledby="azure-heading">
-      <h2 id="azure-heading">Azure での構成例</h2>
-      <figure className="panel architecture">
+      <h2 id="azure-heading">{heading}</h2>
+      <figure className="panel architecture" lang={language}>
         <figcaption className="muted">{architecture.description}</figcaption>
         <ol className="architecture-flow">
           {architecture.nodes.map(({ name, role, via }) => (

@@ -1,10 +1,10 @@
-# Cloud Pattern Lab
+# Cloud Design Patterns Lab
 
 [日本語](README.ja.md)
 
-Cloud Pattern Lab is a Japanese-language learning application for exploring cloud design-pattern behavior and example Azure architectures. The demos run entirely in the browser and do not require an Azure account or backend.
+Cloud Design Patterns Lab is a learning application for exploring cloud design-pattern behavior and example Azure architectures. The catalog controls and Retry demo are available in Japanese and English; other demos are currently in Japanese. Everything runs in the browser without an Azure account or backend.
 
-The catalog currently includes **45 patterns**: 44 Microsoft Learn Cloud Design Patterns plus Transactional Outbox. Search by English or Japanese name and filter patterns by category.
+The catalog currently includes **45 patterns**, including Transactional Outbox. Search by English or Japanese name and filter patterns by category.
 
 Patterns use either stepped playback or interactive load, failure, and configuration controls. Each detail page includes an explanation, interactive results, an Azure service architecture, design considerations, and official references.
 
@@ -30,7 +30,7 @@ npm run build
 npm run preview
 ```
 
-Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. To open the standalone prototype directly as a file, use the [standalone HTML demo](samples/queue-based-load-leveling/index.html). Run the React application with the commands above instead of double-clicking `index.html`.
+Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. Open `/#/patterns/retry` on the preview URL to compare healthy, transient, and persistent faults. Use **Next attempt** to read the outcome and backoff in both lanes. **Reset** keeps the selected scenario and retry limit. Switching languages or turning off motion does not change the result.
 
 ## Deploy to Azure Static Web Apps
 

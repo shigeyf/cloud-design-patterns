@@ -1,19 +1,24 @@
 import type { ComponentType } from "react";
 import type { Architecture } from "./architecture";
+import type { Language } from "./language";
 
-export interface Pattern {
+export type PatternCopy = {
+  summary: string;
+  objectives: readonly string[];
+  architecture: Architecture;
+  notes: readonly string[];
+  references: readonly { label: string; url: string }[];
+};
+
+export interface Pattern extends PatternCopy {
   id: string;
   title: string;
   englishTitle: string;
   category: string;
   wave: number;
-  summary: string;
   model: "stepped" | "switchable";
-  objectives: readonly string[];
-  Demo: ComponentType;
-  architecture: Architecture;
-  notes: readonly string[];
-  references: readonly { label: string; url: string }[];
+  Demo: ComponentType<{ language: Language }>;
+  english?: PatternCopy;
 }
 
 export const implementedStatus = "実装済み" as const;

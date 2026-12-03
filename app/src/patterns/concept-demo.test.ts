@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { ConceptModel } from "./ConceptDemo";
 
 describe("pattern-owned concept models", () => {
-  const modules = import.meta.glob<{ model: ConceptModel }>("./*/Demo.tsx", { eager: true });
+  const modules = import.meta.glob<{ model: ConceptModel }>(["./*/Demo.tsx", "!./retry/Demo.tsx"], { eager: true });
 
-  it("provides one model for each of the 43 generated pattern folders", () => {
-    expect(Object.keys(modules)).toHaveLength(43);
+  it("provides one model for each of the 42 remaining generated pattern folders", () => {
+    expect(Object.keys(modules)).toHaveLength(42);
   });
 
   it("keeps each pattern's counts finite, integral, and reactive", () => {
