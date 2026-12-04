@@ -159,7 +159,7 @@ gh api repos/shigeyf/cloud-design-patterns/actions/oidc/customization/sub
 
 ### 3. Environment Secrets／Variables を登録する
 
-Settings → Environments → `azure-prod-cd` に、次の **Secrets 3項目・Variables 6項目**を登録します。既にこの区分で登録済みなら移動・再登録は不要です。すべて必須で、欠落や空白、不正な名前は CD でエラーになります。ワークフローは Secrets を `secrets.*`、Variables を `vars.*` から取得します。値自体はログへ表示しません。
+Settings → Environments → `azure-prod-cd` に、次の **Secrets 3項目・Variables 6項目**を登録します。既にこの区分で登録済みなら移動・再登録は不要です。任意のカスタムドメインを除きすべて必須で、欠落や空白、不正な名前は CD でエラーになります。ワークフローは Secrets を `secrets.*`、Variables を `vars.*` から取得します。値自体はログへ表示しません。
 
 | 名前 | 保存先 | 値 |
 | --- | --- | --- |
@@ -172,6 +172,9 @@ Settings → Environments → `azure-prod-cd` に、次の **Secrets 3項目・V
 | `AZURE_RESOURCE_GROUP` | Environment variables | 別途指定するアプリ用リソースグループ名（1〜90文字） |
 | `AZURE_STATIC_WEB_APP_NAME` | Environment variables | 別途指定する Azure 上のアプリ名（英数字・ハイフン・アンダースコア、1〜40文字） |
 | `AZURE_STATIC_WEB_APP_SKU` | Environment variables | 個人公開用は `Free`。SLA が必要な場合は有料の `Standard` |
+| `AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN` | Environment variables（任意） | 3ラベル以上の小文字のサブドメイン。例: `patterns.labs.azurecloud.dev`。未設定ならカスタムドメインは設定しません |
+
+カスタムドメインだけは任意です。設定すると `azd provision` が CNAME 検証で Static Web App に追加するため、事前に、そのドメインの公開 CNAME がアプリの既定ホスト名（`*.azurestaticapps.net`）を指している必要があります。Static Web App を再作成するとホスト名が変わるため、先に CNAME を更新してください。apex ドメインと DNS レコードの管理は対象外です。ローカルでは `azd env set AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN "<domain>"` で設定します。
 
 アプリ名は Azure のリソース名です。`azure.yaml.name` や画面タイトルを変更する設定ではありません。RG 名は英数字などの文字・数字、`_`、`-`、`.`、`(`、`)` を使用でき、末尾を `.` にできません。
 

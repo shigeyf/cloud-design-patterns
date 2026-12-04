@@ -159,7 +159,7 @@ With the default subject configuration, append `:environment:azure-prod-cd` to t
 
 ### 3. Register Environment Secrets and Variables
 
-Under Settings → Environments → `azure-prod-cd`, configure **three Secrets and six Variables**. Existing entries already using these scopes do not need moving or re-registering. All are required; missing values, whitespace, and invalid names fail CD. The workflow reads Secrets from `secrets.*` and Variables from `vars.*` without printing their values.
+Under Settings → Environments → `azure-prod-cd`, configure **three Secrets and six Variables**. Existing entries already using these scopes do not need moving or re-registering. All are required except the optional custom domain; missing values, whitespace, and invalid names fail CD. The workflow reads Secrets from `secrets.*` and Variables from `vars.*` without printing their values.
 
 | Name | Scope | Value |
 | --- | --- | --- |
@@ -172,6 +172,9 @@ Under Settings → Environments → `azure-prod-cd`, configure **three Secrets a
 | `AZURE_RESOURCE_GROUP` | Environment variables | Your explicit application resource group name, 1–90 characters |
 | `AZURE_STATIC_WEB_APP_NAME` | Environment variables | Your explicit Azure application name, 1–40 letters, digits, hyphens, or underscores |
 | `AZURE_STATIC_WEB_APP_SKU` | Environment variables | `Free` for personal hosting, or paid `Standard` when an SLA is needed |
+| `AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN` | Environment variables (optional) | A lowercase custom subdomain with at least three labels, for example `patterns.labs.azurecloud.dev`. Leave unset to skip |
+
+The custom domain is the only optional setting. When set, `azd provision` adds it to the Static Web App with CNAME validation, so a public CNAME for the domain must already point to the app's default `*.azurestaticapps.net` hostname. Recreating the Static Web App changes that hostname, so update the CNAME first. Apex domains and DNS record management are out of scope. Locally, use `azd env set AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN "<domain>"`.
 
 The application name is the Azure resource name, not `azure.yaml.name` or the displayed application title. Resource group names allow letters, digits, `_`, `-`, `.`, `(`, and `)`, and cannot end in a period.
 

@@ -61,6 +61,29 @@ test("rejects incorrect environment, identifiers, SKU, and resource names", () =
   }
 });
 
+test("treats the custom domain as optional and accepts only lowercase subdomains", () => {
+  for (const value of [undefined, "", "patterns.labs.azurecloud.dev"]) {
+    assert.doesNotThrow(() =>
+      validateDeploymentEnvironment({ ...environment, AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN: value }),
+    );
+  }
+  for (const value of [
+    " patterns.labs.azurecloud.dev",
+    "azurecloud.dev",
+    "Patterns.labs.azurecloud.dev",
+    "https://patterns.labs.azurecloud.dev",
+    "patterns..azurecloud.dev",
+    "-patterns.labs.azurecloud.dev",
+    "icy-cliff-01e0f5900.6.azurestaticapps.net",
+  ]) {
+    assert.throws(
+      () => validateDeploymentEnvironment({ ...environment, AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN: value }),
+      /AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN/,
+      value,
+    );
+  }
+});
+
 const site = "https://example.azurestaticapps.net/";
 const html = '<div id="root"></div><script src="./assets/app-123.js"></script><link href="./assets/app-123.css">';
 

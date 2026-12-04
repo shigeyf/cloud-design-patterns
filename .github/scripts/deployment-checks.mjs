@@ -46,6 +46,21 @@ export function validateDeploymentEnvironment(env) {
   if (!["Free", "Standard"].includes(env.AZURE_STATIC_WEB_APP_SKU)) {
     throw new Error("AZURE_STATIC_WEB_APP_SKU must be Free or Standard");
   }
+
+  const customDomain = env.AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN ?? "";
+  if (customDomain !== customDomain.trim()) {
+    throw new Error("Remove surrounding whitespace from AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN");
+  }
+  if (
+    customDomain &&
+    (customDomain.length > 253 ||
+      !/^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-)){2,}$/.test(customDomain) ||
+      customDomain.endsWith(".azurestaticapps.net"))
+  ) {
+    throw new Error(
+      "AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN must be a lowercase subdomain with at least three labels, such as app.example.com",
+    );
+  }
 }
 
 function assets(html) {
