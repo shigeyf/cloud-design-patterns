@@ -19,6 +19,9 @@
     },
     "staticWebAppName": {
       "value": "${AZURE_STATIC_WEB_APP_NAME=}"
+    },
+    "staticWebAppCustomDomain": {
+      "value": "${AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN=}"
     }
   }
 }

@@ -43,6 +43,7 @@ jobs:
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       AZURE_STATIC_WEB_APP_NAME: ${{ vars.AZURE_STATIC_WEB_APP_NAME }}
       AZURE_STATIC_WEB_APP_SKU: ${{ vars.AZURE_STATIC_WEB_APP_SKU }}
+      AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN: ${{ vars.AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN }}
       AZURE_CORE_COLLECT_TELEMETRY: "false"
     steps:
       - name: Checkout deployment commit
@@ -92,6 +93,9 @@ jobs:
           azd env set AZURE_STATIC_WEB_APP_LOCATION "$AZURE_STATIC_WEB_APP_LOCATION" --no-prompt
           azd env set AZURE_STATIC_WEB_APP_NAME "$AZURE_STATIC_WEB_APP_NAME" --no-prompt
           azd env set AZURE_STATIC_WEB_APP_SKU "$AZURE_STATIC_WEB_APP_SKU" --no-prompt
+          if [[ -n "$AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN" ]]; then
+            azd env set AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN "$AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN" --no-prompt
+          fi
 
       - name: Provision infrastructure
         run: azd provision --no-prompt
@@ -132,6 +136,9 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           printf '### Azure production deployment\n\nCommit: %s\n\nURL: %s\n' \
             "$GITHUB_SHA" "$url" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN" ]]; then
+            printf 'Custom domain: https://%s\n' "$AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Check deployed application and assets
         env:
