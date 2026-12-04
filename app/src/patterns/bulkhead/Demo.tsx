@@ -27,7 +27,8 @@ const copy = {
     ready: "到着前",
     notArrived: "未到着",
     source: "リクエスト元",
-    destination: "両方式のプールへ、同じ時刻に同じリクエストが到着",
+    dedicated: { normal: "通常処理の専用枠", critical: "重要処理の専用枠" },
+    route: (workload: string, pool: string) => `${workload} → ${pool}`,
     arrival: (time: number, workload: string, count: number) => `t=${time} 秒：${workload} ${count} 件`,
     criticalState: (waiting: number, running: number) => `${waiting} 件待ち・${running} 件処理中`,
     done: "両方のレーンで今回は全件完了しました。",
@@ -67,7 +68,8 @@ const copy = {
     ready: "Before arrivals",
     notArrived: "Not yet arrived",
     source: "Request source",
-    destination: "Both pool layouts receive the same requests at the same times",
+    dedicated: { normal: "Normal pool", critical: "Critical pool" },
+    route: (workload: string, pool: string) => `${workload} → ${pool}`,
     arrival: (time: number, workload: string, count: number) => `t=${time} s: ${count} ${workload.toLowerCase()} requests`,
     criticalState: (waiting: number, running: number) => `${waiting} queued · ${running} running`,
     done: "All jobs have finished in both lanes.",
@@ -95,6 +97,8 @@ const copy = {
 const durations = [1, 3];
 const arrivalCounts = Array.from({ length: 13 }, (_, index) => index);
 const reservations = Array.from({ length: totalSlots - 1 }, (_, index) => index + 1);
+const poolKinds = ["shared", "isolated"] as const;
+const workloadTones = { normal: "wait", critical: "good" } as const;
 type BulkheadText = typeof copy[Language];
 
 function Slots({ pool, time, text }: { pool: PoolSnapshot; time: number; text: BulkheadText }) {
@@ -125,22 +129,31 @@ function Arrivals({ arrivals, time, critical, text }: {
   return (
     <figure className="bulkhead-arrivals" data-request-flow>
       <figcaption className="bulkhead-flow-node">{text.source}</figcaption>
-      <ol className="bulkhead-arrival-tracks" role="list">
-        {workloads.map(workload => (
-          <li key={workload} className={workload === "normal" ? "wait" : "good"} aria-current={time === arrivalTime[workload] ? "step" : undefined}>
-            <span>{text.arrival(arrivalTime[workload], text[workload], arrivals[workload])}</span>
-            <RequestBatch batches={[{
-              count: time === arrivalTime[workload] ? arrivals[workload] : 0,
-              tone: workload === "normal" ? "wait" : "good",
-            }]} />
-          </li>
-        ))}
-      </ol>
-      <p>{text.destination}</p>
-      <div className="bulkhead-arrival-results">
-        {(["shared", "isolated"] as const).map(kind => (
-          <div className="bulkhead-flow-node" key={kind}>
-            <strong>{text[kind]}</strong>
+      <div className="bulkhead-flow-grid">
+        {poolKinds.flatMap(kind => workloads.map(workload => {
+          const tone = workloadTones[workload];
+          const active = time === arrivalTime[workload] && arrivals[workload] > 0;
+          const destination = kind === "shared" ? text.shared : text.dedicated[workload];
+          return (
+            <div key={`${kind}-${workload}`} className={`bulkhead-arrival-track ${tone}`}
+              role="group" aria-label={text.route(text[workload], destination)} aria-current={active ? "step" : undefined}>
+              <span>
+                <strong>{text[workload]}</strong>
+                <small>{text.seconds(arrivalTime[workload])} · {text.jobs(arrivals[workload])}</small>
+              </span>
+              <RequestBatch batches={[{ count: active ? arrivals[workload] : 0, tone }]} />
+            </div>
+          );
+        }))}
+        <div className="bulkhead-flow-node bulkhead-flow-side">{text.shared}</div>
+        <div className="bulkhead-dedicated-pools bulkhead-flow-side" role="group" aria-label={text.isolated}>
+          {workloads.map(workload => (
+            <div className={`bulkhead-flow-node ${workloadTones[workload]}`} key={workload}>{text.dedicated[workload]}</div>
+          ))}
+          <strong>{text.isolated}</strong>
+        </div>
+        {poolKinds.map(kind => (
+          <div className="bulkhead-arrival-result bulkhead-flow-side" key={kind}>
             <span>{text.critical}: {time < arrivalTime.critical
               ? text.notArrived
               : text.criticalState(critical[kind].waiting, critical[kind].running)}</span>
@@ -240,7 +253,7 @@ export function BulkheadDemo({ language }: { language: Language }) {
       </Card>
       <p className="muted">{text.budget(totalSlots)}</p>
       <div className="comparison">
-        {(["shared", "isolated"] as const).map(kind => {
+        {poolKinds.map(kind => {
           const lane = kind === "shared" ? shared : isolated;
           const sharedPool = lane.utilization.length === 1 ? lane.utilization[0] : null;
           return (

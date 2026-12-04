@@ -14,7 +14,7 @@ Choose a resilience demo from the home page or open one of these routes directly
 | --- | --- |
 | `/#/patterns/retry` | A direct call versus a retry proxy that honors 429 Retry-After, caps retries for 503, and does not retry 400 |
 | `/#/patterns/circuit-breaker` | Backend attempts spared during an outage, calls blocked after recovery, and the automatic probe |
-| `/#/patterns/bulkhead` | Compare whether order confirmations wait after arriving one second after a report burst, with shared or reserved slots |
+| `/#/patterns/bulkhead` | Follow the same report burst and, one second later, order confirmations into shared and dedicated pools to compare wait times |
 | `/#/patterns/throttling` | Where excess requests stop and how admission protects backend capacity |
 | `/#/patterns/rate-limiting` | How the caller's batch is buffered and paced to avoid backend rejections |
 | `/#/patterns/queue-based-load-leveling` | Direct worker overload and timeouts versus buffered work, queue waits, and rejection at intake |
