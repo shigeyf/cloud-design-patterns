@@ -1,14 +1,16 @@
 import type { StepModel } from "../../simulation/useSimulation";
 
 export type BreakerSettings = { threshold: number; cooldown: number; outage: number };
-export const defaultBreakerSettings: Readonly<BreakerSettings> = { threshold: 2, cooldown: 2, outage: 5 };
+type BreakerConfig = Readonly<BreakerSettings> & { retry?: boolean };
+export const defaultBreakerSettings: BreakerConfig = { threshold: 2, cooldown: 2, outage: 5 };
 export const outageStart = 4;
 
 type Circuit =
   | { phase: "closed"; failures: number }
   | { phase: "open"; remaining: number }
   | { phase: "half-open" };
-type Outcome = "success" | "failure" | "blocked";
+export type Outcome = "success" | "failure" | "blocked";
+export type Phase = Circuit["phase"];
 
 export type Calls = {
   last: Outcome | null;
@@ -17,13 +19,14 @@ export type Calls = {
   blocked: number;
 };
 
-type BreakerState = {
+export type BreakerState = {
   step: number;
   backendDown: boolean;
   direct: Calls;
   protected: Calls;
-  attemptedPhase: Circuit["phase"] | null;
+  attemptedPhase: Phase | null;
   nextCircuit: Circuit;
+  attempts: { direct: readonly Outcome[]; protected: readonly Outcome[] };
 };
 
 function emptyCalls(): Calls {
@@ -50,22 +53,39 @@ function transition(circuit: Circuit, backendDown: boolean, settings: BreakerSet
   return { phase: "closed", failures: circuit.failures + 1 };
 }
 
-export const breakerModel: StepModel<Readonly<BreakerSettings>, BreakerState> = {
+export const breakerModel: StepModel<BreakerConfig, BreakerState> = {
   initial: () => ({
     step: 0, backendDown: false, direct: emptyCalls(), protected: emptyCalls(), attemptedPhase: null,
     nextCircuit: { phase: "closed", failures: 0 },
+    attempts: { direct: [], protected: [] },
   }),
   advance(previous, settings) {
     const step = previous.step + 1;
     const backendDown = step >= outageStart && step < outageStart + settings.outage;
-    const outcome = backendDown ? "failure" : "success";
+    const outcome: Outcome = backendDown ? "failure" : "success";
     const circuit = previous.nextCircuit;
+    const firstProtected = circuit.phase === "open" ? "blocked" : outcome;
+    const directAttempts: Outcome[] = [outcome];
+    const protectedAttempts: Outcome[] = [firstProtected];
+    let nextCircuit = transition(circuit, backendDown, settings);
+    if (settings.retry && outcome === "failure") {
+      directAttempts.push(outcome);
+      if (firstProtected === "failure") {
+        // A retry is immediate in this scenario, so it cannot consume a cooldown step.
+        if (nextCircuit.phase === "open") protectedAttempts.push("blocked");
+        else {
+          protectedAttempts.push(outcome);
+          nextCircuit = transition(nextCircuit, backendDown, settings);
+        }
+      }
+    }
     return {
       step, backendDown,
-      direct: record(previous.direct, outcome),
-      protected: record(previous.protected, circuit.phase === "open" ? "blocked" : outcome),
+      direct: directAttempts.reduce(record, previous.direct),
+      protected: protectedAttempts.reduce(record, previous.protected),
       attemptedPhase: circuit.phase,
-      nextCircuit: transition(circuit, backendDown, settings),
+      nextCircuit,
+      attempts: { direct: directAttempts, protected: protectedAttempts },
     };
   },
 };

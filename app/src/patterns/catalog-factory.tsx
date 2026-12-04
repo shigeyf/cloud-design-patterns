@@ -2,7 +2,6 @@ import type { Pattern } from "../app/pattern";
 import type { CatalogEntry } from "./catalog-entries";
 
 function learnUrl(id: string) {
-  if (id === "rate-limiting") return "https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern";
   if (id === "geode") return "https://learn.microsoft.com/en-us/azure/architecture/patterns/geodes";
   if (id === "deployment-stamps") return "https://learn.microsoft.com/en-us/azure/architecture/patterns/deployment-stamp";
   return `https://learn.microsoft.com/en-us/azure/architecture/${id === "transactional-outbox"

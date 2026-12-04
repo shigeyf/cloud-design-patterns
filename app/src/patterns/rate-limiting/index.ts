@@ -1,29 +1,62 @@
-import { createCatalogPattern } from "../catalog-factory";
+import type { Pattern } from "../../app/pattern";
 import { RateLimitingDemo } from "./Demo";
-import type { CatalogEntry } from "../catalog-entries";
 
-const definition ={
-    "id": "rate-limiting",
-    "englishTitle": "Rate Limiting",
-    "title": "レート制限",
-    "category": "Load & Messaging",
-    "wave": 1,
-    "kind": "throughput",
-    "summary": "利用者ごとの消費量を制御し、共有資源の公平な利用を守ります。",
-    "control": "利用者の上限",
-    "without": "総量だけで受け付ける",
-    "withPattern": "利用者・契約単位で上限を割り当てる",
-    "services": [
-      "クライアント",
-      "API Management",
-      "App Service"
+export const rateLimitingPattern = {
+  id: "rate-limiting",
+  title: "レート制限",
+  englishTitle: "Rate Limiting",
+  category: "Load & Messaging",
+  wave: 1,
+  model: "stepped",
+  Demo: RateLimitingDemo,
+  summary: "送信側で要求をキューに保持し、下流の容量に合わせて送信ペースを制御します。",
+  objectives: [
+    "同じ下流容量で、一括送信と、過剰分を上流で待たせて少しずつ送る方法を比較する。",
+    "下流の 429 を受けたとき、Retry-After に従って送信を止め、時刻が来たら再開する動きを確認する。",
+  ],
+  architecture: {
+    description: "たとえば送信側の処理を Azure Service Bus のキューに入れ、Azure Functions などのワーカーが下流 API の許容量に合わせて仕事を取り出して送信します。",
+    nodes: [
+      { name: "Azure Service Bus", role: "まだ送信していない仕事を保持する" },
+      { name: "送信ワーカー", role: "アプリケーションで送信時刻とレートを制御する", via: "送信枠が空いたら取得" },
+      { name: "下流 API", role: "要求の受理または制限の状況を返す", via: "制御されたペースで要求を送信" },
     ],
-    "roles": [
-      "呼び出し元",
-      "利用量と契約を確認",
-      "許可された要求を処理"
+    response: "ワーカーは下流の応答を見て仕事を確定または再送待ちにします。この例では 429 の Retry-After が示す時刻まで、同じ下流への送信を停止します。",
+  },
+  notes: [
+    "この例で制御するのは呼び出し側の送信量です。下流側で超過を拒否するスロットリングと併用できます。",
+    "キューには待ち時間と保持コストが伴います。量と滞留時間を監視して上限を設け、再送に備えて冪等性や試行上限を設計します。",
+    "複数のワーカーが同じ下流を使う場合は、共有する予算を割り当てるか、レート制限と停止時刻を調整する必要があります。キュー自体は送信レートを保証しません。",
+    "秒数や容量、429 の発生条件はいずれもデモ用です。Azure サービスの既定値や保証を示すものではありません。",
+  ],
+  references: [
+    { label: "Microsoft Learn: レート制限パターン", url: "https://learn.microsoft.com/ja-jp/azure/architecture/patterns/rate-limiting-pattern" },
+    { label: "RFC 9110: Retry-After", url: "https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3" },
+  ],
+  english: {
+    summary: "Queue requests at the sender and pace their release to match downstream capacity.",
+    objectives: [
+      "With the same backend capacity, compare a single burst with holding excess work upstream and sending it gradually.",
+      "Observe a backend 429, stop sending for the Retry-After interval, and resume when it expires.",
     ],
-    "note": "429 と Retry-After の扱いを利用者との契約として決めます。"
-  } satisfies CatalogEntry;
-
-export const rateLimitingPattern = createCatalogPattern(definition, RateLimitingDemo);
+    architecture: {
+      description: "For example, queue work in Azure Service Bus and use a sender worker, such as an Azure Functions app, to receive and dispatch it at a rate the downstream API can handle.",
+      nodes: [
+        { name: "Azure Service Bus", role: "Holds work that has not been dispatched" },
+        { name: "Sender worker", role: "Enforces application-defined send timing and rate", via: "Receive when send budget is available" },
+        { name: "Downstream API", role: "Reports whether it accepted or throttled requests", via: "Requests at a controlled pace" },
+      ],
+      response: "The worker uses the backend response to settle the work or schedule it for another attempt. In this example a 429 pauses sending to the same API until its Retry-After interval expires.",
+    },
+    notes: [
+      "This example limits the caller’s send rate. It can be combined with server-side throttling that rejects excess requests.",
+      "Queues add wait time and storage cost. Bound and monitor queue size and age, and design for safe retries and retry limits.",
+      "Workers that share a backend must partition its budget or coordinate their rates and pauses. A queue does not guarantee a send rate.",
+      "The timing, capacity, and 429 trigger are demo assumptions, not Azure service defaults or guarantees.",
+    ],
+    references: [
+      { label: "Microsoft Learn: Rate Limiting pattern", url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern" },
+      { label: "RFC 9110: Retry-After", url: "https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3" },
+    ],
+  },
+} satisfies Pattern;

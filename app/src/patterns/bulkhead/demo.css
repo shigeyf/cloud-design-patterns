@@ -1,0 +1,41 @@
+.bulkhead-learning .bulkhead-workload h4 { margin: 0; }
+.bulkhead-learning .bulkhead-workload + .bulkhead-workload {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: .45rem;
+}
+.bulkhead-learning .bulkhead-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5rem), 1fr));
+  gap: .3rem;
+  margin: .25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bulkhead-learning .bulkhead-slot {
+  display: grid;
+  min-width: 0;
+  padding: .25rem .4rem;
+  border: 1px solid var(--control);
+  border-radius: .4rem;
+  background: var(--inset);
+  font-size: .78rem;
+  overflow-wrap: anywhere;
+}
+.bulkhead-learning .bulkhead-slot small { color: var(--muted); }
+.bulkhead-learning .bulkhead-slot-idle { border-style: dashed; }
+.bulkhead-learning .bulkhead-slot-normal { border-color: var(--wait); background: var(--wait-tint); }
+.bulkhead-learning .bulkhead-slot-critical { border-color: var(--good); background: var(--good-tint); }
+.bulkhead-learning .bulkhead-waiting,
+.bulkhead-learning .bulkhead-waiting-jobs { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.bulkhead-learning .bulkhead-waiting-jobs i {
+  width: .65rem;
+  height: .65rem;
+  border: 2px solid var(--wait);
+  border-radius: .15rem;
+}
+.motion-enabled .bulkhead-learning .bulkhead-slot-started { animation: bulkhead-slot-start 330ms ease-out; }
+.motion-disabled .bulkhead-learning .bulkhead-slot-started { animation: none; }
+@keyframes bulkhead-slot-start {
+  from { transform: translateY(.3rem) scale(.93); }
+  to { transform: translateY(0) scale(1); }
+}

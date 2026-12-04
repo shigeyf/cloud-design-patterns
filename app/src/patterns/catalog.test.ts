@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { patterns } from ".";
+import { patterns, resiliencePatterns } from ".";
 
 const catalogBaseline = [
   "Ambassador", "Anti-Corruption Layer", "Asynchronous Request-Reply", "Backends for Frontends",
@@ -13,6 +13,12 @@ const catalogBaseline = [
   "Sequential Convoy", "Sharding", "Sidecar", "Static Content Hosting", "Strangler Fig", "Throttling",
   "Valet Key",
 ] as const;
+
+it("lists only the six featured resilience patterns on the home page, alphabetized by English title", () => {
+  expect(resiliencePatterns.map(({ id }) => id)).toEqual([
+    "bulkhead", "circuit-breaker", "queue-based-load-leveling", "rate-limiting", "retry", "throttling",
+  ]);
+});
 
 describe("full catalog", () => {
   it("keeps every pattern in the existing catalog exactly once", () => {
@@ -38,12 +44,17 @@ describe("full catalog", () => {
   });
 
   it.each([
-    ["rate-limiting", "rate-limiting-pattern"],
-    ["geode", "geodes"],
-    ["deployment-stamps", "deployment-stamp"],
-  ])("links %s to the official pattern path", (id, path) => {
+    ["rate-limiting", "rate-limiting-pattern", "ja-jp"],
+    ["geode", "geodes", "en-us"],
+    ["deployment-stamps", "deployment-stamp", "en-us"],
+  ])("links %s to the official pattern path", (id, path, locale) => {
     expect(patterns.find(pattern => pattern.id === id)?.references[0].url)
-      .toBe(`https://learn.microsoft.com/en-us/azure/architecture/patterns/${path}`);
+      .toBe(`https://learn.microsoft.com/${locale}/azure/architecture/patterns/${path}`);
+  });
+
+  it("uses the official English rate-limiting path when viewing the translated lesson", () => {
+    expect(patterns.find(pattern => pattern.id === "rate-limiting")?.english?.references[0].url)
+      .toBe("https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern");
   });
 
   it("matches each implementation wave and leaves no hidden conditional registration", () => {

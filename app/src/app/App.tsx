@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { patterns } from "../patterns";
+import { patterns, resiliencePatterns } from "../patterns";
 import { AzureArchitecture } from "./architecture";
 import type { Pattern } from "./pattern";
 import { ThemePicker } from "./ThemePicker";
@@ -23,42 +23,47 @@ function subscribeMotion(notify: () => void) {
 
 function Catalog({ language }: { language: Language }) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [expanded, setExpanded] = useState(true);
+  const [searchExpanded, setSearchExpanded] = useState(true);
   const text = appText[language];
-  const categories = [...new Set(patterns.map(pattern => pattern.category))];
+  const englishView = language === "en";
   const normalized = query.trim().toLocaleLowerCase();
-  const filtered = patterns.filter(pattern =>
-    (category === "all" || category === pattern.category) &&
-    `${pattern.title} ${pattern.englishTitle} ${pattern.summary} ${pattern.english?.summary ?? ""}`
+  const searching = normalized.length > 0;
+  const filtered = resiliencePatterns.filter(pattern =>
+    `${pattern.title} ${pattern.englishTitle} ${pattern.summary} ${pattern.english.summary}`
       .toLocaleLowerCase().includes(normalized));
   return (
     <>
       <h1>{text.heading}</h1>
-      <p className="lead">{text.lead}</p>
-      <div className="catalog-tools panel">
-        <label>{text.search}<input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)} /></label>
-        <label>{text.category}<select value={category} onChange={event => setCategory(event.currentTarget.value)}>
-          <option value="all">{text.all}</option>
-          {categories.map(value => <option key={value} value={value}>{categoryLabel(value, language)}</option>)}
-        </select></label>
-        <span className="coverage">{text.count(patterns.length)}</span>
-      </div>
-      <p className="muted">{text.shown(filtered.length)}</p>
-      <ul className="catalog">
-        {filtered.map(({ id, title, englishTitle, summary, category: group, english }) => {
-          const englishView = language === "en";
-          return (
-            <li className="panel" key={id}>
-              <span className="catalog-meta">{categoryLabel(group, language)}</span>
-              <h2><a href={patternLink(id)}>{englishView ? englishTitle : title}</a></h2>
-              <p className="english-title" lang={englishView ? "ja" : "en"}>{englishView ? title : englishTitle}</p>
-              <p className="muted" lang={englishView && english ? "en" : "ja"}>
-                {englishView && english ? english.summary : summary}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
+      <p className="lead catalog-intro">{text.lead}</p>
+      <section className="catalog-group" aria-labelledby="resilience-heading">
+        <div className="catalog-tools panel">
+          <label>{text.search}<input type="search" value={query} onChange={event => {
+            setQuery(event.currentTarget.value);
+            setSearchExpanded(true);
+          }} /></label>
+          <span className="coverage">{text.count(resiliencePatterns.length)}</span>
+        </div>
+        <p className="muted" role="status">{searching ? text.shown(filtered.length) : ""}</p>
+        <details className="catalog-accordion panel" open={searching ? searchExpanded : expanded}>
+          <summary onClick={event => {
+            event.preventDefault();
+            if (searching) setSearchExpanded(open => !open);
+            else setExpanded(open => !open);
+          }}><h2 id="resilience-heading">{text.resilience}</h2></summary>
+          {filtered.length > 0 && (
+            <ul className="catalog">
+              {filtered.map(({ id, title, englishTitle, summary, english }) => (
+                <li className="panel" key={id}>
+                  <h3><a href={patternLink(id)}>{englishView ? englishTitle : title}</a></h3>
+                  <p className="english-title" lang={englishView ? "ja" : "en"}>{englishView ? title : englishTitle}</p>
+                  <p className="muted">{englishView ? english.summary : summary}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      </section>
     </>
   );
 }

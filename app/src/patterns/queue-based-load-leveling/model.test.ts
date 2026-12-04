@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultQueueSettings, queueModel } from "./model";
+import { defaultQueueSettings, queueDepthWindow, queueModel } from "./model";
 import type { QueueConfig, QueueScenario, QueueSettings } from "./model";
 
 function run(count: number, scenario: QueueScenario, settings: Partial<QueueSettings> = {}) {
@@ -38,6 +38,38 @@ describe("queue-based load leveling", () => {
     for (const state of run(36, "burst", { capacity: 0, processing: 1, normal: 0, burst: 30 })) {
       expect(state.buffered).toEqual(state.direct);
     }
+  });
+
+  it("counts wait in steps for completed requests only, including zero for same-step completion", () => {
+    const [, , , burst, afterBurst, drained] = run(6, "burst", { capacity: 2 });
+    expect(burst.buffered).toMatchObject({ completed: 3, rejected: 4, completedWait: 0, totalCompletedWait: 0 });
+    expect(afterBurst.buffered).toMatchObject({ completed: 3, completedWait: 2, totalCompletedWait: 2 });
+    expect(drained.buffered).toMatchObject({
+      waiting: [], completed: 3, completedWait: 1, totalCompletedWait: 3, totalCompleted: 15, totalRejected: 4,
+    });
+    expect(drained.direct).toMatchObject({ totalCompletedWait: 0, totalCompleted: 13, totalRejected: 6 });
+  });
+
+  it("shows longer waits without added worker throughput when sustained overload fills the queue", () => {
+    const states = run(9, "sustained");
+    const saturated = states[7];
+    expect(saturated.direct.completed).toBe(3);
+    expect(saturated.direct.rejected).toBe(2);
+    expect(saturated.buffered).toMatchObject({ completed: 3, rejected: 2, completedWait: 6, totalCompletedWait: 15 });
+    expect(saturated.buffered.totalCompleted).toBe(saturated.direct.totalCompleted);
+    expect(saturated.buffered.totalRejected).toBeLessThan(saturated.direct.totalRejected);
+  });
+
+  it("keeps a bounded trace of post-processing depth and starts it empty on reset", () => {
+    const states = run(42, "burst");
+    const recent = states.slice(-queueDepthWindow);
+    expect(states.at(-1)?.depthTrace).toEqual(recent.map(({ step, buffered }) => ({ step, depth: buffered.waiting.length })));
+    expect(states[3].depthTrace).toEqual([
+      { step: 1, depth: 0 }, { step: 2, depth: 0 }, { step: 3, depth: 0 }, { step: 4, depth: 6 },
+    ]);
+    const reset = queueModel.initial({ scenario: "burst", settings: defaultQueueSettings });
+    expect(reset.depthTrace).toEqual([]);
+    expect(reset.buffered).toMatchObject({ waiting: [], totalCompleted: 0, totalRejected: 0, totalCompletedWait: 0 });
   });
 
   it("accounts for every request under default and custom loads", () => {

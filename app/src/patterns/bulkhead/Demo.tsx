@@ -1,27 +1,186 @@
 import { useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import type { Language } from "../../app/language";
+import { defaultBulkheadConfig, simulateBulkhead, totalSlots, workloads, type BulkheadConfig, type PoolSnapshot } from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["利用者", "隔離プール", "SQL"] as const,
-  metrics: [
-    { label: "影響範囲", unit: "プール", before: changed ? 1 + control : 1, after: 1 },
-    { label: "予約容量", unit: "件", before: 0, after: control },
-  ],
-  observation: "処理資源を分け、重要処理が通常処理の過負荷から守られます。",
-});
+const copy = {
+  ja: {
+    instructions: "全件が 0 秒に到着します。共用プールでは通常処理が先に並び、空いた枠から順番に割り当てます。設定を変えると新しい比較を 0 秒から表示します。",
+    normal: "通常処理",
+    critical: "重要処理",
+    arrivals: "到着件数",
+    duration: "1 件が枠を使う時間",
+    reserved: "重要処理の専用枠",
+    next: "1 秒進める",
+    reset: "開始時点に戻す",
+    done: "両方のレーンで今回は全件完了しました。",
+    shared: "共用プール",
+    isolated: "バルクヘッド（専用プール）",
+    waiting: "順番待ち",
+    running: "処理中",
+    completed: "完了",
+    idle: "空き",
+    slot: (index: number) => `枠 ${index}`,
+    slotUsage: "処理用の枠",
+    wait: "累計の待ち",
+    time: (value: number) => `経過: ${value} 秒`,
+    seconds: (value: number) => `${value} 秒`,
+    requestSeconds: (value: number) => `${value} 件・秒`,
+    capacity: (slots: number, idle: number) => `${slots} 枠のうち ${idle} 枠が空き`,
+    budget: (value: number) => `合計 ${value} 枠ずつで比較`,
+    tradeoff: "待ち時間と専用枠のコスト",
+    explanation: "順番待ちの時間を全件分足した値が「累計の待ち」です（処理時間は含みません）。専用枠は貸し借りできないので、片方に空きがあっても、もう片方は待つことがあります。",
+    status: (time: number, shared: number, isolated: number) => `${time} 秒。重要処理の順番待ち: 共用 ${shared} 件、専用 ${isolated} 件。`,
+  },
+  en: {
+    instructions: "All jobs arrive at 0 seconds. The shared pool queues normal work first and starts jobs in order as slots free up. Changing a setting starts a new comparison at 0 seconds.",
+    normal: "Normal work",
+    critical: "Critical work",
+    arrivals: "Arrivals",
+    duration: "Slot time per job",
+    reserved: "Reserved critical slots",
+    next: "Advance 1 second",
+    reset: "Back to start",
+    done: "All jobs have finished in both lanes.",
+    shared: "Shared pool",
+    isolated: "Bulkhead (separate pools)",
+    waiting: "Queued",
+    running: "Running",
+    completed: "Completed",
+    idle: "Idle",
+    slot: (index: number) => `Slot ${index}`,
+    slotUsage: "Processing slots",
+    wait: "Total queue wait",
+    time: (value: number) => `Elapsed: ${value} s`,
+    seconds: (value: number) => `${value} s`,
+    requestSeconds: (value: number) => `${value} job·s`,
+    capacity: (slots: number, idle: number) => `${idle} of ${slots} slots idle`,
+    budget: (value: number) => `Same ${value}-slot budget per lane`,
+    tradeoff: "Queue wait and the cost of reservations",
+    explanation: "Total queue wait adds up how long all jobs have waited so far, excluding processing time. Dedicated pools cannot borrow slots, so one pool can have idle slots while the other has a queue.",
+    status: (time: number, shared: number, isolated: number) => `${time} s. Critical jobs queued: ${shared} in the shared pool, ${isolated} with isolation.`,
+  },
+} satisfies Record<Language, unknown>;
 
-export function BulkheadDemo() {
-  const [batch, setBatch] = useState(12);
-  const [criticalCapacity, setCriticalCapacity] = useState(4);
-  return <div className="demo bulkhead-demo">
-    <section className="panel specialized-controls">
-      <label>通常バッチの負荷<input type="range" min="1" max="16" value={batch} onChange={e => setBatch(+e.currentTarget.value)} /><strong>{batch} 件</strong></label>
-      <label>重要処理の専用枠<input type="range" min="2" max="8" value={criticalCapacity} onChange={e => setCriticalCapacity(+e.currentTarget.value)} /><strong>{criticalCapacity} 件</strong></label>
-    </section>
-    <div className="comparison">
-      <section className="panel shared-pool"><h3>共用プール</h3><div className="pool-comparison"><div className="pool critical">重要処理 2件</div><div className="pool regular">通常処理 {batch}件</div></div><div className={`pool-saturation ${batch + 2 > 8 ? "overload" : ""}`}><strong>共有Pool</strong><span>{batch + 2} / 8</span></div><p className={batch + 2 > 8 ? "bad" : "muted"}>{batch + 2 > 8 ? "通常処理が枠を奪い、重要処理も待つ" : "安全"}</p></section>
-      <section className="panel isolated-pools"><h3>Bulkhead</h3><div className="pool critical"><strong>重要処理Pool</strong><span>2 / {criticalCapacity}</span><small>通常処理から隔離</small></div><div className={`pool regular ${batch > 8 ? "overload" : ""}`}><strong>通常処理Pool</strong><span>{batch} / 8</span><small>{batch > 8 ? "このプールだけ拒否/遅延" : "安全"}</small></div></section>
+const durations = [1, 3];
+const arrivalCounts = Array.from({ length: 13 }, (_, index) => index);
+const reservations = Array.from({ length: totalSlots - 1 }, (_, index) => index + 1);
+type BulkheadText = typeof copy[Language];
+
+function Slots({ pool, time, run, text }: { pool: PoolSnapshot; time: number; run: number; text: BulkheadText }) {
+  return (
+    <figure>
+      <figcaption>{text.capacity(pool.slots, pool.idle)}</figcaption>
+      <ol className="bulkhead-slots" role="list" aria-label={text.slotUsage}>
+        {pool.slotJobs.map((job, index) => (
+          <li
+            key={`${index}-${run}-${job?.workload}-${job?.number}`}
+            className={`bulkhead-slot bulkhead-slot-${job?.workload ?? "idle"}${job?.start === time ? " bulkhead-slot-started" : ""}`}
+          >
+            <small>{text.slot(index + 1)}</small>
+            <span>{job ? text[job.workload] : text.idle}</span>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  );
+}
+
+export function BulkheadDemo({ language }: { language: Language }) {
+  const text = copy[language];
+  const [config, setConfig] = useState(defaultBulkheadConfig);
+  const [second, setSecond] = useState(0);
+  const [run, setRun] = useState(0);
+  const frames = simulateBulkhead(config);
+  const { time, shared, isolated } = frames[second];
+  const finished = second === frames.length - 1;
+  const reset = () => {
+    setSecond(0);
+    setRun(current => current + 1);
+  };
+  const configure = (next: BulkheadConfig) => {
+    setConfig(next);
+    reset();
+  };
+
+  return (
+    <div className="demo bulkhead-learning">
+      <div className="panel settings">
+        <p>{text.instructions}</p>
+        <div className="field-grid">
+          {workloads.map(workload => (
+            <label className="field" key={`${workload}-arrivals`}>
+              {text[workload]}: {text.arrivals}
+              <select value={config.arrivals[workload]} onChange={event => configure({
+                ...config, arrivals: { ...config.arrivals, [workload]: Number(event.currentTarget.value) },
+              })}>
+                {arrivalCounts.map(count => <option key={count}>{count}</option>)}
+              </select>
+            </label>
+          ))}
+          {workloads.map(workload => (
+            <label className="field" key={`${workload}-duration`}>
+              {text[workload]}: {text.duration}
+              <select value={config.duration[workload]} onChange={event => configure({
+                ...config, duration: { ...config.duration, [workload]: Number(event.currentTarget.value) },
+              })}>
+                {durations.map(duration => <option key={duration} value={duration}>{text.seconds(duration)}</option>)}
+              </select>
+            </label>
+          ))}
+          <label className="field">
+            {text.reserved}
+            <select value={config.criticalSlots} onChange={event => configure({ ...config, criticalSlots: Number(event.currentTarget.value) })}>
+              {reservations.map(slots => <option key={slots}>{slots}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="button-row">
+          <button type="button" className="primary" disabled={finished} onClick={() => setSecond(current => Math.min(current + 1, frames.length - 1))}>{text.next}</button>
+          <button type="button" onClick={reset}>{text.reset}</button>
+          <strong>{text.time(time)}</strong>
+        </div>
+        {finished && <p>{text.done}</p>}
+        <p className="sr-only" role="status">{text.status(time, shared.jobs.critical.waiting, isolated.jobs.critical.waiting)} {finished && text.done}</p>
+      </div>
+      <p className="muted">{text.budget(totalSlots)}</p>
+      <div className="comparison">
+        {(["shared", "isolated"] as const).map(kind => {
+          const lane = kind === "shared" ? shared : isolated;
+          const sharedPool = lane.utilization.length === 1 ? lane.utilization[0] : null;
+          return (
+            <section className="panel lane" key={kind}>
+              <h3>{text[kind]}</h3>
+              {sharedPool && <Slots pool={sharedPool} time={time} run={run} text={text} />}
+              {workloads.map((workload, index) => {
+                const pool = sharedPool ? null : lane.utilization[index];
+                const count = lane.jobs[workload];
+                return (
+                  <div className="lane bulkhead-workload" key={workload}>
+                    <h4>{text[workload]}</h4>
+                    {pool && <Slots pool={pool} time={time} run={run} text={text} />}
+                    <p className="bulkhead-waiting">
+                      <strong>{text.waiting}: {count.waiting}</strong>
+                      <span className="bulkhead-waiting-jobs" aria-hidden="true">
+                        {Array.from({ length: count.waiting }, (_, index) => <i key={index} />)}
+                      </span>
+                    </p>
+                    <dl className="metrics">
+                      <div><dt>{text.running}</dt><dd>{count.running}</dd></div>
+                      <div><dt>{text.completed}</dt><dd>{count.completed}</dd></div>
+                      <div><dt>{text.wait}</dt><dd>{text.requestSeconds(count.queueWait)}</dd></div>
+                    </dl>
+                  </div>
+                );
+              })}
+            </section>
+          );
+        })}
+      </div>
+      <section className="panel observation">
+        <h3>{text.tradeoff}</h3>
+        <p>{text.explanation}</p>
+      </section>
     </div>
-    <section className="panel observation"><h3>影響範囲を隔離</h3><p>通常処理が過負荷になっても重要処理Poolは専用容量を使い続けます。共有するSQLの上限自体は消えないため、各プールの合計上限も管理します。</p></section>
-  </div>;
+  );
 }

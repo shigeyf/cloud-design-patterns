@@ -8,24 +8,29 @@ export type RetryState = {
   time: number;
   attempts: readonly RetryAttempt[];
   nextAttemptAt: number | null;
+  callerResponse: RetryAttempt | null;
 };
 
 export const defaultRetryConfig: RetryConfig = { scenario: "transient", retryLimit: 3 };
 export const transientRecoveryTime = 3;
 
 export const retryModel: StepModel<RetryConfig, RetryState> = {
-  initial: () => ({ step: 0, time: 0, attempts: [], nextAttemptAt: 0 }),
+  initial: () => ({ step: 0, time: 0, attempts: [], nextAttemptAt: 0, callerResponse: null }),
+  isComplete: state => state.callerResponse !== null,
   advance(previous, { scenario, retryLimit }) {
     const time = previous.nextAttemptAt;
     if (time === null) return previous;
 
     const step = previous.step + 1;
     const healthy = scenario === "normal" || (scenario === "transient" && time >= transientRecoveryTime);
+    const attempt: RetryAttempt = { time, outcome: healthy ? "success" : "failure" };
+    const nextAttemptAt = !healthy && step <= retryLimit ? time + 2 ** (step - 1) : null;
     return {
       step,
       time,
-      attempts: [...previous.attempts, { time, outcome: healthy ? "success" : "failure" }],
-      nextAttemptAt: !healthy && step <= retryLimit ? time + 2 ** (step - 1) : null,
+      attempts: [...previous.attempts, attempt],
+      nextAttemptAt,
+      callerResponse: nextAttemptAt === null ? attempt : null,
     };
   },
 };
