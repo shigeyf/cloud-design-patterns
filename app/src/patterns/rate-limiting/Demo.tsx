@@ -1,3 +1,8 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import type { Language } from "../../app/language";
 import { RequestBatch, RequestDots } from "../../simulation/RequestBatch";
@@ -92,7 +97,7 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
   const batchKey = `${run}-${snapshot.time}`;
 
   return (
-    <section className="panel lane">
+    <Card as="section" className="panel lane">
       <h3>{text[kind]}</h3>
       <p>{kind === "direct" ? text.directFlow : text.pacedFlow}</p>
       <figure className="rate-limiting-route" aria-label={text.route}>
@@ -138,7 +143,7 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
         </> : <div><dt>{text.dropped}</dt><dd>{snapshot.direct.dropped}</dd></div>}
       </dl>
       {paced && paced.resumeAt !== null && <p className="wait">{text.pause(paced.resumeAt)}</p>}
-    </section>
+    </Card>
   );
 }
 
@@ -162,48 +167,48 @@ export function RateLimitingDemo({ language }: { language: Language }) {
 
   return (
     <div className="demo rate-limiting-learning">
-      <div className="panel settings">
+      <Card className="panel settings">
         <p>{text.instructions}</p>
         <div className="field-grid">
-          <label className="field">
+          <Label className="field">
             {text.offered}
-            <select value={config.offered} onChange={event => configure({ ...config, offered: Number(event.currentTarget.value) })}>
-              {bursts.map(count => <option key={count}>{count}</option>)}
-            </select>
-          </label>
-          <label className="field">
+            <NativeSelect value={config.offered} onChange={event => configure({ ...config, offered: Number(event.currentTarget.value) })}>
+              {bursts.map(count => <NativeSelectOption key={count}>{count}</NativeSelectOption>)}
+            </NativeSelect>
+          </Label>
+          <Label className="field">
             {text.pace}
-            <select value={config.pace} onChange={event => {
+            <NativeSelect value={config.pace} onChange={event => {
               const rate = pacingRates.find(value => value === Number(event.currentTarget.value));
               if (rate !== undefined) configure({ ...config, pace: rate });
             }}>
-              {pacingRates.map(rate => <option key={rate}>{rate}</option>)}
-            </select>
-          </label>
+              {pacingRates.map(rate => <NativeSelectOption key={rate}>{rate}</NativeSelectOption>)}
+            </NativeSelect>
+          </Label>
         </div>
-        <label className="inline-check">
-          <input type="checkbox" checked={config.imposeCooldown} onChange={event => configure({ ...config, imposeCooldown: event.currentTarget.checked })} />
+        <Label className="inline-check">
+          <Input type="checkbox" checked={config.imposeCooldown} onChange={event => configure({ ...config, imposeCooldown: event.currentTarget.checked })} />
           {text.impose}
-        </label>
+        </Label>
         <div className="button-row">
-          <button type="button" className="primary" disabled={finished} onClick={() => setSecond(current => Math.min(current + 1, frames.length - 1))}>{text.next}</button>
-          <button type="button" onClick={reset}>{text.reset}</button>
+          <Button type="button" disabled={finished} onClick={() => setSecond(current => Math.min(current + 1, frames.length - 1))}>{text.next}</Button>
+          <Button variant="outline" type="button" onClick={reset}>{text.reset}</Button>
           <strong>{text.time(time)}</strong>
         </div>
         {finished && <p>{text.done}</p>}
         <p className="sr-only" role="status">{text.status(time, paced.sent, paced.backlog)} {
           paced.resumeAt !== null ? text.pause(paced.resumeAt) : finished ? text.done : ""
         }</p>
-      </div>
+      </Card>
       <p className="muted">{text.budget(capacity)}</p>
       <div className="comparison">
         <RateLane kind="direct" snapshot={snapshot} run={run} offered={config.offered} pace={config.pace} text={text} />
         <RateLane kind="paced" snapshot={snapshot} run={run} offered={config.offered} pace={config.pace} text={text} />
       </div>
-      <section className="panel observation">
+      <Card as="section" className="panel observation">
         <h3>{text.tradeoff}</h3>
         <p>{text.explanation}</p>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -39,6 +39,8 @@ On load, the app uses the first browser language preference it supports (Japanes
 
 The header and browser tab use [A: flask inside a cloud](app/public/app-icon-cloud-flask.svg). [B: cloud rising from a flask](app/public/app-icon-rising-cloud.svg) is kept as an alternate asset.
 
+The catalog and all 45 demos use [shadcn/ui](https://ui.shadcn.com/) and Tailwind CSS for common controls and card surfaces. Native form semantics are retained, and simulation diagrams and animations still use their pattern-specific styles. The copied components and their license are in [`app/src/components/ui`](app/src/components/ui) and [`app/SHADCN-LICENSE.md`](app/SHADCN-LICENSE.md). In Retry, comparable diagram nodes and result cards share dimensions; at narrow widths the flow turns vertical to keep labels readable.
+
 ```sh
 npm test
 npm run build

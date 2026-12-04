@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -18,7 +22,7 @@ function WorkerLane({ title, workers, capacity, arrivals, state, lastProcessed }
 }) {
   const effective = Math.min(workers, capacity);
   return (
-    <section className="panel consumer-lane" aria-label={title}>
+    <Card as="section" className="panel consumer-lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">空きワーカー {effective} / {workers} 件。下流は最大 {capacity} 件/step。</p>
       <div className="consumer-flow">
@@ -49,7 +53,7 @@ function WorkerLane({ title, workers, capacity, arrivals, state, lastProcessed }
         <div><dt>未処理</dt><dd className={state.queue > 0 ? "wait" : "good"}>{state.queue} 件</dd></div>
         <div><dt>新規到着</dt><dd>{arrivals} 件/step</dd></div>
       </dl>
-    </section>
+    </Card>
   );
 }
 
@@ -71,27 +75,27 @@ export function CompetingConsumersDemo() {
 
   return (
     <div className="demo competing-demo">
-      <section className="panel specialized-controls">
-        <label>並列ワーカー数<input type="range" min="1" max="6" value={workers} onChange={event => { setWorkers(+event.currentTarget.value); reset(); }} /><strong>{workers}</strong></label>
-        <label>下流の安全な接続数<input type="range" min="1" max="6" value={capacity} onChange={event => { setCapacity(+event.currentTarget.value); reset(); }} /><strong>{capacity}</strong></label>
-        <label>毎回の新規到着<input type="range" min="0" max="6" value={arrivals} onChange={event => { setArrivals(+event.currentTarget.value); reset(); }} /><strong>{arrivals} 件</strong></label>
-        <label>開始時の滞留<input type="range" min="0" max="20" value={backlog} onChange={event => { const next = +event.currentTarget.value; setBacklog(next); setSingle(initial(next)); setParallel(initial(next)); setLast({ single: 0, parallel: 0 }); }} /><strong>{backlog} 件</strong></label>
+      <Card as="section" className="panel specialized-controls">
+        <Label>並列ワーカー数<Input type="range" min="1" max="6" value={workers} onChange={event => { setWorkers(+event.currentTarget.value); reset(); }} /><strong>{workers}</strong></Label>
+        <Label>下流の安全な接続数<Input type="range" min="1" max="6" value={capacity} onChange={event => { setCapacity(+event.currentTarget.value); reset(); }} /><strong>{capacity}</strong></Label>
+        <Label>毎回の新規到着<Input type="range" min="0" max="6" value={arrivals} onChange={event => { setArrivals(+event.currentTarget.value); reset(); }} /><strong>{arrivals} 件</strong></Label>
+        <Label>開始時の滞留<Input type="range" min="0" max="20" value={backlog} onChange={event => { const next = +event.currentTarget.value; setBacklog(next); setSingle(initial(next)); setParallel(initial(next)); setLast({ single: 0, parallel: 0 }); }} /><strong>{backlog} 件</strong></Label>
         <div className="button-row">
-          <button className="primary" type="button" onClick={() => {
+          <Button type="button" onClick={() => {
             const a = advanceLane(single, 1); const b = advanceLane(parallel, workers);
             setSingle(a.next); setParallel(b.next); setLast({ single: a.processed, parallel: b.processed });
-          }}>1ステップ処理</button>
-          <button type="button" onClick={reset}>リセット</button>
+          }}>1ステップ処理</Button>
+          <Button variant="outline" type="button" onClick={reset}>リセット</Button>
         </div>
-      </section>
+      </Card>
       <div className="comparison">
         <WorkerLane title="1ワーカー" workers={1} capacity={capacity} arrivals={arrivals} state={single} lastProcessed={last.single} />
         <WorkerLane title={`${workers} ワーカー`} workers={workers} capacity={capacity} arrivals={arrivals} state={parallel} lastProcessed={last.parallel} />
       </div>
-      <section className="panel observation">
+      <Card as="section" className="panel observation">
         <h3>ワーカーを増やせば必ず速くなるわけではありません</h3>
         <p>各メッセージは1人だけが引き取ります。ワーカー数が下流の安全な接続数を超えると、余ったワーカーは処理できず待機します。</p>
-      </section>
+      </Card>
     </div>
   );
 }

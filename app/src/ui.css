@@ -1,0 +1,66 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./app";
+@source "./components";
+@source "./patterns";
+@source "./simulation";
+
+@custom-variant dark {
+  &:where(:root[data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) { @slot; }
+  }
+}
+
+@theme inline {
+  --color-background: var(--surface);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-primary: var(--good);
+  --color-primary-foreground: var(--on-good);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--good-tint);
+  --color-accent-foreground: var(--good);
+  --color-border: var(--line);
+  --color-input: var(--control);
+  --color-ring: var(--good);
+  --color-destructive: var(--bad);
+  --color-secondary: var(--inset);
+  --color-secondary-foreground: var(--text);
+  --animate-accordion-down: accordion-down .2s ease-out;
+  --animate-accordion-up: accordion-up .2s ease-out;
+
+  @keyframes accordion-down {
+    from { height: 0; }
+    to { height: var(--radix-accordion-content-height); }
+  }
+  @keyframes accordion-up {
+    from { height: var(--radix-accordion-content-height); }
+    to { height: 0; }
+  }
+}
+
+/* Use a scoped reset so Preflight does not change the diagrams or their annotations. */
+@layer base {
+  [data-slot] { border: 0 solid var(--line); }
+  :is(button, input, select)[data-slot] { font-family: inherit; }
+  button[data-slot] { background-color: transparent; color: inherit; cursor: pointer; }
+}
+
+.demo [data-slot="button"] {
+  height: auto;
+  min-height: 2.75rem;
+  max-width: 100%;
+  line-height: 1.4;
+  white-space: normal;
+}
+.demo :is([data-slot="native-select"], input[data-slot="input"]:not([type="checkbox"], [type="range"])) {
+  min-height: 2.75rem;
+}
+.demo :is([data-slot="button"], [data-slot="label"]):lang(ja) { word-break: auto-phrase; }
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-accordion [data-slot="accordion-content"] { animation: none; }
+}

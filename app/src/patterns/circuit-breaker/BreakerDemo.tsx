@@ -1,3 +1,6 @@
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { Language } from "../../app/language";
 import { FlowParticles } from "../../simulation/FlowParticles";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
@@ -51,7 +54,7 @@ function Lane({ title, calls, step, status, guarded = false, backendDown, phase,
   phase: Phase; phaseDetail?: string; attempts: readonly Outcome[]; text: BreakerCopy;
 }) {
   return (
-    <section className="panel lane" aria-label={title}>
+    <Card as="section" className="panel lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">{status}</p>
       <Diagram guarded={guarded} calls={calls} step={step} backendDown={backendDown} phase={phase} phaseDetail={phaseDetail} text={text} />
@@ -65,7 +68,7 @@ function Lane({ title, calls, step, status, guarded = false, backendDown, phase,
         <div><dt>{text.failed}</dt><dd className="bad">{calls.failed}</dd></div>
         <div><dt>{text.blocked}</dt><dd className="wait">{calls.blocked}</dd></div>
       </dl>
-    </section>
+    </Card>
   );
 }
 
@@ -86,17 +89,17 @@ export function BreakerDemo({ language }: { language: Language }) {
       <SettingsForm fields={fields.map(field => ({ ...field, label: text.fields[field.key] }))}
         applied={config} defaults={defaultBreakerSettings} language={language}
         onApply={settings => configure({ ...settings, retry: config.retry })} />
-      <div className="panel traffic">
+      <Card className="panel traffic">
         <p>{text.purpose}</p>
-        <label><input type="checkbox" checked={Boolean(config.retry)} aria-describedby="breaker-retry-help"
-          onChange={event => configure({ ...config, retry: event.currentTarget.checked })} /> {text.retry}</label>
+        <Label><Input type="checkbox" checked={Boolean(config.retry)} aria-describedby="breaker-retry-help"
+          onChange={event => configure({ ...config, retry: event.currentTarget.checked })} /> {text.retry}</Label>
         <p id="breaker-retry-help" className="muted">{text.retryHelp}</p>
-      </div>
+      </Card>
       <PlaybackControls {...controls} language={language} summary={`${text.summary(direct.forwarded, guarded.blocked)} ${observation}`} />
-      <div className="panel traffic">
+      <Card className="panel traffic">
         <strong className={backendDown ? "bad" : "good"}>{text.backend}: {backendDown ? text.down : text.healthy}</strong>
         <span className="muted">{text.schedule(outageStart, config.outage)}</span>
-      </div>
+      </Card>
       <div className="comparison">
         <Lane title={text.direct} calls={direct} attempts={attempts.direct} step={step} status={text.directStatus}
           backendDown={backendDown} phase="closed" text={text} />
@@ -104,11 +107,11 @@ export function BreakerDemo({ language }: { language: Language }) {
           backendDown={backendDown} phase={phase} phaseDetail={failures === null ? undefined : `${failures} / ${config.threshold}`} text={text}
           status={[text.phaseStatus(attemptedPhase && phaseLabel(attemptedPhase), phaseLabel(nextCircuit.phase)), progress, cooldown].filter(Boolean).join(" · ")} />
       </div>
-      <div className="panel observation">
+      <Card className="panel observation">
         <h3>{text.observation}</h3>
         <p>{observation}</p>
         <p>{text.avoided(direct.failed - guarded.failed)} · {text.recoveryCost(current.blockedAfterRecovery)}</p>
-      </div>
+      </Card>
     </div>
   );
 }

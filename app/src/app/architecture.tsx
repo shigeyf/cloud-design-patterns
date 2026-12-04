@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import type { Language } from "./language";
 
 export type Architecture = {
@@ -14,7 +15,7 @@ export function AzureArchitecture({ architecture, heading, language }: {
   return (
     <section className="detail-section" aria-labelledby="azure-heading">
       <h2 id="azure-heading">{heading}</h2>
-      <figure className="panel architecture" lang={language}>
+      <Card as="figure" className="panel architecture" lang={language}>
         <figcaption className="muted">{architecture.description}</figcaption>
         <ol className="architecture-flow" role="list">
           {architecture.nodes.map(({ name, role, via, icon, pools }) => (
@@ -32,7 +33,7 @@ export function AzureArchitecture({ architecture, heading, language }: {
           ))}
         </ol>
         {architecture.response && <p className="architecture-response">{architecture.response}</p>}
-      </figure>
+      </Card>
     </section>
   );
 }

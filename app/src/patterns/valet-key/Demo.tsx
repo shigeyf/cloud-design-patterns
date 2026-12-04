@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -20,19 +24,19 @@ export function ValetKeyDemo() {
   const allowed = valid && operation === "read";
   const useKey = () => { setRun(current => current + 1); setLastResult(allowed ? "200 report bytes" : seconds === 0 ? "401 expired" : "403 operation not allowed"); };
   return <div className="demo valet-demo">
-    <section className="panel specialized-controls">
-      <button className="primary" onClick={() => { setIssued(true); setSeconds(30); setRun(0); setLastResult(null); }}>30秒のRead Keyを発行</button>
-      <button disabled={!issued} onClick={() => setSeconds(current => Math.max(0, current - 10))}>10秒経過</button>
-      <label>直接操作<select value={operation} onChange={e => setOperation(e.currentTarget.value as typeof operation)}><option value="read">GET /files/report.pdf</option><option value="delete">DELETE /files/report.pdf</option></select></label>
-      <button disabled={!issued} onClick={useKey}>キーで直接アクセス</button>
-      <button onClick={() => { setIssued(false); setSeconds(30); setRun(0); setLastResult(null); }}>リセット</button>
-    </section>
+    <Card as="section" className="panel specialized-controls">
+      <Button onClick={() => { setIssued(true); setSeconds(30); setRun(0); setLastResult(null); }}>30秒のRead Keyを発行</Button>
+      <Button variant="outline" disabled={!issued} onClick={() => setSeconds(current => Math.max(0, current - 10))}>10秒経過</Button>
+      <Label>直接操作<NativeSelect value={operation} onChange={e => setOperation(e.currentTarget.value as typeof operation)}><NativeSelectOption value="read">GET /files/report.pdf</NativeSelectOption><NativeSelectOption value="delete">DELETE /files/report.pdf</NativeSelectOption></NativeSelect></Label>
+      <Button variant="outline" disabled={!issued} onClick={useKey}>キーで直接アクセス</Button>
+      <Button variant="outline" onClick={() => { setIssued(false); setSeconds(30); setRun(0); setLastResult(null); }}>リセット</Button>
+    </Card>
     <div className="valet-board">
       <div className="credential-issuer"><strong>App + Entra ID</strong><span>アクセスを認可しkeyを発行</span></div>
       <div className={`valet-credential ${issued ? seconds > 0 ? "valid" : "expired" : ""}`}><strong>Signed token</strong><span>resource: /files/report.pdf</span><span>scope: read</span><span>expires: {seconds}s</span></div>
       <div className="client-direct"><strong>Client</strong><span>{operation.toUpperCase()}</span><small>Appを経由せずBlobへ</small>{run > 0 && <i className={`valet-motion ${allowed ? "allowed" : "denied"}`} />}</div>
       <div className={`blob-direct ${run && lastResult !== "200 report bytes" ? "denied" : run ? "allowed" : ""}`}><strong>Blob Storage</strong><span>{lastResult ?? "待機"}</span></div>
     </div>
-    <section className="panel observation"><h3>{!run ? !issued ? "キー未発行" : valid ? "キー発行済み" : "期限切れ" : lastResult === "200 report bytes" ? "限定された直接アクセス" : "アクセス拒否"}</h3><p>{lastResult ? `${lastResult} は送信した時点のキー状態に対する結果です。` : "keyは1つのBlobとread操作に限定されます。"} 期限切れ、パス違い、delete操作はBlob側で拒否され、Appはデータ本文を中継しません。</p></section>
+    <Card as="section" className="panel observation"><h3>{!run ? !issued ? "キー未発行" : valid ? "キー発行済み" : "期限切れ" : lastResult === "200 report bytes" ? "限定された直接アクセス" : "アクセス拒否"}</h3><p>{lastResult ? `${lastResult} は送信した時点のキー状態に対する結果です。` : "keyは1つのBlobとread操作に限定されます。"} 期限切れ、パス違い、delete操作はBlob側で拒否され、Appはデータ本文を中継しません。</p></Card>
   </div>;
 }

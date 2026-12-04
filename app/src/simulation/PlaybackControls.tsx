@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import type { Language } from "../app/language";
 
@@ -30,18 +31,18 @@ export function PlaybackControls({ step, playing, toggle, advance, reset, summar
     <div className="playback" role="group" aria-label={text.group}>
       <span className="step-badge">{text.step} {String(step).padStart(2, "0")}</span>
       <div className="button-row">
-        <button className="primary" type="button" onClick={() => {
+        <Button type="button" onClick={() => {
           setAnnounceStep(playing);
           toggle();
-        }}>{playing ? text.pause : text.play}</button>
-        <button type="button" disabled={playing} onClick={() => {
+        }}>{playing ? text.pause : text.play}</Button>
+        <Button variant="outline" type="button" disabled={playing} onClick={() => {
           setAnnounceStep(true);
           advance();
-        }}>{text.advance}</button>
-        <button type="button" onClick={() => {
+        }}>{text.advance}</Button>
+        <Button variant="outline" type="button" onClick={() => {
           setAnnounceStep(true);
           reset();
-        }}>{text.reset}</button>
+        }}>{text.reset}</Button>
       </div>
       <span className="sr-only" role="status">{playing ? text.playing : announceStep ? text.announce(step, summary) : ""}</span>
     </div>

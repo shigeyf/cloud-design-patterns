@@ -1,3 +1,6 @@
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useId } from "react";
 import type { Language } from "../../app/language";
 import { FlowParticles } from "../../simulation/FlowParticles";
@@ -77,7 +80,7 @@ function averageWait(text: QueueText, wait: number, completed: number, empty = "
 function Lane({ title, lane, previous, step, processing, capacity, text }: LaneProps & { title: string }) {
   const buffered = capacity !== undefined;
   return (
-    <section className="panel lane" aria-label={title}>
+    <Card as="section" className="panel lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">{buffered ? text.bufferedDescription(capacity) : text.directDescription}</p>
       <QueueDiagram lane={lane} previous={previous} step={step} processing={processing} capacity={capacity} text={text} />
@@ -99,7 +102,7 @@ function Lane({ title, lane, previous, step, processing, capacity, text }: LaneP
         {buffered && <span className="wait">● {text.waiting}</span>}
         <span className="bad">● {buffered ? text.rejected : text.timedOut}</span>
       </p>
-    </section>
+    </Card>
   );
 }
 
@@ -108,7 +111,7 @@ function DepthTrace({ samples, capacity, text }: {
 }) {
   const latest = samples.at(-1);
   return (
-    <figure className="panel queue-depth-trace">
+    <Card as="figure" className="panel queue-depth-trace">
       <figcaption>
         <strong>{text.traceTitle}</strong>
         <span className="muted">{text.traceHelp(capacity)}</span>
@@ -127,7 +130,7 @@ function DepthTrace({ samples, capacity, text }: {
         </ol>
         <span className="muted" aria-hidden="true">{text.traceRange(samples[0].step, latest.step)}</span>
       </> : <p className="muted">{text.traceEmpty}</p>}
-    </figure>
+    </Card>
   );
 }
 
@@ -151,34 +154,34 @@ export function QueueDemo({ language }: { language: Language }) {
   const spokenWait = averageWait(text, buffered.completedWait, buffered.completed, text.noCompletions);
   return (
     <div className="demo queue-demo">
-      <div className="panel settings">
+      <Card className="panel settings">
         <p>{text.purpose}</p>
         <div className="field">
-          <label htmlFor={scenarioId}>{text.scenario}</label>
-          <select id={scenarioId} value={scenario}
+          <Label htmlFor={scenarioId}>{text.scenario}</Label>
+          <NativeSelect id={scenarioId} value={scenario}
             onChange={event => configure({ ...config, scenario: event.currentTarget.value === "sustained" ? "sustained" : "burst" })}>
-            <option value="burst">{text.scenarios.burst}</option>
-            <option value="sustained">{text.scenarios.sustained}</option>
-          </select>
+            <NativeSelectOption value="burst">{text.scenarios.burst}</NativeSelectOption>
+            <NativeSelectOption value="sustained">{text.scenarios.sustained}</NativeSelectOption>
+          </NativeSelect>
         </div>
-      </div>
+      </Card>
       <SettingsForm language={language} fields={fields.map(field => ({ ...field, label: text.fields[field.key] }))}
         applied={settings} defaults={defaultQueueSettings} onApply={values => configure({ scenario, settings: values })} />
       <PlaybackControls {...controls} language={language} summary={text.summary(current, spokenWait)} />
-      <div className="panel traffic">
+      <Card className="panel traffic">
         <strong>{text.arrivals(arrivals, totalArrivals)}</strong>
         <span className="muted">{text.processing(settings.processing)} {text.profile[scenario](settings)}</span>
         <p className="muted">{text.overloadAssumption}</p>
         <p className="muted">{text.waitDefinition}</p>
-      </div>
+      </Card>
       <div className="comparison">
         <Lane text={text} title={text.direct} lane={direct} previous={previous?.direct ?? null} step={step} processing={settings.processing} />
         <Lane text={text} title={text.buffered} lane={buffered} previous={previous?.buffered ?? null} step={step} processing={settings.processing} capacity={settings.capacity} />
       </div>
-      <div className="panel observation">
+      <Card className="panel observation">
         <h3>{text.observationTitle}</h3>
         <p>{text.observations[observation(current, previous, settings.capacity)]}</p>
-      </div>
+      </Card>
       <DepthTrace text={text} samples={depthTrace} capacity={settings.capacity} />
     </div>
   );

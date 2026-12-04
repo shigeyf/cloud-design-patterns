@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import type { Language } from "../../app/language";
 import { RequestBatch, RequestDots } from "../../simulation/RequestBatch";
@@ -137,37 +141,37 @@ export function ThrottlingDemo({ language }: { language: Language }) {
 
   return (
     <div className="demo throttling-learning">
-      <div className="panel settings">
+      <Card className="panel settings">
         <p>{text.instructions}</p>
         <div className="field-grid">
-          <label className="field">
+          <Label className="field">
             {text.offered}
-            <select value={config.offered} onChange={event => configure({ ...config, offered: Number(event.currentTarget.value) })}>
-              {bursts.map(count => <option key={count}>{count}</option>)}
-            </select>
-          </label>
-          <label className="field">
+            <NativeSelect value={config.offered} onChange={event => configure({ ...config, offered: Number(event.currentTarget.value) })}>
+              {bursts.map(count => <NativeSelectOption key={count}>{count}</NativeSelectOption>)}
+            </NativeSelect>
+          </Label>
+          <Label className="field">
             {text.capacity}
-            <select value={config.capacity} onChange={event => configure({ ...config, capacity: Number(event.currentTarget.value) })}>
-              {capacities.map(count => <option key={count}>{count}</option>)}
-            </select>
-          </label>
-          <label className="field">
+            <NativeSelect value={config.capacity} onChange={event => configure({ ...config, capacity: Number(event.currentTarget.value) })}>
+              {capacities.map(count => <NativeSelectOption key={count}>{count}</NativeSelectOption>)}
+            </NativeSelect>
+          </Label>
+          <Label className="field">
             {text.window}
-            <select value={config.windowSeconds} onChange={event => configure({ ...config, windowSeconds: Number(event.currentTarget.value) })}>
-              {windows.map(seconds => <option key={seconds} value={seconds}>{text.seconds(seconds)}</option>)}
-            </select>
-          </label>
+            <NativeSelect value={config.windowSeconds} onChange={event => configure({ ...config, windowSeconds: Number(event.currentTarget.value) })}>
+              {windows.map(seconds => <NativeSelectOption key={seconds} value={seconds}>{text.seconds(seconds)}</NativeSelectOption>)}
+            </NativeSelect>
+          </Label>
         </div>
         <div className="button-row">
-          <button type="button" className="primary" onClick={replay}>{text.replay}</button>
+          <Button type="button" onClick={replay}>{text.replay}</Button>
           <strong>{text.burst(burst)}</strong>
         </div>
         <p className="sr-only" role="status">{text.burst(burst)}. {text.status(guarded.forwarded, rejection?.count ?? 0)} {retryHeader}</p>
-      </div>
+      </Card>
       <p className="muted">{text.budget(capacity)}</p>
       <div className="comparison">
-        <section className="panel lane">
+        <Card as="section" className="panel lane">
           <h3>{text.unprotected}</h3>
           <p>{text.allForwarded}</p>
           <AdmissionFlow offered={config.offered} forwarded={unprotected.forwarded} capacity={capacity} burst={burst} text={text} />
@@ -175,8 +179,8 @@ export function ThrottlingDemo({ language }: { language: Language }) {
             <div><dt>{text.forwarded}</dt><dd>{unprotected.forwarded}</dd></div>
             <div><dt>{text.excess}</dt><dd>{unprotected.aboveCapacity}</dd></div>
           </dl>
-        </section>
-        <section className="panel lane">
+        </Card>
+        <Card as="section" className="panel lane">
           <h3>{text.protected}</h3>
           <p>{text.protectedFlow}</p>
           <AdmissionFlow offered={config.offered} forwarded={guarded.forwarded} capacity={capacity} rejected={rejection?.count ?? 0} burst={burst} text={text} />
@@ -189,12 +193,12 @@ export function ThrottlingDemo({ language }: { language: Language }) {
             <p><strong className="bad">{rejection.status} Too Many Requests</strong><br />
               <code>{retryHeader}</code> — {text.retryAfter(rejection.retryAfter)}</p>
           ) : <p>{text.noRejection}</p>}
-        </section>
+        </Card>
       </div>
-      <section className="panel observation">
+      <Card as="section" className="panel observation">
         <h3>{text.tradeoff}</h3>
         <p>{text.explanation}</p>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -39,6 +39,8 @@ npm run dev
 
 ヘッダーとブラウザータブには [A案：雲の中にフラスコ](app/public/app-icon-cloud-flask.svg) を使います。[B案：雲が立ちのぼるフラスコ](app/public/app-icon-rising-cloud.svg) は代替素材として保存しています。
 
+トップページと全45デモの共通操作部品・カードには [shadcn/ui](https://ui.shadcn.com/) と Tailwind CSS を使用しています。フォームはブラウザー標準の操作を維持し、図とアニメーションには各パターン固有のスタイルを使います。取り込んだコンポーネントは [`app/src/components/ui`](app/src/components/ui)、ライセンスは [`app/SHADCN-LICENSE.md`](app/SHADCN-LICENSE.md) にあります。再試行デモでは左右の比較図で対応するノードと結果カードの寸法をそろえ、幅が狭いときはラベルを読みやすく保つためにフローを縦に並べます。
+
 ```sh
 npm test
 npm run build

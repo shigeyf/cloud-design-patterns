@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import type { Language } from "../../app/language";
 import { defaultBulkheadConfig, simulateBulkhead, totalSlots, workloads, type BulkheadConfig, type PoolSnapshot } from "./model";
@@ -109,52 +113,52 @@ export function BulkheadDemo({ language }: { language: Language }) {
 
   return (
     <div className="demo bulkhead-learning">
-      <div className="panel settings">
+      <Card className="panel settings">
         <p>{text.scenario}</p>
         <p>{text.instructions}</p>
         <div className="field-grid">
           {workloads.map(workload => (
-            <label className="field" key={`${workload}-arrivals`}>
+            <Label className="field" key={`${workload}-arrivals`}>
               {text[workload]}: {text.arrivals}
-              <select value={config.arrivals[workload]} onChange={event => configure({
+              <NativeSelect value={config.arrivals[workload]} onChange={event => configure({
                 ...config, arrivals: { ...config.arrivals, [workload]: Number(event.currentTarget.value) },
               })}>
-                {arrivalCounts.map(count => <option key={count}>{count}</option>)}
-              </select>
-            </label>
+                {arrivalCounts.map(count => <NativeSelectOption key={count}>{count}</NativeSelectOption>)}
+              </NativeSelect>
+            </Label>
           ))}
           {workloads.map(workload => (
-            <label className="field" key={`${workload}-duration`}>
+            <Label className="field" key={`${workload}-duration`}>
               {text[workload]}: {text.duration}
-              <select value={config.duration[workload]} onChange={event => configure({
+              <NativeSelect value={config.duration[workload]} onChange={event => configure({
                 ...config, duration: { ...config.duration, [workload]: Number(event.currentTarget.value) },
               })}>
-                {durations.map(duration => <option key={duration} value={duration}>{text.seconds(duration)}</option>)}
-              </select>
-            </label>
+                {durations.map(duration => <NativeSelectOption key={duration} value={duration}>{text.seconds(duration)}</NativeSelectOption>)}
+              </NativeSelect>
+            </Label>
           ))}
-          <label className="field">
+          <Label className="field">
             {text.reserved}
-            <select value={config.criticalSlots} onChange={event => configure({ ...config, criticalSlots: Number(event.currentTarget.value) })}>
-              {reservations.map(slots => <option key={slots}>{slots}</option>)}
-            </select>
-          </label>
+            <NativeSelect value={config.criticalSlots} onChange={event => configure({ ...config, criticalSlots: Number(event.currentTarget.value) })}>
+              {reservations.map(slots => <NativeSelectOption key={slots}>{slots}</NativeSelectOption>)}
+            </NativeSelect>
+          </Label>
         </div>
         <div className="button-row">
-          <button type="button" className="primary" disabled={finished} onClick={() => setSecond(current => Math.min(current + 1, frames.length - 1))}>{text.next}</button>
-          <button type="button" onClick={reset}>{text.reset}</button>
+          <Button type="button" disabled={finished} onClick={() => setSecond(current => Math.min(current + 1, frames.length - 1))}>{text.next}</Button>
+          <Button variant="outline" type="button" onClick={reset}>{text.reset}</Button>
           <strong>{text.time(time)}</strong>
         </div>
         {finished && <p>{text.done}</p>}
         <p className="sr-only" role="status">{text.status(time, shared.jobs.critical.waiting, isolated.jobs.critical.waiting)} {finished && text.done}</p>
-      </div>
+      </Card>
       <p className="muted">{text.budget(totalSlots)}</p>
       <div className="comparison">
         {(["shared", "isolated"] as const).map(kind => {
           const lane = kind === "shared" ? shared : isolated;
           const sharedPool = lane.utilization.length === 1 ? lane.utilization[0] : null;
           return (
-            <section className="panel lane" key={kind}>
+            <Card as="section" className="panel lane" key={kind}>
               <h3>{text[kind]}</h3>
               {sharedPool && <Slots pool={sharedPool} time={time} run={run} text={text} />}
               {workloads.map((workload, index) => {
@@ -174,14 +178,14 @@ export function BulkheadDemo({ language }: { language: Language }) {
                   </div>
                 );
               })}
-            </section>
+            </Card>
           );
         })}
       </div>
-      <section className="panel observation">
+      <Card as="section" className="panel observation">
         <h3>{text.tradeoff}</h3>
         <p>{text.explanation}</p>
-      </section>
+      </Card>
     </div>
   );
 }

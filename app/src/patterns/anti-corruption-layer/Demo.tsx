@@ -1,3 +1,8 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -21,11 +26,11 @@ export function AntiCorruptionLayerDemo() {
     { field: "status", legacy: "STATE_CD", status: missing ? "unmapped" : "mapped" },
   ];
   return <div className="demo acl-demo">
-    <section className="panel specialized-controls">
-      <label>変換方向<select value={direction} onChange={e => setDirection(e.currentTarget.value as typeof direction)}><option value="outbound">新 → 旧</option><option value="inbound">旧 → 新</option></select></label>
-      <label className="inline-check"><input type="checkbox" checked={missing} onChange={e => setMissing(e.target.checked)} />状態コードのマッピング欠落</label>
-      <button className="primary" onClick={() => setRun(current => current + 1)}>変換を実行</button>
-    </section>
+    <Card as="section" className="panel specialized-controls">
+      <Label>変換方向<NativeSelect value={direction} onChange={e => setDirection(e.currentTarget.value as typeof direction)}><NativeSelectOption value="outbound">新 → 旧</NativeSelectOption><NativeSelectOption value="inbound">旧 → 新</NativeSelectOption></NativeSelect></Label>
+      <Label className="inline-check"><Input type="checkbox" checked={missing} onChange={e => setMissing(e.target.checked)} />状態コードのマッピング欠落</Label>
+      <Button onClick={() => setRun(current => current + 1)}>変換を実行</Button>
+    </Card>
     <div className={`acl-board ${direction}`}>
       <div className={direction === "outbound" ? "domain-model" : "legacy-model"}><strong>{direction === "outbound" ? "新しいDomain Model" : "Legacy Contract"}</strong><code>{direction === "outbound" ? "{ customerId, amount, status }" : "{ CUST_NO, AMT_CENTS, STATE_CD }"}</code></div>
       <div className="acl-mappings">{mappings.map((mapping, index) => <div className={`mapping-row ${mapping.status}`} key={mapping.field}>
@@ -33,6 +38,6 @@ export function AntiCorruptionLayerDemo() {
       </div>)}</div>
       <div className={direction === "outbound" ? "legacy-model" : "domain-model"}><strong>{direction === "outbound" ? "Legacy Contract" : "新しいDomain Model"}</strong><code>{direction === "outbound" ? "{ CUST_NO, AMT_CENTS, STATE_CD }" : "{ customerId, amount, status }"}</code></div>
     </div>
-    <section className="panel observation"><h3>{missing ? "変換不能" : "旧語彙を境界外に保つ"}</h3><p>{missing ? "STATE_CD の意味が定義されないため、曖昧な値をDomain Modelへ入れず明示的に拒否します。" : "新しいアプリはDomain Modelだけを扱い、Legacyの名称や型はACL内へ閉じ込めます。"}</p></section>
+    <Card as="section" className="panel observation"><h3>{missing ? "変換不能" : "旧語彙を境界外に保つ"}</h3><p>{missing ? "STATE_CD の意味が定義されないため、曖昧な値をDomain Modelへ入れず明示的に拒否します。" : "新しいアプリはDomain Modelだけを扱い、Legacyの名称や型はACL内へ閉じ込めます。"}</p></Card>
   </div>;
 }

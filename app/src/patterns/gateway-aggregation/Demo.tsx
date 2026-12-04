@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useEffect, useRef, useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -26,13 +30,13 @@ export function GatewayAggregationDemo() {
     timer.current = window.setTimeout(() => { setPhase("complete"); timer.current = null; }, 1050);
   };
   return <div className="demo aggregation-demo">
-    <section className="panel specialized-controls">
-      <label>遅いバックエンド<select value={slow} onChange={e => setSlow(+e.currentTarget.value)}>{names.map((name, i) => <option value={i} key={name}>{name}</option>)}</select></label>
-      <label>部分失敗<select value={failed ?? -1} onChange={e => setFailed(+e.currentTarget.value < 0 ? null : +e.currentTarget.value)}>
-        <option value={-1}>なし</option>{names.map((name, i) => <option value={i} key={name}>{name}</option>)}
-      </select></label>
-      <button className="primary" onClick={send}>1要求を送信</button>
-    </section>
+    <Card as="section" className="panel specialized-controls">
+      <Label>遅いバックエンド<NativeSelect value={slow} onChange={e => setSlow(+e.currentTarget.value)}>{names.map((name, i) => <NativeSelectOption value={i} key={name}>{name}</NativeSelectOption>)}</NativeSelect></Label>
+      <Label>部分失敗<NativeSelect value={failed ?? -1} onChange={e => setFailed(+e.currentTarget.value < 0 ? null : +e.currentTarget.value)}>
+        <NativeSelectOption value={-1}>なし</NativeSelectOption>{names.map((name, i) => <NativeSelectOption value={i} key={name}>{name}</NativeSelectOption>)}
+      </NativeSelect></Label>
+      <Button onClick={send}>1要求を送信</Button>
+    </Card>
     <div className="aggregation-board">
       <div className="client-request-box"><strong>Client</strong><span>商品詳細を1回要求</span></div>
       <div className="aggregation-gateway"><strong>API Management</strong><span>{phase === "running" ? "応答を集約中" : complete ? "集約完了" : "並列 Fan-out"}</span></div>
@@ -42,6 +46,6 @@ export function GatewayAggregationDemo() {
       </section>)}</div>
       <div className={`aggregate-result ${failed !== null && complete ? "partial" : complete ? "complete" : ""}`}><strong>集約応答</strong><span>{phase === "idle" ? "未実行" : phase === "running" ? "最遅応答を待つ" : failed !== null ? "2件 + 欠損を示す" : "3件を1レスポンス"}</span></div>
     </div>
-    <section className="panel observation"><h3>遅い1本が全体を決める</h3><p>並列でもClientの応答は最後に返ったバックエンドまで待つ場合があります。部分失敗では欠損を含む応答、全失敗、既定値のどれにするかを事前に決めます。</p></section>
+    <Card as="section" className="panel observation"><h3>遅い1本が全体を決める</h3><p>並列でもClientの応答は最後に返ったバックエンドまで待つ場合があります。部分失敗では欠損を含む応答、全失敗、既定値のどれにするかを事前に決めます。</p></Card>
   </div>;
 }

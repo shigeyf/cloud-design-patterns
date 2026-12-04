@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -15,10 +17,10 @@ export function BackendsForFrontendsDemo() {
   const [run, setRun] = useState(0);
   const select = (next: typeof client) => { setClient(next); setRun(current => current + 1); };
   return <div className="demo bff-demo">
-    <section className="panel specialized-controls">
-      <button className={client === "web" ? "primary" : ""} onClick={() => select("web")}>Webで要求</button>
-      <button className={client === "mobile" ? "primary" : ""} onClick={() => select("mobile")}>Mobileで要求</button>
-    </section>
+    <Card as="section" className="panel specialized-controls">
+      <Button variant={client === "web" ? "default" : "outline"} aria-pressed={client === "web"} onClick={() => select("web")}>Webで要求</Button>
+      <Button variant={client === "mobile" ? "default" : "outline"} aria-pressed={client === "mobile"} onClick={() => select("mobile")}>Mobileで要求</Button>
+    </Card>
     <div className="bff-board">
       <div className={`client-card web ${client === "web" ? "active" : ""}`}><strong>Web</strong><span>詳細表示</span></div>
       <div className={`client-card mobile ${client === "mobile" ? "active" : ""}`}><strong>Mobile</strong><span>低帯域・要約</span></div>
@@ -27,6 +29,6 @@ export function BackendsForFrontendsDemo() {
       <div className="shared-services"><span>Customer</span><span>Orders</span><span>Inventory</span><small>業務ロジックは共有</small>{run > 0 && <i key={run} className={`bff-motion ${client}`} />}</div>
       <div className={`response-shape ${client}`}><strong>{client === "web" ? "Web response" : "Mobile response"}</strong><span>{client === "web" ? "{ items, history, detail }" : "{ id, total, status }"}</span></div>
     </div>
-    <section className="panel observation"><h3>{client === "web" ? "Web向け契約" : "Mobile向け契約"}</h3><p>共有する業務ロジックは下流サービスのまま、クライアント固有の項目選択・粒度・通信回数だけをBFFで変えます。</p></section>
+    <Card as="section" className="panel observation"><h3>{client === "web" ? "Web向け契約" : "Mobile向け契約"}</h3><p>共有する業務ロジックは下流サービスのまま、クライアント固有の項目選択・粒度・通信回数だけをBFFで変えます。</p></Card>
   </div>;
 }

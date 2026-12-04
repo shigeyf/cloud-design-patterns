@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { FlowParticles } from "../../simulation/FlowParticles";
 import type { ConceptModel } from "../ConceptDemo";
@@ -31,24 +35,24 @@ export function CacheAsideDemo() {
 
   return (
     <div className="demo cache-demo">
-      <section className="panel specialized-controls">
-        <label>TTL<input type="range" min="1" max="10" value={ttl} onChange={event => {
+      <Card as="section" className="panel specialized-controls">
+        <Label>TTL<Input type="range" min="1" max="10" value={ttl} onChange={event => {
           const next = +event.currentTarget.value; setTtl(next); setState(initialState(next));
-        }} /><strong>{ttl} step</strong></label>
-        <label className="inline-check"><input type="checkbox" checked={invalidate} onChange={event => setInvalidate(event.currentTarget.checked)} />DB更新時にキャッシュを無効化</label>
+        }} /><strong>{ttl} step</strong></Label>
+        <Label className="inline-check"><Input type="checkbox" checked={invalidate} onChange={event => setInvalidate(event.currentTarget.checked)} />DB更新時にキャッシュを無効化</Label>
         <div className="button-row">
-          <button className="primary" type="button" onClick={read}>同じキーを読む</button>
-          <button type="button" onClick={() => setState(current => ({ ...current, age: current.ttl + 1, phase: "expired" }))}>TTLを経過</button>
-          <button type="button" onClick={() => setState(current => ({
+          <Button type="button" onClick={read}>同じキーを読む</Button>
+          <Button variant="outline" type="button" onClick={() => setState(current => ({ ...current, age: current.ttl + 1, phase: "expired" }))}>TTLを経過</Button>
+          <Button variant="outline" type="button" onClick={() => setState(current => ({
             ...current,
             dbVersion: current.dbVersion + 1,
             cacheVersion: invalidate ? null : current.cacheVersion,
             phase: invalidate ? "invalidated" : "stale",
-          }))}>DBを更新</button>
-          <button type="button" onClick={() => setState(initialState(ttl))}>リセット</button>
+          }))}>DBを更新</Button>
+          <Button variant="outline" type="button" onClick={() => setState(initialState(ttl))}>リセット</Button>
         </div>
-      </section>
-      <div className="cache-visual panel">
+      </Card>
+      <Card className="cache-visual panel">
         <div className="cache-app cache-node"><strong>App Service</strong><span>キー: product:42</span></div>
         <svg viewBox="0 0 760 270" className="diagram cache-diagram" aria-hidden="true">
           <path className="route" d="M140 82 H330 M321 76 L330 82 L321 88" />
@@ -71,14 +75,14 @@ export function CacheAsideDemo() {
             <FlowParticles points={[[420, 218], [420, 113], [330, 95], [145, 95]]} tone="good" />
           </>}
         </svg>
-      </div>
+      </Card>
       <dl className="metrics">
         <div><dt>キャッシュ状態</dt><dd className={state.phase === "stale" ? "bad" : cacheValid ? "good" : "wait"}>{stale ? "STALE" : cacheValid ? "HIT可能" : "空 / 期限切れ"}</dd></div>
         <div><dt>ヒット累計</dt><dd className="good">{state.hits}</dd></div>
         <div><dt>ミス累計</dt><dd className="wait">{state.misses}</dd></div>
         <div><dt>TTL経過</dt><dd>{state.age} / {state.ttl} step</dd></div>
       </dl>
-      <section className="panel observation">
+      <Card as="section" className="panel observation">
         <h3>今回の経路</h3>
         <p>{state.phase === "hit" ? "HIT：SQLを読まず、Redisの値をApp Serviceへ直接返しました。" :
           state.phase === "miss" ? "MISS：SQLから読み、同じ値をRedisへ格納してからApp Serviceへ返しました。" :
@@ -86,7 +90,7 @@ export function CacheAsideDemo() {
           state.phase === "invalidated" ? "更新：DBの新しい版を有効にし、古いキャッシュ値を無効化しました。" :
           stale ? "STALE：DBは更新済みですが、無効化しなかったためRedisから古い版が返ります。" :
           "同じキーを読んで、HIT / MISS の経路を比較してください。"}</p>
-      </section>
+      </Card>
     </div>
   );
 }

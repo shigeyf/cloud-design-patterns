@@ -1,4 +1,8 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { patterns, resiliencePatterns } from "../patterns";
 import { AzureArchitecture } from "./architecture";
 import type { Pattern } from "./pattern";
@@ -37,32 +41,43 @@ function Catalog({ language }: { language: Language }) {
       <h1>{text.heading}</h1>
       <p className="lead lead-wide">{text.lead}</p>
       <section className="catalog-group" aria-labelledby="resilience-heading">
-        <div className="catalog-tools panel">
-          <label>{text.search}<input type="search" value={query} onChange={event => {
-            setQuery(event.currentTarget.value);
-            setSearchExpanded(true);
-          }} /></label>
+        <Card className="catalog-tools p-4">
+          <div className="grid min-w-0 gap-2">
+            <Label htmlFor="catalog-search">{text.search}</Label>
+            <Input id="catalog-search" type="search" value={query} onChange={event => {
+              setQuery(event.currentTarget.value);
+              setSearchExpanded(true);
+            }} />
+          </div>
           <span className="coverage">{text.count(resiliencePatterns.length)}</span>
-        </div>
-        <p className="muted" role="status">{searching ? text.shown(filtered.length) : ""}</p>
-        <details className="catalog-accordion panel" open={searching ? searchExpanded : expanded}>
-          <summary onClick={event => {
-            event.preventDefault();
-            if (searching) setSearchExpanded(open => !open);
-            else setExpanded(open => !open);
-          }}><h2 id="resilience-heading">{text.resilience}</h2></summary>
-          {filtered.length > 0 && (
-            <ul className="catalog">
-              {filtered.map(({ id, title, englishTitle, summary, english }) => (
-                <li className="panel" key={id}>
-                  <h3><a href={patternLink(id)}>{englishView ? englishTitle : title}</a></h3>
-                  <p className="english-title" lang={englishView ? "ja" : "en"}>{englishView ? title : englishTitle}</p>
-                  <p className="muted">{englishView ? english.summary : summary}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </details>
+        </Card>
+        <p className={searching ? "muted" : "sr-only"} role="status">{searching ? text.shown(filtered.length) : ""}</p>
+        <Accordion type="single" collapsible className="catalog-accordion overflow-hidden rounded-xl border border-border bg-card"
+          value={(searching ? searchExpanded : expanded) ? "resilience" : ""} onValueChange={value => {
+            if (searching) setSearchExpanded(value !== "");
+            else setExpanded(value !== "");
+          }}>
+          <AccordionItem value="resilience">
+            <AccordionTrigger headingId="resilience-heading" className="min-h-12 items-center px-4 py-2 text-lg font-bold">
+              {text.resilience}
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-4 text-base">
+              {filtered.length > 0 && (
+                <ul className="catalog" role="list">
+                  {filtered.map(({ id, title, englishTitle, summary, english }) => (
+                    <li className="min-w-0" key={id}>
+                      <Card className="grid h-full content-start gap-2 p-4">
+                        <h3><a href={patternLink(id)}>{englishView ? englishTitle : title}</a></h3>
+                        <p className="english-title" lang={englishView ? "ja" : "en"}>{englishView ? title : englishTitle}</p>
+                        <p className="muted">{englishView ? english.summary : summary}</p>
+                      </Card>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </section>
     </>
   );
