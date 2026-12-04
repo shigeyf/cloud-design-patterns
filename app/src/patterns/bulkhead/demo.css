@@ -1,4 +1,44 @@
 .bulkhead-learning .field { align-content: end; }
+.bulkhead-playback, .bulkhead-arrivals { display: grid; gap: .5rem; }
+.bulkhead-flow-node {
+  padding: .3rem .5rem;
+  border: 1px solid var(--control);
+  border-radius: .4rem;
+  background: var(--inset);
+  font-weight: 650;
+  text-align: center;
+}
+.bulkhead-arrivals > p { text-align: center; font-size: .85rem; }
+.bulkhead-learning .bulkhead-arrival-tracks, .bulkhead-arrival-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+.bulkhead-learning .bulkhead-arrival-tracks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bulkhead-arrival-tracks li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  text-align: center;
+}
+.bulkhead-arrival-tracks li > span {
+  padding: .2rem .3rem;
+  border: 1px solid transparent;
+  border-radius: .4rem;
+  font-size: .85rem;
+}
+.bulkhead-arrival-tracks li[aria-current="step"] > span {
+  border-color: currentColor;
+  background: var(--inset);
+  font-weight: 700;
+}
+.bulkhead-arrival-tracks .request-batch { height: 4.5rem; }
+.bulkhead-arrival-results .bulkhead-flow-node { display: grid; align-content: center; font-size: .85rem; }
+.bulkhead-arrival-results .bulkhead-flow-node span { font-weight: 400; }
 .bulkhead-learning .bulkhead-workload h4 { margin: 0; }
 .bulkhead-learning .bulkhead-workload + .bulkhead-workload {
   border-block-start: 1px solid var(--line);

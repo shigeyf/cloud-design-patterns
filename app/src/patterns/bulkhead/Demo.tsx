@@ -2,22 +2,34 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Language } from "../../app/language";
-import { defaultBulkheadConfig, simulateBulkhead, totalSlots, workloads, type BulkheadConfig, type PoolSnapshot } from "./model";
+import { RequestBatch } from "../../simulation/RequestBatch";
+import { revealRequestFlow } from "../../simulation/revealRequestFlow";
+import { arrivalTime, defaultBulkheadConfig, simulateBulkhead, totalSlots, workloads, type BulkheadConfig, type PoolSnapshot } from "./model";
 import "./demo.css";
 
 const copy = {
   ja: {
     scenario: "重いレポート生成（通常処理）が集中しても、注文確定（重要処理）を待たせたくない場面です。専用枠を設けると、レポートが注文用の枠を使い切ることはありません。",
-    instructions: "左右に同じ件数が 0 秒に到着します。共用プールでは通常処理が先に並び、バルクヘッドでは処理の種類ごとに枠を割り当てます。初期表示は到着・割り当て直後です。",
+    instructions: "通常処理が先に、重要処理はその1秒後に到着します。共用プールでは到着順に空き枠を使い、すでに実行中の処理は中断しません。専用プールでは重要処理の枠を最初から確保します。",
     normal: "通常処理",
     critical: "重要処理",
     arrivals: "到着件数",
+    arrived: "到着済み",
     duration: "1 件が枠を使う時間",
     reserved: "重要処理の専用枠",
+    start: "開始（0 秒）",
     next: "1 秒進める",
+    play: "自動再生",
+    pause: "一時停止",
     reset: "開始時点に戻す",
+    ready: "到着前",
+    notArrived: "未到着",
+    source: "リクエスト元",
+    destination: "両方式のプールへ、同じ時刻に同じリクエストが到着",
+    arrival: (time: number, workload: string, count: number) => `t=${time} 秒：${workload} ${count} 件`,
+    criticalState: (waiting: number, running: number) => `${waiting} 件待ち・${running} 件処理中`,
     done: "両方のレーンで今回は全件完了しました。",
     shared: "共用プール",
     isolated: "バルクヘッド（専用プール）",
@@ -40,14 +52,24 @@ const copy = {
   },
   en: {
     scenario: "A flood of long-running reports (normal work) should not delay order confirmation (critical work). Dedicated slots prevent reports from taking up all the capacity available to orders.",
-    instructions: "The same jobs arrive in both lanes at 0 seconds. Normal jobs are first in line in the shared pool; the bulkhead assigns slots separately by work type. The initial view shows jobs just after arrival and assignment.",
+    instructions: "Normal work arrives first; critical work arrives one second later. The shared pool assigns free slots in arrival order without interrupting running jobs. The bulkhead reserves slots for critical work from the start.",
     normal: "Normal work",
     critical: "Critical work",
     arrivals: "Arrivals",
+    arrived: "Arrived",
     duration: "Slot time per job",
     reserved: "Reserved critical slots",
+    start: "Start (0 s)",
     next: "Advance 1 second",
+    play: "Play automatically",
+    pause: "Pause",
     reset: "Back to start",
+    ready: "Before arrivals",
+    notArrived: "Not yet arrived",
+    source: "Request source",
+    destination: "Both pool layouts receive the same requests at the same times",
+    arrival: (time: number, workload: string, count: number) => `t=${time} s: ${count} ${workload.toLowerCase()} requests`,
+    criticalState: (waiting: number, running: number) => `${waiting} queued · ${running} running`,
     done: "All jobs have finished in both lanes.",
     shared: "Shared pool",
     isolated: "Bulkhead (separate pools)",
@@ -75,14 +97,14 @@ const arrivalCounts = Array.from({ length: 13 }, (_, index) => index);
 const reservations = Array.from({ length: totalSlots - 1 }, (_, index) => index + 1);
 type BulkheadText = typeof copy[Language];
 
-function Slots({ pool, time, run, text }: { pool: PoolSnapshot; time: number; run: number; text: BulkheadText }) {
+function Slots({ pool, time, text }: { pool: PoolSnapshot; time: number; text: BulkheadText }) {
   return (
     <figure>
       <figcaption>{text.capacity(pool.slots, pool.idle)}</figcaption>
       <ol className="bulkhead-slots" role="list" aria-label={text.slotUsage}>
         {pool.slotJobs.map((job, index) => (
           <li
-            key={`${index}-${run}-${job?.workload}-${job?.number}`}
+            key={`${index}-${job?.workload}-${job?.number}`}
             className={`bulkhead-slot bulkhead-slot-${job?.workload ?? "idle"}${job?.start === time ? " bulkhead-slot-started" : ""}`}
           >
             <small>{text.slot(index + 1)}</small>
@@ -94,17 +116,63 @@ function Slots({ pool, time, run, text }: { pool: PoolSnapshot; time: number; ru
   );
 }
 
+function Arrivals({ arrivals, time, critical, text }: {
+  arrivals: BulkheadConfig["arrivals"];
+  time: number;
+  critical: Record<"shared" | "isolated", { waiting: number; running: number }>;
+  text: BulkheadText;
+}) {
+  return (
+    <figure className="bulkhead-arrivals" data-request-flow>
+      <figcaption className="bulkhead-flow-node">{text.source}</figcaption>
+      <ol className="bulkhead-arrival-tracks" role="list">
+        {workloads.map(workload => (
+          <li key={workload} className={workload === "normal" ? "wait" : "good"} aria-current={time === arrivalTime[workload] ? "step" : undefined}>
+            <span>{text.arrival(arrivalTime[workload], text[workload], arrivals[workload])}</span>
+            <RequestBatch batches={[{
+              count: time === arrivalTime[workload] ? arrivals[workload] : 0,
+              tone: workload === "normal" ? "wait" : "good",
+            }]} />
+          </li>
+        ))}
+      </ol>
+      <p>{text.destination}</p>
+      <div className="bulkhead-arrival-results">
+        {(["shared", "isolated"] as const).map(kind => (
+          <div className="bulkhead-flow-node" key={kind}>
+            <strong>{text[kind]}</strong>
+            <span>{text.critical}: {time < arrivalTime.critical
+              ? text.notArrived
+              : text.criticalState(critical[kind].waiting, critical[kind].running)}</span>
+          </div>
+        ))}
+      </div>
+    </figure>
+  );
+}
+
 export function BulkheadDemo({ language }: { language: Language }) {
   const text = copy[language];
   const [config, setConfig] = useState(defaultBulkheadConfig);
-  const [second, setSecond] = useState(0);
-  const [run, setRun] = useState(0);
-  const frames = simulateBulkhead(config);
-  const { time, shared, isolated } = frames[second];
-  const finished = second === frames.length - 1;
+  const [second, setSecond] = useState(-1);
+  const [playing, setPlaying] = useState(false);
+  const { beforeArrival, frames } = useMemo(() => simulateBulkhead(config), [config]);
+  const { time, shared, isolated } = second < 0 ? beforeArrival : frames[second];
+  const finalSecond = frames.length - 1;
+  const finished = second === finalSecond;
+
+  useEffect(() => {
+    if (!playing || finished) return;
+    const timer = window.setTimeout(() => {
+      setSecond(second + 1);
+      if (second + 1 === finalSecond) setPlaying(false);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [finalSecond, finished, playing, second]);
+
   const reset = () => {
-    setSecond(0);
-    setRun(current => current + 1);
+    setPlaying(false);
+    setSecond(-1);
   };
   const configure = (next: BulkheadConfig) => {
     setConfig(next);
@@ -144,13 +212,31 @@ export function BulkheadDemo({ language }: { language: Language }) {
             </NativeSelect>
           </Label>
         </div>
+      </Card>
+      <Card className="panel bulkhead-playback">
         <div className="button-row">
-          <Button type="button" disabled={finished} onClick={() => setSecond(current => Math.min(current + 1, frames.length - 1))}>{text.next}</Button>
+          <Button type="button" disabled={finished} onClick={event => {
+            if (!playing) {
+              revealRequestFlow(event.currentTarget);
+              if (second < 0) setSecond(0);
+            }
+            setPlaying(!playing && finalSecond > Math.max(second, 0));
+          }}>{playing ? text.pause : text.play}</Button>
+          <Button variant="outline" type="button" disabled={playing || finished} onClick={event => {
+            revealRequestFlow(event.currentTarget);
+            setSecond(second + 1);
+          }}>{second < 0 ? text.start : text.next}</Button>
           <Button variant="outline" type="button" onClick={reset}>{text.reset}</Button>
-          <strong>{text.time(time)}</strong>
+          <strong>{second < 0 ? text.ready : text.time(time)}</strong>
         </div>
+        <Arrivals arrivals={config.arrivals} time={time} text={text}
+          critical={{ shared: shared.jobs.critical, isolated: isolated.jobs.critical }} />
         {finished && <p>{text.done}</p>}
-        <p className="sr-only" role="status">{text.status(time, shared.jobs.critical.waiting, isolated.jobs.critical.waiting)} {finished && text.done}</p>
+        <p className="sr-only" role="status">{second < 0 ? text.ready : <>
+          {workloads.filter(workload => arrivalTime[workload] === time).map(workload =>
+            text.arrival(time, text[workload], config.arrivals[workload])).join(" ")}{" "}
+          {text.status(time, shared.jobs.critical.waiting, isolated.jobs.critical.waiting)} {finished && text.done}
+        </>}</p>
       </Card>
       <p className="muted">{text.budget(totalSlots)}</p>
       <div className="comparison">
@@ -160,16 +246,16 @@ export function BulkheadDemo({ language }: { language: Language }) {
           return (
             <Card as="section" className="panel lane" key={kind}>
               <h3>{text[kind]}</h3>
-              {sharedPool && <Slots pool={sharedPool} time={time} run={run} text={text} />}
+              {sharedPool && <Slots pool={sharedPool} time={time} text={text} />}
               {workloads.map((workload, index) => {
                 const pool = sharedPool ? null : lane.utilization[index];
                 const count = lane.jobs[workload];
                 return (
                   <div className="lane bulkhead-workload" key={workload}>
                     <h4>{text[workload]}</h4>
-                    {pool && <Slots pool={pool} time={time} run={run} text={text} />}
+                    {pool && <Slots pool={pool} time={time} text={text} />}
                     <dl className="metrics">
-                      <div><dt>{text.arrivals}</dt><dd>{text.jobs(config.arrivals[workload])}</dd></div>
+                      <div><dt>{text.arrived}</dt><dd>{text.jobs(count.arrived)}</dd></div>
                       <div><dt>{text.waiting}</dt><dd>{text.jobs(count.waiting)}</dd></div>
                       <div><dt>{text.running}</dt><dd>{count.running}</dd></div>
                       <div><dt>{text.completed}</dt><dd>{count.completed}</dd></div>

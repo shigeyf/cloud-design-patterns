@@ -1,6 +1,7 @@
 export const totalSlots = 8;
 export const workloads = ["normal", "critical"] as const;
 export type Workload = typeof workloads[number];
+export const arrivalTime = { normal: 0, critical: 1 } satisfies Record<Workload, number>;
 
 export type BulkheadConfig = {
   arrivals: Record<Workload, number>;
@@ -14,7 +15,7 @@ export const defaultBulkheadConfig: BulkheadConfig = {
   criticalSlots: 3,
 };
 
-type Job = { workload: Workload; number: number; slot: number; start: number; finish: number };
+type Job = { workload: Workload; number: number; slot: number; arrival: number; start: number; finish: number };
 type Pool = { slots: number; jobs: readonly Job[] };
 
 function schedule(slots: number, classes: readonly Workload[], config: BulkheadConfig): Pool {
@@ -22,25 +23,29 @@ function schedule(slots: number, classes: readonly Workload[], config: BulkheadC
   const jobs: Job[] = [];
   for (const workload of classes) {
     for (let count = 0; count < config.arrivals[workload]; count++) {
-      const start = Math.min(...availableAt);
+      const arrival = arrivalTime[workload];
+      const nextFree = Math.min(...availableAt);
+      const start = Math.max(arrival, nextFree);
       const finish = start + config.duration[workload];
-      const slot = availableAt.indexOf(start);
+      const slot = availableAt.indexOf(nextFree);
       availableAt[slot] = finish;
-      jobs.push({ workload, number: count + 1, slot, start, finish });
+      jobs.push({ workload, number: count + 1, slot, arrival, start, finish });
     }
   }
   return { slots, jobs };
 }
 
 function snapshot(pools: readonly Pool[], time: number) {
-  const counts = () => ({ waiting: 0, running: 0, completed: 0, queueWait: 0 });
+  const counts = () => ({ arrived: 0, waiting: 0, running: 0, completed: 0, queueWait: 0 });
   const jobs = { normal: counts(), critical: counts() };
   const utilization = pools.map(pool => {
     let active = 0;
     const slotJobs = Array<Job | null>(pool.slots).fill(null);
     for (const job of pool.jobs) {
+      if (job.arrival > time) continue;
       const workload = jobs[job.workload];
-      workload.queueWait += Math.min(time, job.start);
+      workload.arrived++;
+      workload.queueWait += Math.min(time, job.start) - job.arrival;
       if (job.start > time) {
         workload.waiting++;
       } else if (job.finish > time) {
@@ -64,9 +69,10 @@ export function simulateBulkhead(config: BulkheadConfig) {
   const critical = schedule(config.criticalSlots, ["critical"], config);
   const finish = Math.max(0, ...[shared, normal, critical].flatMap(pool => pool.jobs.map(job => job.finish)));
 
-  return Array.from({ length: finish + 1 }, (_, time) => ({
+  const frameAt = (time: number) => ({
     time,
     shared: snapshot([shared], time),
     isolated: snapshot([normal, critical], time),
-  }));
+  });
+  return { beforeArrival: frameAt(-1), frames: Array.from({ length: finish + 1 }, (_, time) => frameAt(time)) };
 }
