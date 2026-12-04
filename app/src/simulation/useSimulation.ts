@@ -20,6 +20,7 @@ type Action<Config> =
 export function useSimulation<Config, State extends { step: number }>(
   model: StepModel<Config, State>,
   defaults: Config,
+  playbackInterval = 1150,
 ) {
   const start = (config: Config): Frame<Config, State> => ({
     config,
@@ -52,9 +53,9 @@ export function useSimulation<Config, State extends { step: number }>(
 
   useEffect(() => {
     if (!frame.playing) return;
-    const timer = window.setInterval(() => dispatch({ type: "tick" }), 1150);
+    const timer = window.setInterval(() => dispatch({ type: "tick" }), playbackInterval);
     return () => window.clearInterval(timer);
-  }, [frame.playing]);
+  }, [frame.playing, playbackInterval]);
 
   return {
     ...frame,

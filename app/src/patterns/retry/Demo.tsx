@@ -155,7 +155,8 @@ function RetryLane({ title, attempts, nextAt, response, latestStep, status, text
     <Card role="region" aria-label={title} className="retry-lane lane p-4">
       <h3>{title}</h3>
       <div className="retry-flow">
-        <div className={`retry-route${viaProxy ? " retry-route-proxy" : ""}`} data-first={isSending || undefined} data-request-flow>
+        <div className={`retry-route${viaProxy ? " retry-route-proxy" : ""}`} data-first={isSending || undefined}
+          data-request-flow={viaProxy ? "primary" : "baseline"}>
           <span className="attempt-node retry-caller"><span>{text.caller}</span><small>{text.noCallerRetry}</small></span>
           <RequestTrack hop="caller" outbound={isSending ? latestStep : undefined} response={response} />
           {viaProxy && <>
@@ -204,7 +205,8 @@ function RetryMetric({ label: [start, end], value }: { label: RetryText["request
 
 export function RetryDemo({ language }: { language: Language }) {
   const text = copy[language];
-  const { config, current, configure, controls } = useSimulation(retryModel, defaultRetryConfig);
+  // The first attempt can animate four hops (440 ms each) before the next retry.
+  const { config, current, configure, controls } = useSimulation(retryModel, defaultRetryConfig, 1900);
   const { attempts, nextAttemptAt, time, callerResponse, step } = current;
   const first = attempts[0];
   const last = attempts.at(-1);

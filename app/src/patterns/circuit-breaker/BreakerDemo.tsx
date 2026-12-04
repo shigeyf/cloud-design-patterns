@@ -22,7 +22,7 @@ function Diagram({ guarded, calls, step, backendDown, phase, phaseDetail, text }
   phase: Phase; phaseDetail?: string; text: BreakerCopy;
 }) {
   return (
-    <svg className="diagram" viewBox="0 0 500 161" aria-hidden="true" data-request-flow>
+    <svg className="diagram" viewBox="0 0 500 161" aria-hidden="true" data-request-flow={guarded ? "primary" : "baseline"}>
       <path className="route" d="M118 72 H360 M351 66 L360 72 L351 78" />
       {guarded && <>
         <path className="route failure-route" d="M250 96 V134 H360 M355 129 l10 10 m0 -10 l-10 10" />

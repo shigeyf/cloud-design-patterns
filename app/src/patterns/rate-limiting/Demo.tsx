@@ -101,7 +101,7 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
     <Card as="section" className="panel lane">
       <h3>{text[kind]}</h3>
       <p>{kind === "direct" ? text.directFlow : text.pacedFlow}</p>
-      <figure className="rate-limiting-route" aria-label={text.route} data-request-flow>
+      <figure className="rate-limiting-route" aria-label={text.route} data-request-flow={paced ? "primary" : "baseline"}>
         <div className="rate-limiting-node">
           <strong>{text.caller}</strong>
           <span>{text.sent}: {incoming}</span>

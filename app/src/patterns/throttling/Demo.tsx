@@ -91,7 +91,7 @@ function AdmissionFlow({ offered, forwarded, capacity, rejected, burst, text }: 
   const excess = forwarded - safe;
   const delivered = [{ count: safe, tone: "good" }, { count: excess, tone: "bad" }] as const;
   return (
-    <figure className="throttling-flow" aria-label={text.flow} data-request-flow>
+    <figure className="throttling-flow" aria-label={text.flow} data-request-flow={rejected !== undefined ? "primary" : "baseline"}>
       <div className="throttling-node">
         <strong>{text.caller}</strong><span>{text.requests(offered)}</span>
         <RequestDots batches={[{ count: offered, tone: "neutral" }]} />
