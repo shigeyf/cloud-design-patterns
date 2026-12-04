@@ -37,7 +37,7 @@ function QueueDiagram({ lane, previous, step, processing, capacity, text }: Lane
   const newlyWaiting = lane.waiting.filter(arrival => arrival === step).length;
   const rejectX = 151;
   return (
-    <svg className="diagram" viewBox="0 0 500 161" aria-hidden="true">
+    <svg className="diagram" viewBox="0 0 500 161" aria-hidden="true" data-request-flow>
       <path className="route" d="M112 78 H386 M377 72 L386 78 L377 84" />
       {buffered ? <>
         <path className="route failure-route" d={`M${rejectX} 78 V135 H361 M356 130 l10 10 m0 -10 l-10 10`} />

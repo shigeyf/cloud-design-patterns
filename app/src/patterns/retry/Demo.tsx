@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Language } from "../../app/language";
+import { revealRequestFlow } from "../../simulation/revealRequestFlow";
 import { useSimulation } from "../../simulation/useSimulation";
 import { defaultRetryConfig, retryModel, transientRecoveryTime, type RetryAttempt, type RetryScenario } from "./model";
 import "./retry.css";
@@ -154,7 +155,7 @@ function RetryLane({ title, attempts, nextAt, response, latestStep, status, text
     <Card role="region" aria-label={title} className="retry-lane lane p-4">
       <h3>{title}</h3>
       <div className="retry-flow">
-        <div className={`retry-route${viaProxy ? " retry-route-proxy" : ""}`} data-first={isSending || undefined}>
+        <div className={`retry-route${viaProxy ? " retry-route-proxy" : ""}`} data-first={isSending || undefined} data-request-flow>
           <span className="attempt-node retry-caller"><span>{text.caller}</span><small>{text.noCallerRetry}</small></span>
           <RequestTrack hop="caller" outbound={isSending ? latestStep : undefined} response={response} />
           {viaProxy && <>
@@ -238,7 +239,10 @@ export function RetryDemo({ language }: { language: Language }) {
         <p className="retry-scenario muted">{text.scenarios[config.scenario][1]}</p>
         <p className="retry-scenario muted">{text.instructions}</p>
         <div className="button-row">
-          <Button type="button" className="min-h-11" disabled={step > 0} onClick={controls.toggle}>{text.send}</Button>
+          <Button type="button" className="min-h-11" disabled={step > 0} onClick={event => {
+            revealRequestFlow(event.currentTarget);
+            controls.toggle();
+          }}>{text.send}</Button>
           <Button type="button" className="min-h-11" variant="outline" onClick={controls.reset}>{text.reset}</Button>
         </div>
         <p className="sr-only" role="status">

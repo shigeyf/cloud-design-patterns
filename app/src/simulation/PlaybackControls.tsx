@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import type { Language } from "../app/language";
+import { revealRequestFlow } from "./revealRequestFlow";
 
 const ja = {
   group: "再生操作", step: "ステップ", play: "再生", pause: "停止", advance: "1ステップ", reset: "リセット", playing: "自動再生中",
@@ -31,11 +32,13 @@ export function PlaybackControls({ step, playing, toggle, advance, reset, summar
     <div className="playback" role="group" aria-label={text.group}>
       <span className="step-badge">{text.step} {String(step).padStart(2, "0")}</span>
       <div className="button-row">
-        <Button type="button" onClick={() => {
+        <Button type="button" onClick={event => {
+          if (!playing) revealRequestFlow(event.currentTarget);
           setAnnounceStep(playing);
           toggle();
         }}>{playing ? text.pause : text.play}</Button>
-        <Button variant="outline" type="button" disabled={playing} onClick={() => {
+        <Button variant="outline" type="button" disabled={playing} onClick={event => {
+          revealRequestFlow(event.currentTarget);
           setAnnounceStep(true);
           advance();
         }}>{text.advance}</Button>

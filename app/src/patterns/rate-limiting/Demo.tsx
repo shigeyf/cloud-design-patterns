@@ -6,6 +6,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { useState } from "react";
 import type { Language } from "../../app/language";
 import { RequestBatch, RequestDots } from "../../simulation/RequestBatch";
+import { revealRequestFlow } from "../../simulation/revealRequestFlow";
 import {
   backendCapacity, defaultRateLimitingConfig, imposedRetryAfter, pacingRates, simulateRateLimiting,
   type RateLimitingConfig, type RateSnapshot,
@@ -100,7 +101,7 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
     <Card as="section" className="panel lane">
       <h3>{text[kind]}</h3>
       <p>{kind === "direct" ? text.directFlow : text.pacedFlow}</p>
-      <figure className="rate-limiting-route" aria-label={text.route}>
+      <figure className="rate-limiting-route" aria-label={text.route} data-request-flow>
         <div className="rate-limiting-node">
           <strong>{text.caller}</strong>
           <span>{text.sent}: {incoming}</span>
@@ -191,8 +192,14 @@ export function RateLimitingDemo({ language }: { language: Language }) {
           {text.impose}
         </Label>
         <div className="button-row">
-          <Button type="button" disabled={finished} onClick={() => setSecond(current => Math.min(current + 1, frames.length - 1))}>{text.next}</Button>
-          <Button variant="outline" type="button" onClick={reset}>{text.reset}</Button>
+          <Button type="button" disabled={finished} onClick={event => {
+            revealRequestFlow(event.currentTarget);
+            setSecond(current => Math.min(current + 1, frames.length - 1));
+          }}>{text.next}</Button>
+          <Button variant="outline" type="button" onClick={event => {
+            revealRequestFlow(event.currentTarget);
+            reset();
+          }}>{text.reset}</Button>
           <strong>{text.time(time)}</strong>
         </div>
         {finished && <p>{text.done}</p>}

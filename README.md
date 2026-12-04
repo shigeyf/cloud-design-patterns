@@ -35,7 +35,7 @@ npm run dev
 
 Open the URL printed in the terminal. Pattern pages can also be opened directly at paths such as `/#/patterns/queue-based-load-leveling` and `/#/patterns/circuit-breaker`.
 
-On load, the app uses the first browser language preference it supports (Japanese or English), defaulting to Japanese if neither matches. The globe icon overrides the language until the next reload. The neighboring theme icon cycles through System → Light → Dark → System and remembers your selection.
+On load, the app uses the first browser language preference it supports (Japanese or English), defaulting to Japanese if neither matches. The globe menu shows the selected language with a check mark and lets you switch until the next reload. The neighboring theme icon cycles through System → Light → Dark → System and remembers your selection.
 
 The header and browser tab use [A: flask inside a cloud](app/public/app-icon-cloud-flask.svg). [B: cloud rising from a flask](app/public/app-icon-rising-cloud.svg) is kept as an alternate asset.
 
@@ -48,6 +48,8 @@ npm run preview
 ```
 
 Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. In `/#/patterns/retry`, select **Send one request** once: only the proxy retries 429 or 503 while its caller waits for a single response. Compare the simulated wait times and final response across the scenarios. **Reset** keeps the selected scenario and retry limit. Demos animate requests by default and respect the device’s reduced-motion preference without changing simulation results.
+
+In the resilience demos with moving request dots, playback controls bring the flow diagram into view if needed. If your device is set to reduce motion, the demo explains why the dots do not animate.
 
 ## Deploy to Azure Static Web Apps
 

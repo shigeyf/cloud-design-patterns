@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { patterns, resiliencePatterns } from "../patterns";
 import { AzureArchitecture } from "./architecture";
+import { LanguagePicker } from "./LanguagePicker";
 import type { Pattern } from "./pattern";
 import { ThemePicker } from "./ThemePicker";
 import { appName, appText, categoryLabel, resolveLanguage, type Language } from "./language";
@@ -106,6 +107,7 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
       </section>
       <section className="detail-section" aria-labelledby="demo-heading">
         <h2 id="demo-heading">{text.demo}</h2>
+        {prefersReducedMotion && <p className="muted mb-2">{text.reducedMotion}</p>}
         <div className={prefersReducedMotion ? "motion-disabled" : "motion-enabled"} lang={contentLanguage}>
           <Demo language={contentLanguage} />
         </div>
@@ -151,23 +153,7 @@ export function App() {
           {appName}
         </a>
         <div className="header-controls">
-          <label className="icon-control language-picker" title={text.languageLabel}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              strokeWidth="1.7" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <ellipse cx="12" cy="12" rx="4" ry="9" />
-              <path d="M3 12h18" />
-            </svg>
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"
-              strokeWidth="1.5" aria-hidden="true">
-              <path d="m3 4.5 3 3 3-3" />
-            </svg>
-            <select aria-label={text.languageLabel} value={language}
-              onChange={event => setLanguage(event.currentTarget.value === "en" ? "en" : "ja")}>
-              <option value="ja" lang="ja">日本語</option>
-              <option value="en" lang="en">English</option>
-            </select>
-          </label>
+          <LanguagePicker language={language} onChange={setLanguage} />
           <ThemePicker language={language} />
         </div>
       </header>

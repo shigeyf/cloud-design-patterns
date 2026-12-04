@@ -126,12 +126,10 @@ a { color: var(--good); text-underline-offset: .2em; }
   color: var(--text);
   background: var(--inset);
 }
-.icon-control, .language-picker select { cursor: pointer; }
+.icon-control { cursor: pointer; }
 .icon-control:hover { border-color: var(--good); }
 .icon-control { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: .35rem; }
-.language-picker { position: relative; gap: .15rem; }
-.language-picker select { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); opacity: 0; }
-.language-picker:has(select:focus-visible) { outline: 2px solid var(--good); outline-offset: 3px; }
+.language-picker { gap: .25rem; }
 .field label { color: var(--muted); font-size: .875rem; font-weight: 700; line-height: 1.4; }
 .demo { display: grid; gap: 1rem; }
 .settings { display: grid; gap: .5rem; }

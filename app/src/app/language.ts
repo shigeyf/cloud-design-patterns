@@ -21,6 +21,7 @@ export const appText = {
     back: "パターン一覧",
     objectives: "このデモで学ぶこと",
     demo: "操作デモ",
+    reducedMotion: "端末の「動きを減らす」設定に従い、アニメーションを省略しています。",
     architecture: "Azure での構成例",
     notes: "設計上の注意と参考資料",
     legacy: "このパターンのデモと解説は現在、日本語のみです。",
@@ -40,6 +41,7 @@ export const appText = {
     back: "Pattern catalog",
     objectives: "What you’ll learn",
     demo: "Interactive demo",
+    reducedMotion: "Animations are omitted because your device is set to reduce motion.",
     architecture: "Example Azure architecture",
     notes: "Design considerations and references",
     legacy: "This pattern’s demo and explanation are currently available in Japanese only.",
@@ -53,7 +55,7 @@ export const appText = {
 
 type AppText = {
   [key in "heading" | "lead" | "resilience" | "search" | "back" | "objectives" |
-    "demo" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel"]: string;
+    "demo" | "reducedMotion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel"]: string;
 } & {
   count: (count: number) => string;
   shown: (count: number) => string;

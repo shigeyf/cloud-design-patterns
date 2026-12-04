@@ -5,6 +5,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { useState } from "react";
 import type { Language } from "../../app/language";
 import { RequestBatch, RequestDots } from "../../simulation/RequestBatch";
+import { revealRequestFlow } from "../../simulation/revealRequestFlow";
 import { defaultThrottlingConfig, simulateThrottling, type ThrottlingConfig } from "./model";
 import "./demo.css";
 
@@ -90,7 +91,7 @@ function AdmissionFlow({ offered, forwarded, capacity, rejected, burst, text }: 
   const excess = forwarded - safe;
   const delivered = [{ count: safe, tone: "good" }, { count: excess, tone: "bad" }] as const;
   return (
-    <figure className="throttling-flow" aria-label={text.flow}>
+    <figure className="throttling-flow" aria-label={text.flow} data-request-flow>
       <div className="throttling-node">
         <strong>{text.caller}</strong><span>{text.requests(offered)}</span>
         <RequestDots batches={[{ count: offered, tone: "neutral" }]} />
@@ -164,7 +165,10 @@ export function ThrottlingDemo({ language }: { language: Language }) {
           </Label>
         </div>
         <div className="button-row">
-          <Button type="button" onClick={replay}>{text.replay}</Button>
+          <Button type="button" onClick={event => {
+            revealRequestFlow(event.currentTarget);
+            replay();
+          }}>{text.replay}</Button>
           <strong>{text.burst(burst)}</strong>
         </div>
         <p className="sr-only" role="status">{text.burst(burst)}. {text.status(guarded.forwarded, rejection?.count ?? 0)} {retryHeader}</p>
