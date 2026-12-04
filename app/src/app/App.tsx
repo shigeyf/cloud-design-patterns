@@ -35,7 +35,7 @@ function Catalog({ language }: { language: Language }) {
   return (
     <>
       <h1>{text.heading}</h1>
-      <p className="lead catalog-intro">{text.lead}</p>
+      <p className="lead lead-wide">{text.lead}</p>
       <section className="catalog-group" aria-labelledby="resilience-heading">
         <div className="catalog-tools panel">
           <label>{text.search}<input type="search" value={query} onChange={event => {
@@ -84,7 +84,7 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
         <span lang={english ? "ja" : "en"}>{english ? pattern.title : pattern.englishTitle}</span> · {categoryLabel(pattern.category, language)}
       </p>
       {english && !pattern.english && <p className="lead">{text.legacy}</p>}
-      <p className="lead" lang={contentLanguage}>{content.summary}</p>
+      <p className="lead lead-wide" lang={contentLanguage}>{content.summary}</p>
       <section className="detail-section" aria-labelledby="objectives-heading">
         <h2 id="objectives-heading">{text.objectives}</h2>
         <ul lang={contentLanguage}>{content.objectives.map(objective => <li key={objective}>{objective}</li>)}</ul>

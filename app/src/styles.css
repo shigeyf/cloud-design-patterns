@@ -38,6 +38,7 @@ h3 { font-size: 1rem; }
 a { color: var(--good); text-underline-offset: .2em; }
 :focus-visible { outline: 2px solid var(--good); outline-offset: 3px; }
 .lead { max-width: 64ch; margin-top: .55rem; color: var(--muted); }
+.lead-wide { max-width: none; }
 .back { display: inline-block; margin: .25rem 0 .45rem; }
 .detail-section { margin-top: 1.4rem; }
 .detail-section > h2 { margin-bottom: .5rem; }
@@ -48,7 +49,6 @@ a { color: var(--good); text-underline-offset: .2em; }
 .bad, .error { color: var(--bad); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .panel { min-width: 0; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
-.catalog-intro { max-width: none; }
 .catalog-group { margin-top: 1.4rem; }
 .catalog-accordion { margin-top: .75rem; padding: .75rem; }
 .catalog-accordion summary { padding: .25rem; border-radius: .35rem; color: var(--good); cursor: pointer; }
