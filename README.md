@@ -4,11 +4,11 @@
 
 Cloud Design Patterns Lab is a learning application for exploring cloud design-pattern behavior and example Azure architectures. The catalog controls and the six resilience demos below are available in Japanese and English; other demos are currently in Japanese. Everything runs in the browser without an Azure account or backend.
 
-The catalog currently includes **45 patterns**, including Transactional Outbox. Search by English or Japanese name and filter patterns by category.
+The home page shows only the **six resilience patterns** in one collapsible group, alphabetized by English name in both languages. Search by English or Japanese name to open the group and filter its cards. The other patterns remain available through their existing direct links; the app still includes 45 patterns.
 
 Patterns use either stepped playback or interactive load, failure, and configuration controls. Each detail page includes an explanation, interactive results, an Azure service architecture, design considerations, and official references.
 
-For a resilience review, open these routes on the local preview:
+Choose a resilience demo from the home page or open one of these routes directly:
 
 | Route | What to compare |
 | --- | --- |

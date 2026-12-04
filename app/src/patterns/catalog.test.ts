@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { patterns } from ".";
+import { patterns, resiliencePatterns } from ".";
 
 const catalogBaseline = [
   "Ambassador", "Anti-Corruption Layer", "Asynchronous Request-Reply", "Backends for Frontends",
@@ -13,6 +13,12 @@ const catalogBaseline = [
   "Sequential Convoy", "Sharding", "Sidecar", "Static Content Hosting", "Strangler Fig", "Throttling",
   "Valet Key",
 ] as const;
+
+it("lists only the six featured resilience patterns on the home page, alphabetized by English title", () => {
+  expect(resiliencePatterns.map(({ id }) => id)).toEqual([
+    "bulkhead", "circuit-breaker", "queue-based-load-leveling", "rate-limiting", "retry", "throttling",
+  ]);
+});
 
 describe("full catalog", () => {
   it("keeps every pattern in the existing catalog exactly once", () => {

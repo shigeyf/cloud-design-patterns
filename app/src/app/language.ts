@@ -6,10 +6,9 @@ export const appText = {
   ja: {
     heading: "クラウドデザインパターン",
     lead: "リクエストの流れを動かしながら、パターンが解く課題と Azure での構成を学べます。",
+    resilience: "レジリエンス",
     search: "パターンを検索",
-    category: "分野",
-    all: "すべて",
-    count: (count: number) => `${count} パターンを収録`,
+    count: (count: number) => `全 ${count} 件`,
     shown: (count: number) => `${count} 件を表示`,
     back: "パターン一覧",
     objectives: "このデモで学ぶこと",
@@ -26,10 +25,9 @@ export const appText = {
   en: {
     heading: "Cloud design patterns",
     lead: "Follow requests through an interactive demo to learn what each pattern solves and how it can be implemented on Azure.",
+    resilience: "Resilience",
     search: "Search patterns",
-    category: "Category",
-    all: "All",
-    count: (count: number) => `Patterns: ${count}`,
+    count: (count: number) => `${count} patterns`,
     shown: (count: number) => `Showing ${count}`,
     back: "Pattern catalog",
     objectives: "What you’ll learn",
@@ -46,7 +44,7 @@ export const appText = {
 } satisfies Record<Language, AppText>;
 
 type AppText = {
-  [key in "heading" | "lead" | "search" | "category" | "all" | "back" | "objectives" |
+  [key in "heading" | "lead" | "resilience" | "search" | "back" | "objectives" |
     "demo" | "motion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "themeLabel"]: string;
 } & {
   count: (count: number) => string;

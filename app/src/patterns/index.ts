@@ -45,13 +45,19 @@ import { gatekeeperPattern } from "./gatekeeper";
 import { quarantinePattern } from "./quarantine";
 import { valetKeyPattern } from "./valet-key";
 
-export const patterns: readonly Pattern[] = [
-  queuePattern, breakerPattern,
+export const resiliencePatterns = ([
   retryPattern,
+  breakerPattern,
+  bulkheadPattern,
+  throttlingPattern,
+  rateLimitingPattern,
+  queuePattern,
+] satisfies Pattern[]).sort((left, right) => left.englishTitle.localeCompare(right.englishTitle, "en"));
+
+export const patterns: readonly Pattern[] = [
+  ...resiliencePatterns,
   competingConsumersPattern,
   cacheAsidePattern,
-  rateLimitingPattern,
-  throttlingPattern,
   publisherSubscriberPattern,
   asynchronousRequestReplyPattern,
   claimCheckPattern,
@@ -76,7 +82,6 @@ export const patterns: readonly Pattern[] = [
   compensatingTransactionPattern,
   sagaPattern,
   transactionalOutboxPattern,
-  bulkheadPattern,
   healthEndpointMonitoringPattern,
   deploymentStampsPattern,
   geodePattern,
