@@ -81,11 +81,11 @@ azd env set AZURE_STATIC_WEB_APP_NAME "<static-web-app-name>"
 
 CI は `dev` への push と、`dev` / `main` をマージ先とする PR で動きます。Azure 認証なしで、アプリのテスト・型チェック・ビルド、展開前後のチェック用スクリプト、Bicep、ワークフローを検証します。
 
-`.github/scripts/deployment-checks.mjs` は、展開前の設定値検証と展開後の配信確認だけを行います。リソースやアプリの展開自体は AZD が行います。
+`.github/scripts/deployment-checks.mjs` は、展開前の設定値検証、プロビジョニング直後の Static Web App が `azd-service-name` タグで検索可能になるまでの待機、展開後の配信確認だけを行います。リソースやアプリの展開自体は AZD が行います。
 
 非公開での CD テストは、`main` を選択した手動実行（`workflow_dispatch`）で行います。非公開の間は `main` への push でも検証までに留め、展開ジョブはスキップします。公開後は `main` への push でも展開でき、手動実行も継続できます。`main` 以外の手動実行では検証・展開を行いません。
 
-展開対象のコミット自体を共通 CI で再検証し、Environment に設定されている保護ルールを通過後、OIDC で認証して `azd provision` → `azd deploy web` を実行します。同じ本番環境への同時展開を防ぎ、進行中の展開は後続 push で強制中断しません。成功時は Job Summary に URL を表示し、そのビルドの HTML・JavaScript・CSS の配信を確認します。PR プレビュー展開は行いません。
+展開対象のコミット自体を共通 CI で再検証し、Environment に設定されている保護ルールを通過後、OIDC で認証して `azd provision` を実行し、タグ付き Static Web App が Azure のリソース検索に表示されるまで最大5分待ってから `azd deploy web` を実行します。同じ本番環境への同時展開を防ぎ、進行中の展開は後続 push で強制中断しません。成功時は Job Summary に URL を表示し、そのビルドの HTML・JavaScript・CSS の配信を確認します。PR プレビュー展開は行いません。
 
 **手動実行や公開後の自動展開を始める前に、以下の初期設定を完了してください。** ワークフローの YAML だけでは承認ルールは作成されません。
 
