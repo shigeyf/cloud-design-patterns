@@ -12,12 +12,12 @@ Choose a resilience demo from the home page or open one of these routes directly
 
 | Route | What to compare |
 | --- | --- |
-| `/#/patterns/retry` | A direct call versus a proxy retrying on the caller's behalf |
-| `/#/patterns/circuit-breaker` | Forwarded attempts, blocked calls, and a recovery probe, with or without Retry |
-| `/#/patterns/bulkhead` | Shared and isolated capacity under load |
-| `/#/patterns/throttling` | What happens when a service rejects excess traffic |
-| `/#/patterns/rate-limiting` | What happens when the sender paces requests instead |
-| `/#/patterns/queue-based-load-leveling` | Queue depth, wait time, and rejections during burst and sustained load |
+| `/#/patterns/retry` | A direct call versus a retry proxy that honors 429 Retry-After, caps retries for 503, and does not retry 400 |
+| `/#/patterns/circuit-breaker` | Backend attempts spared during an outage, calls blocked after recovery, and the automatic probe |
+| `/#/patterns/bulkhead` | Whether a report burst delays order confirmations with shared or reserved slots |
+| `/#/patterns/throttling` | Where excess requests stop and how admission protects backend capacity |
+| `/#/patterns/rate-limiting` | How the caller's batch is buffered and paced to avoid backend rejections |
+| `/#/patterns/queue-based-load-leveling` | Direct worker overload and timeouts versus buffered work, queue waits, and rejection at intake |
 
 All six resilience demos include a bilingual Azure architecture diagram with unmodified Azure service icons from the [MS Icons source snapshot](https://github.com/DanielBradley1/msicons/tree/3d57443ed4445be9465ee2fee6a6ce6fd02cf90c/msicons/public/icons). These assets remain subject to [Microsoft's Azure icon terms](https://learn.microsoft.com/en-us/azure/architecture/icons/#icon-terms), not the app license.
 
@@ -43,7 +43,7 @@ npm run build
 npm run preview
 ```
 
-Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. Open `/#/patterns/retry` on the preview URL to compare direct and proxied requests under healthy, transient, and persistent conditions. Select **Send one request** once: only the proxy makes further attempts while its caller waits for a single response. **Reset** keeps the selected scenario and retry limit. Demos animate requests by default and respect the device’s reduced-motion preference without changing simulation results.
+Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. In `/#/patterns/retry`, select **Send one request** once: only the proxy retries 429 or 503 while its caller waits for a single response. Compare the simulated wait times and final response across the scenarios. **Reset** keeps the selected scenario and retry limit. Demos animate requests by default and respect the device’s reduced-motion preference without changing simulation results.
 
 ## Deploy to Azure Static Web Apps
 

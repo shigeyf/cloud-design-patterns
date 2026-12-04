@@ -5,7 +5,8 @@ import "./demo.css";
 
 const copy = {
   ja: {
-    instructions: "全件が 0 秒に到着します。共用プールでは通常処理が先に並び、空いた枠から順番に割り当てます。設定を変えると新しい比較を 0 秒から表示します。",
+    scenario: "重いレポート生成（通常処理）が集中しても、注文確定（重要処理）を待たせたくない場面です。専用枠を設けると、レポートが注文用の枠を使い切ることはありません。",
+    instructions: "左右に同じ件数が 0 秒に到着します。共用プールでは通常処理が先に並び、バルクヘッドでは処理の種類ごとに枠を割り当てます。初期表示は到着・割り当て直後です。",
     normal: "通常処理",
     critical: "重要処理",
     arrivals: "到着件数",
@@ -25,6 +26,7 @@ const copy = {
     wait: "累計の待ち",
     time: (value: number) => `経過: ${value} 秒`,
     seconds: (value: number) => `${value} 秒`,
+    jobs: (value: number) => `${value} 件`,
     requestSeconds: (value: number) => `${value} 件・秒`,
     capacity: (slots: number, idle: number) => `${slots} 枠のうち ${idle} 枠が空き`,
     budget: (value: number) => `合計 ${value} 枠ずつで比較`,
@@ -33,7 +35,8 @@ const copy = {
     status: (time: number, shared: number, isolated: number) => `${time} 秒。重要処理の順番待ち: 共用 ${shared} 件、専用 ${isolated} 件。`,
   },
   en: {
-    instructions: "All jobs arrive at 0 seconds. The shared pool queues normal work first and starts jobs in order as slots free up. Changing a setting starts a new comparison at 0 seconds.",
+    scenario: "A flood of long-running reports (normal work) should not delay order confirmation (critical work). Dedicated slots prevent reports from taking up all the capacity available to orders.",
+    instructions: "The same jobs arrive in both lanes at 0 seconds. Normal jobs are first in line in the shared pool; the bulkhead assigns slots separately by work type. The initial view shows jobs just after arrival and assignment.",
     normal: "Normal work",
     critical: "Critical work",
     arrivals: "Arrivals",
@@ -53,6 +56,7 @@ const copy = {
     wait: "Total queue wait",
     time: (value: number) => `Elapsed: ${value} s`,
     seconds: (value: number) => `${value} s`,
+    jobs: (value: number) => `${value}`,
     requestSeconds: (value: number) => `${value} job·s`,
     capacity: (slots: number, idle: number) => `${idle} of ${slots} slots idle`,
     budget: (value: number) => `Same ${value}-slot budget per lane`,
@@ -106,6 +110,7 @@ export function BulkheadDemo({ language }: { language: Language }) {
   return (
     <div className="demo bulkhead-learning">
       <div className="panel settings">
+        <p>{text.scenario}</p>
         <p>{text.instructions}</p>
         <div className="field-grid">
           {workloads.map(workload => (
@@ -159,13 +164,9 @@ export function BulkheadDemo({ language }: { language: Language }) {
                   <div className="lane bulkhead-workload" key={workload}>
                     <h4>{text[workload]}</h4>
                     {pool && <Slots pool={pool} time={time} run={run} text={text} />}
-                    <p className="bulkhead-waiting">
-                      <strong>{text.waiting}: {count.waiting}</strong>
-                      <span className="bulkhead-waiting-jobs" aria-hidden="true">
-                        {Array.from({ length: count.waiting }, (_, index) => <i key={index} />)}
-                      </span>
-                    </p>
                     <dl className="metrics">
+                      <div><dt>{text.arrivals}</dt><dd>{text.jobs(config.arrivals[workload])}</dd></div>
+                      <div><dt>{text.waiting}</dt><dd>{text.jobs(count.waiting)}</dd></div>
                       <div><dt>{text.running}</dt><dd>{count.running}</dd></div>
                       <div><dt>{text.completed}</dt><dd>{count.completed}</dd></div>
                       <div><dt>{text.wait}</dt><dd>{text.requestSeconds(count.queueWait)}</dd></div>

@@ -24,10 +24,13 @@ export type QueueDepthSample = { step: number; depth: number };
 
 export type QueueLane = {
   waiting: readonly number[];
+  dispatched: number;
   completed: number;
+  timedOut: number;
   rejected: number;
   completedWait: number;
   totalCompleted: number;
+  totalTimedOut: number;
   totalRejected: number;
   totalCompletedWait: number;
 };
@@ -43,12 +46,23 @@ export type QueueState = {
 
 function emptyLane(): QueueLane {
   return {
-    waiting: [], completed: 0, rejected: 0, completedWait: 0,
-    totalCompleted: 0, totalRejected: 0, totalCompletedWait: 0,
+    waiting: [], dispatched: 0, completed: 0, timedOut: 0, rejected: 0, completedWait: 0,
+    totalCompleted: 0, totalTimedOut: 0, totalRejected: 0, totalCompletedWait: 0,
   };
 }
 
-function process(lane: QueueLane, incoming: readonly number[], step: number, processing: number, capacity: number): QueueLane {
+function processDirect(lane: QueueLane, arrivals: number, processing: number): QueueLane {
+  // Illustrate contention: too much concurrent work reduces useful throughput instead of shedding load at intake.
+  const completed = arrivals > processing ? Math.floor(processing / 2) : arrivals;
+  const timedOut = arrivals - completed;
+  return {
+    ...lane, dispatched: arrivals, completed, timedOut,
+    totalCompleted: lane.totalCompleted + completed,
+    totalTimedOut: lane.totalTimedOut + timedOut,
+  };
+}
+
+function processBuffered(lane: QueueLane, incoming: readonly number[], step: number, processing: number, capacity: number): QueueLane {
   // Each number is the request's arrival step. Older requests get first use of the available slots.
   const pending = lane.waiting.concat(incoming);
   const completed = Math.min(processing, pending.length);
@@ -56,7 +70,9 @@ function process(lane: QueueLane, incoming: readonly number[], step: number, pro
   const waiting = pending.slice(completed, completed + capacity);
   const rejected = pending.length - completed - waiting.length;
   return {
+    ...lane,
     waiting,
+    dispatched: completed,
     completed,
     rejected,
     completedWait,
@@ -81,10 +97,10 @@ export const queueModel: StepModel<QueueConfig, QueueState> = {
     const arrivals = arrivalsAt(step, config);
     const incoming = Array.from({ length: arrivals }, () => step);
     const { capacity, processing } = config.settings;
-    const buffered = process(previous.buffered, incoming, step, processing, capacity);
+    const buffered = processBuffered(previous.buffered, incoming, step, processing, capacity);
     return {
       step, arrivals, totalArrivals: previous.totalArrivals + arrivals,
-      direct: process(previous.direct, incoming, step, processing, 0),
+      direct: processDirect(previous.direct, arrivals, processing),
       buffered,
       depthTrace: [...previous.depthTrace, { step, depth: buffered.waiting.length }].slice(-queueDepthWindow),
     };

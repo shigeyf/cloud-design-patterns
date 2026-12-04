@@ -32,12 +32,17 @@ function QueueDiagram({ lane, previous, step, processing, capacity, text }: Lane
   const fill = buffered && capacity > 0 ? depth / capacity : 0;
   const fromQueue = Math.min(previous?.waiting.length ?? 0, lane.completed);
   const newlyWaiting = lane.waiting.filter(arrival => arrival === step).length;
-  const rejectX = buffered ? 151 : 248;
+  const rejectX = 151;
   return (
     <svg className="diagram" viewBox="0 0 500 161" aria-hidden="true">
       <path className="route" d="M112 78 H386 M377 72 L386 78 L377 84" />
-      <path className="route failure-route" d={`M${rejectX} 78 V135 H361 M356 130 l10 10 m0 -10 l-10 10`} />
-      <text className="diagram-caption failure-caption" x="377" y="141">{text.rejected}</text>
+      {buffered ? <>
+        <path className="route failure-route" d={`M${rejectX} 78 V135 H361 M356 130 l10 10 m0 -10 l-10 10`} />
+        <text className="diagram-caption failure-caption" x="377" y="141">{text.rejected}</text>
+      </> : lane.timedOut > 0 && <>
+        <path className="route failure-route" d="M438 109 V135 M433 130 l10 10 m0 -10 l-10 10" />
+        <text className="diagram-caption failure-caption" x="422" y="141" textAnchor="end">{text.timedOut}</text>
+      </>}
       <rect className="diagram-node" x="10" y="47" width="102" height="62" rx="8" />
       <text x="61" y="76" textAnchor="middle">{text.requests}</text>
       <text className="diagram-caption" x="61" y="96" textAnchor="middle">{text.arriving}</text>
@@ -51,14 +56,15 @@ function QueueDiagram({ lane, previous, step, processing, capacity, text }: Lane
           {depth} / {capacity}{full ? ` · ${text.full}` : ""}
         </text>
       </>}
-      <rect className="diagram-node" x="386" y="47" width="104" height="62" rx="8" />
+      <rect className={`diagram-node${lane.timedOut > 0 ? " queue-worker-overloaded" : ""}`} x="386" y="47" width="104" height="62" rx="8" />
       <text x="438" y="73" textAnchor="middle">{text.worker}</text>
-      <text className="diagram-caption" x="438" y="96" textAnchor="middle">{text.rate(processing)}</text>
+      <text className="diagram-caption" x="438" y="96" textAnchor="middle">{lane.timedOut > 0 ? text.overloaded : text.rate(processing)}</text>
       {previous && <g key={step}>
         <FlowParticles count={lane.completed - fromQueue} points={[[112, 78], [386, 78]]} tone="good" />
         <FlowParticles count={fromQueue} points={[[326, 78], [386, 78]]} tone="good" />
         <FlowParticles count={newlyWaiting} points={[[112, 78], [177, 78], [210, 62]]} tone="wait" />
         <FlowParticles count={lane.rejected} points={[[112, 78], [rejectX, 78], [rejectX, 135], [361, 135]]} tone="bad" />
+        <FlowParticles count={lane.timedOut} points={[[112, 78], [270, 78], [438, 78], [438, 135]]} tone="bad" />
       </g>}
     </svg>
   );
@@ -69,24 +75,29 @@ function averageWait(text: QueueText, wait: number, completed: number, empty = "
 }
 
 function Lane({ title, lane, previous, step, processing, capacity, text }: LaneProps & { title: string }) {
+  const buffered = capacity !== undefined;
   return (
     <section className="panel lane" aria-label={title}>
       <h3>{title}</h3>
-      <p className="muted">{capacity === undefined ? text.directDescription : text.bufferedDescription(capacity)}</p>
+      <p className="muted">{buffered ? text.bufferedDescription(capacity) : text.directDescription}</p>
       <QueueDiagram lane={lane} previous={previous} step={step} processing={processing} capacity={capacity} text={text} />
-      <p>{text.thisStep}: <span className="good">{text.completed} {lane.completed}</span> · <span className="bad">{text.rejected} {lane.rejected}</span></p>
+      <p>{text.thisStep}: <span className={lane.timedOut > 0 ? "bad" : undefined}>{text.workerLoad(lane.dispatched, processing)}</span>
+        {" · "}<span className="good">{text.completed} {lane.completed}</span>
+        {" · "}<span className="bad">{buffered ? `${text.rejected} ${lane.rejected}` : `${text.timedOut} ${lane.timedOut}`}</span></p>
       <dl className="metrics">
         <div><dt>{text.totalCompleted}</dt><dd className="good">{lane.totalCompleted}</dd></div>
-        <div><dt>{text.totalRejected}</dt><dd className="bad">{lane.totalRejected}</dd></div>
-        <div><dt>{text.depth}</dt><dd className="wait">{lane.waiting.length}</dd></div>
-        <div><dt>{text.oldest}</dt><dd className="wait">{lane.waiting.length ? text.waitValue(step - lane.waiting[0]) : "—"}</dd></div>
-        <div><dt>{text.stepWait}</dt><dd className="wait">{averageWait(text, lane.completedWait, lane.completed)}</dd></div>
-        <div><dt>{text.totalWait}</dt><dd className="wait">{averageWait(text, lane.totalCompletedWait, lane.totalCompleted)}</dd></div>
+        <div><dt>{buffered ? text.totalRejected : text.totalTimedOut}</dt><dd className="bad">{buffered ? lane.totalRejected : lane.totalTimedOut}</dd></div>
+        {buffered && <>
+          <div><dt>{text.depth}</dt><dd className="wait">{lane.waiting.length}</dd></div>
+          <div><dt>{text.oldest}</dt><dd className="wait">{lane.waiting.length ? text.waitValue(step - lane.waiting[0]) : "—"}</dd></div>
+          <div><dt>{text.stepWait}</dt><dd className="wait">{averageWait(text, lane.completedWait, lane.completed)}</dd></div>
+          <div><dt>{text.totalWait}</dt><dd className="wait">{averageWait(text, lane.totalCompletedWait, lane.totalCompleted)}</dd></div>
+        </>}
       </dl>
       <p className="particle-legend" aria-hidden="true">
         <span className="good">● {text.completed}</span>
-        {capacity !== undefined && <span className="wait">● {text.waiting}</span>}
-        <span className="bad">● {text.rejected}</span>
+        {buffered && <span className="wait">● {text.waiting}</span>}
+        <span className="bad">● {buffered ? text.rejected : text.timedOut}</span>
       </p>
     </section>
   );
@@ -122,7 +133,7 @@ function DepthTrace({ samples, capacity, text }: {
 
 function observation(current: QueueState, previous: QueueState | null, capacity: number): keyof QueueText["observations"] {
   if (current.step === 0) return "idle";
-  if (current.direct.rejected && capacity === 0) return "zeroCapacity";
+  if (current.direct.timedOut && capacity === 0) return "zeroCapacity";
   if (current.buffered.rejected) return "overflow";
   const depth = current.buffered.waiting.length;
   const previousDepth = previous?.buffered.waiting.length ?? 0;
@@ -140,7 +151,8 @@ export function QueueDemo({ language }: { language: Language }) {
   const spokenWait = averageWait(text, buffered.completedWait, buffered.completed, text.noCompletions);
   return (
     <div className="demo queue-demo">
-      <div className="panel">
+      <div className="panel settings">
+        <p>{text.purpose}</p>
         <div className="field">
           <label htmlFor={scenarioId}>{text.scenario}</label>
           <select id={scenarioId} value={scenario}
@@ -156,17 +168,18 @@ export function QueueDemo({ language }: { language: Language }) {
       <div className="panel traffic">
         <strong>{text.arrivals(arrivals, totalArrivals)}</strong>
         <span className="muted">{text.processing(settings.processing)} {text.profile[scenario](settings)}</span>
+        <p className="muted">{text.overloadAssumption}</p>
         <p className="muted">{text.waitDefinition}</p>
       </div>
       <div className="comparison">
         <Lane text={text} title={text.direct} lane={direct} previous={previous?.direct ?? null} step={step} processing={settings.processing} />
         <Lane text={text} title={text.buffered} lane={buffered} previous={previous?.buffered ?? null} step={step} processing={settings.processing} capacity={settings.capacity} />
       </div>
-      <DepthTrace text={text} samples={depthTrace} capacity={settings.capacity} />
       <div className="panel observation">
         <h3>{text.observationTitle}</h3>
         <p>{text.observations[observation(current, previous, settings.capacity)]}</p>
       </div>
+      <DepthTrace text={text} samples={depthTrace} capacity={settings.capacity} />
     </div>
   );
 }

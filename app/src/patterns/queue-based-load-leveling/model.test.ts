@@ -18,7 +18,10 @@ describe("queue-based load leveling", () => {
     expect(states.filter(state => state.arrivals === 9).map(state => state.step)).toEqual(bursts);
     for (const step of bursts) {
       const state = states[step - 1];
-      expect([state.direct.rejected, state.buffered.rejected, state.buffered.waiting.length]).toEqual([6, 0, 6]);
+      expect(state.direct).toMatchObject({ dispatched: 9, completed: 1, timedOut: 8, rejected: 0 });
+      expect(state.buffered).toMatchObject({ dispatched: 3, completed: 3, timedOut: 0, rejected: 0 });
+      expect(state.buffered.waiting).toHaveLength(6);
+      expect(states[step].direct).toMatchObject({ dispatched: 2, completed: 2, timedOut: 0 });
       expect(states.slice(step, step + 6).map(frame => frame.buffered.waiting.length)).toEqual([5, 4, 3, 2, 1, 0]);
     }
     for (const state of states.filter(state => !bursts.includes(state.step))) expect(state.arrivals).toBe(2);
@@ -34,10 +37,10 @@ describe("queue-based load leveling", () => {
     expect(larger.find(state => state.buffered.rejected)?.step).toBe(12);
   });
 
-  it("matches the no-queue result at capacity zero", () => {
-    for (const state of run(36, "burst", { capacity: 0, processing: 1, normal: 0, burst: 30 })) {
-      expect(state.buffered).toEqual(state.direct);
-    }
+  it("rejects excess work before the worker at capacity zero instead of smoothing the burst", () => {
+    const spike = run(4, "burst", { capacity: 0, processing: 1, normal: 0, burst: 30 }).at(-1);
+    expect(spike?.buffered).toMatchObject({ waiting: [], dispatched: 1, completed: 1, rejected: 29, timedOut: 0 });
+    expect(spike?.direct).toMatchObject({ waiting: [], dispatched: 30, completed: 0, rejected: 0, timedOut: 30 });
   });
 
   it("counts wait in steps for completed requests only, including zero for same-step completion", () => {
@@ -47,17 +50,15 @@ describe("queue-based load leveling", () => {
     expect(drained.buffered).toMatchObject({
       waiting: [], completed: 3, completedWait: 1, totalCompletedWait: 3, totalCompleted: 15, totalRejected: 4,
     });
-    expect(drained.direct).toMatchObject({ totalCompletedWait: 0, totalCompleted: 13, totalRejected: 6 });
+    expect(drained.direct).toMatchObject({ totalCompletedWait: 0, totalCompleted: 11, totalTimedOut: 8, totalRejected: 0 });
   });
 
   it("shows longer waits without added worker throughput when sustained overload fills the queue", () => {
     const states = run(9, "sustained");
     const saturated = states[7];
-    expect(saturated.direct.completed).toBe(3);
-    expect(saturated.direct.rejected).toBe(2);
+    expect(saturated.direct).toMatchObject({ dispatched: 5, completed: 1, rejected: 0, timedOut: 4 });
     expect(saturated.buffered).toMatchObject({ completed: 3, rejected: 2, completedWait: 6, totalCompletedWait: 15 });
-    expect(saturated.buffered.totalCompleted).toBe(saturated.direct.totalCompleted);
-    expect(saturated.buffered.totalRejected).toBeLessThan(saturated.direct.totalRejected);
+    expect(states.slice(3).map(state => state.buffered.dispatched)).toEqual([3, 3, 3, 3, 3, 3]);
   });
 
   it("keeps a bounded trace of post-processing depth and starts it empty on reset", () => {
@@ -83,7 +84,7 @@ describe("queue-based load leveling", () => {
         expect(state.direct.waiting).toHaveLength(0);
         expect(state.buffered.waiting.length).toBeLessThanOrEqual("capacity" in settings ? settings.capacity : defaultQueueSettings.capacity);
         for (const lane of [state.direct, state.buffered]) {
-          expect(lane.totalCompleted + lane.totalRejected + lane.waiting.length).toBe(state.totalArrivals);
+          expect(lane.totalCompleted + lane.totalRejected + lane.totalTimedOut + lane.waiting.length).toBe(state.totalArrivals);
         }
       }
     }

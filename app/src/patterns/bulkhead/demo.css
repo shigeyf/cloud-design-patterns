@@ -1,3 +1,4 @@
+.bulkhead-learning .field { align-content: end; }
 .bulkhead-learning .bulkhead-workload h4 { margin: 0; }
 .bulkhead-learning .bulkhead-workload + .bulkhead-workload {
   border-block-start: 1px solid var(--line);
@@ -25,14 +26,6 @@
 .bulkhead-learning .bulkhead-slot-idle { border-style: dashed; }
 .bulkhead-learning .bulkhead-slot-normal { border-color: var(--wait); background: var(--wait-tint); }
 .bulkhead-learning .bulkhead-slot-critical { border-color: var(--good); background: var(--good-tint); }
-.bulkhead-learning .bulkhead-waiting,
-.bulkhead-learning .bulkhead-waiting-jobs { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
-.bulkhead-learning .bulkhead-waiting-jobs i {
-  width: .65rem;
-  height: .65rem;
-  border: 2px solid var(--wait);
-  border-radius: .15rem;
-}
 .motion-enabled .bulkhead-learning .bulkhead-slot-started { animation: bulkhead-slot-start 330ms ease-out; }
 .motion-disabled .bulkhead-learning .bulkhead-slot-started { animation: none; }
 @keyframes bulkhead-slot-start {

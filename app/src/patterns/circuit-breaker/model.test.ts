@@ -21,6 +21,8 @@ describe("circuit breaker", () => {
     ]);
     expect(states[4].nextCircuit).toEqual({ phase: "open", remaining: 2 });
     expect(states[7].nextCircuit).toEqual({ phase: "open", remaining: 2 });
+    expect(states.slice(7, 11).map(state => state.blockedAfterRecovery)).toEqual([0, 1, 2, 2]);
+    expect(states[11].direct.failed - states[11].protected.failed).toBe(2);
     expect(states[10].nextCircuit).toEqual({ phase: "closed", failures: 0 });
     expect(states[11].protected).toEqual({ last: "success", forwarded: 8, failed: 3, blocked: 4 });
     expect(states[11].direct).toEqual({ last: "success", forwarded: 12, failed: 5, blocked: 0 });

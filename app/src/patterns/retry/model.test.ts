@@ -19,9 +19,9 @@ describe("retry", () => {
     expect(done).toEqual({
       step: 1,
       time: 0,
-      attempts: [{ time: 0, outcome: "success" }],
+      attempts: [{ time: 0, outcome: "success", status: 200 }],
       nextAttemptAt: null,
-      callerResponse: { time: 0, outcome: "success" },
+      callerResponse: { time: 0, outcome: "success", status: 200 },
     });
     expect(afterDone).toBe(done);
   });
@@ -45,9 +45,9 @@ describe("retry", () => {
     expect(done).toEqual({
       step: 4,
       time: 7,
-      attempts: [0, 1, 3, 7].map(time => ({ time, outcome: "failure" })),
+      attempts: [0, 1, 3, 7].map(time => ({ time, outcome: "failure", status: 503 })),
       nextAttemptAt: null,
-      callerResponse: { time: 7, outcome: "failure" },
+      callerResponse: { time: 7, outcome: "failure", status: 503 },
     });
     expect(afterDone).toBe(done);
   });
@@ -62,8 +62,26 @@ describe("retry", () => {
     const done = states[retryLimit + 1];
 
     expect(done.attempts[0]).toEqual(firstAttempt);
-    expect(done.attempts).toEqual(attemptTimes.map(time => ({ time, outcome: "failure" })));
+    expect(done.attempts).toEqual(attemptTimes.map(time => ({ time, outcome: "failure", status: 503 })));
     expect(done.nextAttemptAt).toBeNull();
+  });
+
+  it("waits for the 429 Retry-After when it exceeds the initial backoff", () => {
+    const config: RetryConfig = { ...defaultRetryConfig, scenario: "throttled" };
+    const [, limited, done] = run(config, 2);
+    expect(limited.attempts).toEqual([{ time: 0, outcome: "failure", status: 429, retryAfter: 3 }]);
+    expect(limited.nextAttemptAt).toBe(3);
+    expect(limited.callerResponse).toBeNull();
+    expect(done.callerResponse).toEqual({ time: 3, outcome: "success", status: 200 });
+    expect(run({ ...config, retryLimit: 0 }, 1)[1].callerResponse?.status).toBe(429);
+  });
+
+  it("returns a non-retryable 400 immediately even with retries available", () => {
+    const [, done, afterDone] = run({ ...defaultRetryConfig, scenario: "bad-request" }, 2);
+    expect(done.attempts).toEqual([{ time: 0, outcome: "failure", status: 400 }]);
+    expect(done.nextAttemptAt).toBeNull();
+    expect(done.callerResponse).toBe(done.attempts[0]);
+    expect(afterDone).toBe(done);
   });
 
   it("replays the same timeline after reset", () => {

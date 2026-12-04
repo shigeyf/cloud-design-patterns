@@ -26,6 +26,7 @@ export type BreakerState = {
   protected: Calls;
   attemptedPhase: Phase | null;
   nextCircuit: Circuit;
+  blockedAfterRecovery: number;
   attempts: { direct: readonly Outcome[]; protected: readonly Outcome[] };
 };
 
@@ -57,6 +58,7 @@ export const breakerModel: StepModel<BreakerConfig, BreakerState> = {
   initial: () => ({
     step: 0, backendDown: false, direct: emptyCalls(), protected: emptyCalls(), attemptedPhase: null,
     nextCircuit: { phase: "closed", failures: 0 },
+    blockedAfterRecovery: 0,
     attempts: { direct: [], protected: [] },
   }),
   advance(previous, settings) {
@@ -85,6 +87,7 @@ export const breakerModel: StepModel<BreakerConfig, BreakerState> = {
       protected: protectedAttempts.reduce(record, previous.protected),
       attemptedPhase: circuit.phase,
       nextCircuit,
+      blockedAfterRecovery: previous.blockedAfterRecovery + Number(firstProtected === "blocked" && !backendDown),
       attempts: { direct: directAttempts, protected: protectedAttempts },
     };
   },

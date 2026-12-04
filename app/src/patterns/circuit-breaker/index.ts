@@ -28,7 +28,7 @@ export const breakerPattern = {
   notes: [
     "サーキットブレーカーは障害そのものを直しません。復旧直後も遮断期間が残っていれば、本来成功する要求が遮断されます。",
     "組み合わせデモでは、API での失敗を1回だけ即時再試行し、ブレーカーの遮断は再試行対象にしません。実システムでは失敗の種類に応じて待機時間や上限も設定します。",
-    "デモは半開で1件を試します。API Management のバックエンド機能は、設定した遮断時間が経過すると解除され、転送を再開します。デモと同じ半開の挙動を示しているわけではありません。",
+    "デモは遮断時間が終わると自動で半開になり、次の要求1件を試験的に送ります。運用者の操作は不要です。API Management のバックエンド機能は、設定した遮断時間が経過すると転送を再開します。デモと同じ半開の挙動を示しているわけではありません。",
     "デモは連続失敗の回数で判定します。実際のルールは時間窓や対象の HTTP ステータスコードを含めて設定します。Consumption レベルではバックエンドのサーキットブレーカーは利用できません。",
   ],
   references: [
@@ -54,7 +54,7 @@ export const breakerPattern = {
     notes: [
       "The breaker does not fix the outage. While it stays open, it can block requests that would succeed just after recovery.",
       "The combined demo makes one immediate retry after an API failure and never retries a rejection from the breaker. In a real system, tune backoff and limits for the failure type.",
-      "The demo makes one half-open probe. Azure API Management resumes forwarding after the configured trip duration, which is not the same half-open behavior.",
+      "The demo automatically goes half-open when cooldown ends and uses the next request as a probe. No operator action is needed. Azure API Management resumes forwarding after the configured trip duration, which is not the same half-open behavior.",
       "The demo counts consecutive failures. Actual API Management rules can specify a time window and HTTP status codes. The backend circuit breaker is not available in the Consumption tier.",
     ],
     references: [

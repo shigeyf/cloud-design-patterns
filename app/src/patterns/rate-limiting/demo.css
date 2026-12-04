@@ -1,71 +1,19 @@
 .rate-limiting-learning .rate-limiting-route {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(3.2rem, .7fr) minmax(0, 1fr);
-  align-items: center;
-  gap: .35rem;
   padding: .45rem;
   border: 1px solid var(--line);
   border-radius: .55rem;
-  font-size: .79rem;
-  overflow-wrap: anywhere;
 }
 .rate-limiting-learning .rate-limiting-node {
   display: grid;
   gap: .15rem;
-  min-width: 0;
   padding: .3rem .4rem;
   border: 1px solid var(--control);
   border-radius: .4rem;
   background: var(--inset);
-}
-.rate-limiting-learning .rate-limiting-tokens {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .2rem;
-}
-.rate-limiting-learning .rate-limiting-tokens i {
-  width: .62rem;
-  height: .62rem;
-  border: 2px solid var(--wait);
-  border-radius: .15rem;
-}
-.rate-limiting-learning .rate-limiting-release {
-  display: grid;
-  gap: .35rem;
-  padding-inline-end: .2rem;
   text-align: center;
+  font-size: .79rem;
+  overflow-wrap: anywhere;
 }
-.rate-limiting-learning .rate-limiting-track {
-  position: relative;
-  margin-block-end: .25rem;
-  border-block-start: 2px solid currentColor;
-  color: var(--good);
-}
-.rate-limiting-learning .rate-limiting-track::after {
-  content: "";
-  position: absolute;
-  inset: -.32rem 0 auto auto;
-  width: .38rem;
-  height: .38rem;
-  border: solid currentColor;
-  border-width: 2px 2px 0 0;
-  transform: rotate(45deg);
-}
-.rate-limiting-learning .rate-limiting-paused { border-block-start-style: dashed; color: var(--wait); }
-.rate-limiting-learning .rate-limiting-paused::after { display: none; }
-.rate-limiting-learning .rate-limiting-track i {
-  position: absolute;
-  top: -.32rem;
-  left: 0;
-  width: .5rem;
-  height: .5rem;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0;
-}
-.motion-enabled .rate-limiting-learning .rate-limiting-track i { animation: rate-limiting-release 380ms ease-out; }
-.motion-disabled .rate-limiting-learning .rate-limiting-track i { animation: none; }
-@keyframes rate-limiting-release {
-  from { opacity: 1; left: 0; }
-  to { opacity: .8; left: calc(100% - .5rem); }
-}
+.rate-limiting-learning .rate-limiting-rejection { border-style: dashed; border-color: var(--bad); }
+.rate-limiting-learning .field { align-content: end; }

@@ -9,9 +9,9 @@ export const queuePattern = {
   category: "Messaging / Throughput",
   wave: 0,
   model: "stepped",
-  summary: "同じ急増をキューあり・なしで比較し、処理先を守る代わりにどれだけ待ちが生じるかを見ます。",
+  summary: "同じ急増をキューあり・なしで比べ、ワーカーへの負荷を平準化すると、タイムアウトと待ち時間がどう変わるかを見ます。",
   objectives: [
-    "キューは一時的な負荷の急増を吸収するが、処理能力自体は増やさない。",
+    "キューで受付と処理を分け、ワーカーが安全に処理できるペースで仕事を取り出す。",
     "到着が処理能力を上回り続けると待ちが積み上がり、容量に達すれば新規受付も拒否される。",
   ],
   Demo: QueueDemo,
@@ -29,16 +29,17 @@ export const queuePattern = {
   notes: [
     "処理結果が必要な場合は、状態確認用の API などを別途設計します。すぐに結果が必要な同期処理には向きません。",
     "SQL Database に負荷が移らないよう、Functions のインスタンスごとの並列度と最大インスタンス数を合わせて調整します。キューの滞留件数だけでなく、最も長く待っているメッセージの待ち時間も監視します。",
-    "デモでは、処理枠を得たリクエストはそのステップ内で完了します。待機時間は仮想ステップ数で、Azure の実測値ではありません。永続化・再試行・重複配送・タイムアウトは再現しません。",
+    "入口で超過分を拒否するだけでもワーカーは守れますが、受け付けた急増分を後から処理できるのがキューの利点です。その代わり、キュー内で待ち時間が発生します。",
+    "完了・タイムアウトはそのステップの結果として記録します。過負荷時の処理能力低下と待機時間はデモ用の仮定で、Azure の実測値ではありません。永続化・再試行・重複配送は再現しません。",
   ],
   references: [
     { label: "Microsoft Learn: キュー ベースの負荷平準化", url: "https://learn.microsoft.com/ja-jp/azure/architecture/patterns/queue-based-load-leveling" },
     { label: "Amazon Builders’ Library: キューの滞留", url: "https://builder.aws.com/content/3EuRcgkTP1MI0c7zM8W6HL3WIqA/avoiding-insurmountable-queue-backlogs" },
   ],
   english: {
-    summary: "Compare the same burst with and without a queue to see how protecting the worker can add wait time.",
+    summary: "Compare the same burst with and without a queue to see how smoothing worker load changes timeouts and wait times.",
     objectives: [
-      "A queue absorbs temporary bursts without increasing processing capacity.",
+      "Separate intake from processing so the worker can take work at a safe rate.",
       "When arrivals keep exceeding capacity, waits build up and new requests are rejected once the queue is full.",
     ],
     architecture: {
@@ -55,7 +56,8 @@ export const queuePattern = {
     notes: [
       "If callers need results, provide a separate status API or another way to check for completion. This pattern is not suitable for synchronous work that needs an immediate result.",
       "Tune both per-instance Functions concurrency and the maximum instance count to avoid shifting the load to SQL Database. Monitor the oldest message's wait time as well as queue depth.",
-      "In the demo, requests given a processing slot complete in that step. Wait is measured in simulation steps, not Azure timings. The demo does not model persistence, retries, duplicate delivery, or timeouts.",
+      "Rejecting excess work at intake can also protect a worker. A queue can keep accepted work from a burst and process it later, at the cost of extra wait time.",
+      "Completions and timeouts are recorded in the current step. The overload penalty and wait times are simulation assumptions, not Azure measurements. The demo does not model persistence, retries, or duplicate delivery.",
     ],
     references: [
       { label: "Microsoft Learn: Queue-Based Load Leveling pattern", url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling" },

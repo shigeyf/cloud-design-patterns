@@ -14,9 +14,9 @@ const fields = [
   { key: "outage", min: 1, max: 30 },
 ] as const satisfies readonly Omit<NumberField<keyof BreakerSettings>, "label">[];
 
-function Diagram({ guarded, calls, step, backendDown, phase, text }: {
+function Diagram({ guarded, calls, step, backendDown, phase, phaseDetail, text }: {
   guarded: boolean; calls: Calls; step: number; backendDown: boolean;
-  phase: Phase; text: BreakerCopy;
+  phase: Phase; phaseDetail?: string; text: BreakerCopy;
 }) {
   return (
     <svg className="diagram" viewBox="0 0 500 161" aria-hidden="true">
@@ -27,7 +27,7 @@ function Diagram({ guarded, calls, step, backendDown, phase, text }: {
         <rect className={`diagram-queue breaker-state breaker-${phase}`} x="166" y="36" width="166" height="72" rx="8" />
         <text x="249" y="63" textAnchor="middle">{text.phases[phase][0]}</text>
         <text className="diagram-caption" x="249" y="86" textAnchor="middle">
-          {text.phases[phase][1]}
+          {phaseDetail ?? text.phases[phase][1]}
         </text>
       </>}
       <rect className="diagram-node" x="10" y="46" width="108" height="52" rx="8" />
@@ -46,15 +46,15 @@ function Diagram({ guarded, calls, step, backendDown, phase, text }: {
   );
 }
 
-function Lane({ title, calls, step, status, guarded = false, backendDown, phase, attempts, text }: {
+function Lane({ title, calls, step, status, guarded = false, backendDown, phase, phaseDetail, attempts, text }: {
   title: string; calls: Calls; step: number; status: string; guarded?: boolean; backendDown: boolean;
-  phase: Phase; attempts: readonly Outcome[]; text: BreakerCopy;
+  phase: Phase; phaseDetail?: string; attempts: readonly Outcome[]; text: BreakerCopy;
 }) {
   return (
     <section className="panel lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">{status}</p>
-      <Diagram guarded={guarded} calls={calls} step={step} backendDown={backendDown} phase={phase} text={text} />
+      <Diagram guarded={guarded} calls={calls} step={step} backendDown={backendDown} phase={phase} phaseDetail={phaseDetail} text={text} />
       {attempts.length > 0
         ? <ol className="breaker-attempts" aria-label={text.timeline}>
             {attempts.map((outcome, index) => <li key={index} className={outcome === "success" ? "good" : outcome === "blocked" ? "wait" : "bad"}>{text.outcomes[outcome]}</li>)}
@@ -74,7 +74,12 @@ export function BreakerDemo({ language }: { language: Language }) {
   const { step, backendDown, direct, attemptedPhase, nextCircuit, attempts, protected: guarded } = current;
   const text = breakerCopy[language];
   const observation = breakerObservation(current, text);
-  const lastPhase = guarded.last === "blocked" ? "open" : attemptedPhase;
+  const phase = attemptedPhase ?? nextCircuit.phase;
+  const failures = phase === "closed"
+    ? nextCircuit.phase === "closed" ? nextCircuit.failures : config.threshold
+    : null;
+  const progress = failures === null ? undefined : text.consecutive(failures, config.threshold);
+  const cooldown = nextCircuit.phase === "open" ? text.remaining(nextCircuit.remaining) : undefined;
   const phaseLabel = (phase: Phase) => text.phases[phase].join(": ");
   return (
     <div className="demo">
@@ -82,6 +87,7 @@ export function BreakerDemo({ language }: { language: Language }) {
         applied={config} defaults={defaultBreakerSettings} language={language}
         onApply={settings => configure({ ...settings, retry: config.retry })} />
       <div className="panel traffic">
+        <p>{text.purpose}</p>
         <label><input type="checkbox" checked={Boolean(config.retry)} aria-describedby="breaker-retry-help"
           onChange={event => configure({ ...config, retry: event.currentTarget.checked })} /> {text.retry}</label>
         <p id="breaker-retry-help" className="muted">{text.retryHelp}</p>
@@ -95,12 +101,13 @@ export function BreakerDemo({ language }: { language: Language }) {
         <Lane title={text.direct} calls={direct} attempts={attempts.direct} step={step} status={text.directStatus}
           backendDown={backendDown} phase="closed" text={text} />
         <Lane title={text.guarded} calls={guarded} attempts={attempts.protected} step={step} guarded
-          backendDown={backendDown} phase={lastPhase ?? nextCircuit.phase} text={text}
-          status={text.phaseStatus(lastPhase && phaseLabel(lastPhase), phaseLabel(nextCircuit.phase))} />
+          backendDown={backendDown} phase={phase} phaseDetail={failures === null ? undefined : `${failures} / ${config.threshold}`} text={text}
+          status={[text.phaseStatus(attemptedPhase && phaseLabel(attemptedPhase), phaseLabel(nextCircuit.phase)), progress, cooldown].filter(Boolean).join(" · ")} />
       </div>
       <div className="panel observation">
         <h3>{text.observation}</h3>
         <p>{observation}</p>
+        <p>{text.avoided(direct.failed - guarded.failed)} · {text.recoveryCost(current.blockedAfterRecovery)}</p>
       </div>
     </div>
   );

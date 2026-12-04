@@ -12,12 +12,12 @@
 
 | パス | 比較すること |
 | --- | --- |
-| `/#/patterns/retry` | API の直接呼び出しと、プロキシに再試行を任せる場合 |
-| `/#/patterns/circuit-breaker` | 転送・遮断・復旧後の試験呼び出し。Retry との組み合わせも切り替え可能 |
-| `/#/patterns/bulkhead` | 過負荷時に処理枠を共有する場合と分離する場合 |
-| `/#/patterns/throttling` | サービス側で超過する要求を拒否した場合 |
-| `/#/patterns/rate-limiting` | 送信側で要求のペースを制御した場合 |
-| `/#/patterns/queue-based-load-leveling` | 突発・持続負荷におけるキューの滞留、待ち時間、拒否 |
+| `/#/patterns/retry` | 直接呼び出しと、429 の待機指示・503 の試行上限・400 の即時終了を扱うリトライプロキシ |
+| `/#/patterns/circuit-breaker` | 障害中に減らせたバックエンド試行、復旧後も遮断した要求、自動の試験呼び出し |
+| `/#/patterns/bulkhead` | レポートの集中で注文確定が待たされるかを、共用枠と専用枠で比較 |
+| `/#/patterns/throttling` | 超過分がどこで止まり、下流の安全枠がどう守られるか |
+| `/#/patterns/rate-limiting` | 送信側で要求を待たせて少しずつ送り、バックエンドでの拒否を減らす方法 |
+| `/#/patterns/queue-based-load-leveling` | ワーカーの過負荷・タイムアウトと、キューでの待ち・入口での拒否の違い |
 
 レジリエンス系6件の Azure 構成図は日英両対応で、[MS Icons のソース](https://github.com/DanielBradley1/msicons/tree/3d57443ed4445be9465ee2fee6a6ce6fd02cf90c/msicons/public/icons)に掲載されている Azure サービスアイコンを改変せず使用しています。これらの素材には、アプリのライセンスではなく [Microsoft の Azure アイコン利用条件](https://learn.microsoft.com/ja-jp/azure/architecture/icons/#icon-terms)が適用されます。
 
@@ -43,7 +43,7 @@ npm run build
 npm run preview
 ```
 
-`app/` で実行した `npm run build` は型チェック後に `app/dist/` を生成し、`npm run preview` は本番ビルドをローカルで配信します。プレビュー URL の `/#/patterns/retry` で、正常・一時障害・継続障害について API へ直接送る場合とプロキシ経由の場合を比較できます。「要求を1回送る」を押すと、呼び出し元が応答を待つ間、必要に応じてプロキシだけが再試行します。「リセット」は選択したシナリオと再試行上限を維持します。リクエストの動きは通常表示しますが、端末で動きを減らす設定にしている場合は抑えられます。シミュレーションの結果は変わりません。
+`app/` で実行した `npm run build` は型チェック後に `app/dist/` を生成し、`npm run preview` は本番ビルドをローカルで配信します。`/#/patterns/retry` で「要求を1回送る」を押すと、呼び出し元が応答を待つ間、429 または 503 の場合にプロキシだけが再試行します。シナリオごとに仮想時刻での待機と最終応答を比較できます。「リセット」は選択したシナリオと再試行上限を維持します。リクエストの動きは通常表示しますが、端末で動きを減らす設定にしている場合は抑えられます。シミュレーションの結果は変わりません。
 
 ## Azure Static Web Apps へデプロイする
 

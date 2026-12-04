@@ -1,8 +1,12 @@
 import type { StepModel } from "../../simulation/useSimulation";
 
-export type RetryScenario = "normal" | "transient" | "persistent";
+export type RetryScenario = "normal" | "transient" | "throttled" | "persistent" | "bad-request";
 export type RetryConfig = { scenario: RetryScenario; retryLimit: number };
-export type RetryAttempt = { time: number; outcome: "success" | "failure" };
+export type RetryAttempt = { time: number } & (
+  | { outcome: "success"; status: 200 }
+  | { outcome: "failure"; status: 400 | 503 }
+  | { outcome: "failure"; status: 429; retryAfter: number }
+);
 export type RetryState = {
   step: number;
   time: number;
@@ -14,6 +18,17 @@ export type RetryState = {
 export const defaultRetryConfig: RetryConfig = { scenario: "transient", retryLimit: 3 };
 export const transientRecoveryTime = 3;
 
+function backendAttempt(scenario: RetryScenario, time: number): RetryAttempt {
+  if (scenario === "bad-request") return { time, outcome: "failure", status: 400 };
+  if (scenario === "normal" || (scenario !== "persistent" && time >= transientRecoveryTime)) {
+    return { time, outcome: "success", status: 200 };
+  }
+  if (scenario === "throttled") {
+    return { time, outcome: "failure", status: 429, retryAfter: transientRecoveryTime - time };
+  }
+  return { time, outcome: "failure", status: 503 };
+}
+
 export const retryModel: StepModel<RetryConfig, RetryState> = {
   initial: () => ({ step: 0, time: 0, attempts: [], nextAttemptAt: 0, callerResponse: null }),
   isComplete: state => state.callerResponse !== null,
@@ -22,9 +37,12 @@ export const retryModel: StepModel<RetryConfig, RetryState> = {
     if (time === null) return previous;
 
     const step = previous.step + 1;
-    const healthy = scenario === "normal" || (scenario === "transient" && time >= transientRecoveryTime);
-    const attempt: RetryAttempt = { time, outcome: healthy ? "success" : "failure" };
-    const nextAttemptAt = !healthy && step <= retryLimit ? time + 2 ** (step - 1) : null;
+    const attempt = backendAttempt(scenario, time);
+    const retryable = attempt.status === 503 || attempt.status === 429;
+    const backoff = 2 ** (step - 1);
+    const nextAttemptAt = retryable && step <= retryLimit
+      ? time + Math.max(backoff, attempt.status === 429 ? attempt.retryAfter : 0)
+      : null;
     return {
       step,
       time,
