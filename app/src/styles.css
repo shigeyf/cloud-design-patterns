@@ -29,8 +29,8 @@ body { margin: 0; background: radial-gradient(ellipse at 70% 0%, var(--glow), tr
 .page { max-width: 76rem; margin: auto; padding: 1.25rem clamp(1rem, 4vw, 3rem) 2.5rem; }
 .site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: 1rem; }
 .header-controls { display: flex; gap: .5rem; }
-.brand { color: var(--good); font-weight: 800; letter-spacing: .06em; text-decoration: none; }
-.brand::before { content: ""; display: inline-block; margin-right: .55rem; width: .55rem; height: .55rem; border: 2px solid; transform: rotate(45deg); }
+.brand { display: inline-flex; align-items: center; gap: .5rem; color: var(--good); font-weight: 800; letter-spacing: .06em; text-decoration: none; }
+.brand img { flex: none; }
 h1, h2, h3, p, dl, dd, figure { margin: 0; }
 h1 { font-size: clamp(1.7rem, 4.6vw, 3rem); line-height: 1.24; }
 h2 { font-size: clamp(1.16rem, 2.2vw, 1.42rem); }
@@ -178,9 +178,6 @@ button:disabled { opacity: .48; cursor: default; }
 .diagram .slot.filled { fill: var(--wait); }
 .diagram .particle { stroke: var(--inset); stroke-width: 2; fill: currentColor; animation: request-flow 950ms linear both; }
 .motion-disabled .diagram .particle { display: none; animation: none; }
-.motion-toggle { margin-bottom: .65rem; }
-.motion-toggle { display: flex; align-items: center; gap: .45rem; width: fit-content; cursor: pointer; font-size: .88rem; }
-.motion-toggle input { accent-color: var(--good); width: 1rem; height: 1rem; }
 .diagram .particle.good { fill: var(--good); color: var(--good); }
 .diagram .particle.wait { fill: var(--wait); color: var(--wait); }
 .diagram .particle.bad { fill: var(--bad); color: var(--bad); }
@@ -537,20 +534,32 @@ button:disabled { opacity: .48; cursor: default; }
 .observation { border-inline-start: .25rem solid var(--good); }
 .observation h3 { color: var(--good); }
 .architecture { display: grid; gap: .65rem; }
-.architecture-flow { display: flex; align-items: stretch; gap: .4rem; margin: 0; padding: 0; list-style: none; }
-.architecture-flow li { display: flex; align-items: stretch; gap: .4rem; flex: 1; min-width: 0; }
+.architecture-flow { --flow-gap: .4rem; display: flex; align-items: stretch; gap: var(--flow-gap); margin: 0; padding: 0; list-style: none; }
+.architecture-flow > li { display: flex; align-items: stretch; gap: var(--flow-gap); flex: 1; min-width: 0; }
 .service { display: grid; align-content: center; flex: 1; min-width: 0; padding: .55rem; border: 1px solid var(--control); border-radius: .5rem; background: var(--inset); overflow-wrap: anywhere; }
 .service span, .connector { color: var(--muted); font-size: .78rem; }
 .connector { display: grid; align-content: center; gap: .3rem; width: 4.5rem; flex: none; text-align: center; }
 .connector-arrow { position: relative; display: block; height: 2px; margin: 0 .3rem; background: var(--control); }
 .connector-arrow::after { content: ""; position: absolute; top: -3px; right: 0; width: 6px; height: 6px; border: solid var(--control); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .architecture-response { padding: .55rem .65rem; border: 1px dashed var(--control); border-radius: .45rem; }
+.service:has(.service-icon) { align-content: start; gap: .3rem; padding: .65rem; }
+.service-icon { padding: .35rem; border-radius: .45rem; background: #fff; object-fit: contain; }
+.service-pools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .3rem; margin: .15rem 0 0; padding: 0; list-style: none; }
+.service-pools li { padding: .25rem .4rem; border: 1px solid var(--control); border-radius: .35rem; background: var(--surface); font-size: .78rem; }
 
+@media (width > 58rem) {
+  .architecture-flow:has(.service-icon) { --connector-width: 3.75rem; }
+  .architecture-flow:has(.service-icon) > li:has(.connector) { flex-basis: calc(var(--connector-width) + var(--flow-gap)); }
+  .architecture-flow:has(.service-icon) .connector { width: var(--connector-width); }
+}
 @media (max-width: 58rem) {
-  .architecture-flow, .architecture-flow li { flex-direction: column; }
+  .architecture-flow, .architecture-flow > li { flex-direction: column; }
   .connector { display: flex; align-items: center; width: auto; text-align: start; }
   .connector-arrow { width: 2px; height: 1.15rem; margin: 0 .65rem; }
   .connector-arrow::after { top: auto; right: -3px; bottom: 0; transform: rotate(135deg); }
+  .service:has(.service-icon) { grid-template-columns: auto minmax(0, 1fr); gap: .1rem .65rem; }
+  .service-icon { grid-row: span 2; align-self: center; }
+  .service-pools { grid-column: 2; }
 }
 @media (max-width: 51rem) {
   .comparison { grid-template-columns: 1fr; }
@@ -586,31 +595,5 @@ button:disabled { opacity: .48; cursor: default; }
   .async-request { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .diagram .particle { display: none; animation: none; }
-  .motion-enabled .diagram .particle { display: inline; animation: request-flow 950ms linear both; }
-  .concept-request { display: none; animation: none; }
-  .motion-enabled .concept-request { display: block; animation: concept-request-flow 950ms linear both; }
-  .motion-enabled .worker-request { display: block; animation: worker-claim 950ms linear both; }
-  .worker-request { display: none; animation: none; }
-  .throttle-particle { animation: none; }
-  .motion-enabled .throttle-particle { animation: throttle-flow 950ms linear infinite; }
-  .publish-motion, .subscription-motion, .async-request, .claim-motion, .bridge-motion { animation: none; }
-  .motion-enabled .publish-motion { animation: pulse-route 950ms ease-in-out; }
-  .motion-enabled .subscription-motion, .motion-enabled .claim-motion, .motion-enabled .async-request { animation: subscriber-flow 950ms linear both; }
-  .projection-motion, .event-motion, .shard-request, .outbox-motion { display: none; animation: none; }
-  .motion-enabled .projection-motion, .motion-enabled .event-motion, .motion-enabled .shard-request, .motion-enabled .outbox-motion { display: block; animation: concept-request-flow 950ms linear infinite; }
-  .backend-request-particle, .outbound-motion, .route-request, .bff-motion, .translation-motion, .pipe-flow, .geo-route-motion { animation: none; }
-  .motion-enabled .backend-request-particle { animation: backend-flow 950ms linear both; }
-  .motion-enabled .outbound-motion, .motion-enabled .translation-motion, .motion-enabled .pipe-flow { animation: pulse-route 950ms ease infinite; }
-  .motion-enabled .route-request, .motion-enabled .bff-motion, .motion-enabled .geo-route-motion { animation: subscriber-flow 950ms linear infinite; }
-  .backend-request-particle, .outbound-motion, .route-request, .bff-motion, .translation-motion, .offload-pass { animation: none; }
-  .motion-enabled .backend-request-particle { animation: backend-flow 950ms linear both; }
-  .motion-enabled .outbound-motion, .motion-enabled .translation-motion, .motion-enabled .offload-pass { animation: pulse-route 950ms ease 1; }
-  .motion-enabled .route-request, .motion-enabled .bff-motion { animation: subscriber-flow 950ms linear 1 both; }
-  .edge-hit-motion,.origin-miss-motion,.attack-motion,.valet-motion,.geo-route-motion { animation: none; }
-  .motion-enabled .edge-hit-motion,.motion-enabled .origin-miss-motion,.motion-enabled .attack-motion,.motion-enabled .valet-motion,.motion-enabled .geo-route-motion { animation: subscriber-flow 950ms linear infinite; }
-  .refresh-pipe.refreshing i, .table-row.scanned, .rate-result, .config-push { animation: none; }
-  .motion-enabled .refresh-pipe.refreshing i, .motion-enabled .config-push { animation: pulse-route 950ms linear infinite; }
-  .motion-enabled .table-row.scanned { animation: row-scan 450ms var(--scan) both; }
-  .motion-enabled .rate-result { animation: state-arrive 320ms ease-out; }
+  .refresh-pipe.refreshing i, .table-row.scanned, .config-push { animation: none; }
 }

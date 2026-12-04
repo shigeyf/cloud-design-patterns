@@ -1,3 +1,4 @@
+import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
 import { RateLimitingDemo } from "./Demo";
 
@@ -15,10 +16,10 @@ export const rateLimitingPattern = {
     "下流の 429 を受けたとき、Retry-After に従って送信を止め、時刻が来たら再開する動きを確認する。",
   ],
   architecture: {
-    description: "たとえば送信側の処理を Azure Service Bus のキューに入れ、Azure Functions などのワーカーが下流 API の許容量に合わせて仕事を取り出して送信します。",
+    description: "下流 API の許容量に合わせて、送信側でペースを制御する例です。Azure Functions のワーカーは、送信枠がある分だけ Service Bus のキューから作業を取得します。",
     nodes: [
-      { name: "Azure Service Bus", role: "まだ送信していない仕事を保持する" },
-      { name: "送信ワーカー", role: "アプリケーションで送信時刻とレートを制御する", via: "送信枠が空いたら取得" },
+      { ...azureServices.serviceBus, role: "まだ送信していない作業をキューに保持" },
+      { ...azureServices.functions, role: "定期実行するワーカーが送信枠を確認し、取得と送信を制御", via: "送信枠分を取得" },
       { name: "下流 API", role: "要求の受理または制限の状況を返す", via: "制御されたペースで要求を送信" },
     ],
     response: "ワーカーは下流の応答を見て仕事を確定または再送待ちにします。この例では 429 の Retry-After が示す時刻まで、同じ下流への送信を停止します。",
@@ -40,10 +41,10 @@ export const rateLimitingPattern = {
       "Observe a backend 429, stop sending for the Retry-After interval, and resume when it expires.",
     ],
     architecture: {
-      description: "For example, queue work in Azure Service Bus and use a sender worker, such as an Azure Functions app, to receive and dispatch it at a rate the downstream API can handle.",
+      description: "The sender paces requests to match the downstream API's allowance. An Azure Functions worker takes only as much work from the Service Bus queue as its send budget permits.",
       nodes: [
-        { name: "Azure Service Bus", role: "Holds work that has not been dispatched" },
-        { name: "Sender worker", role: "Enforces application-defined send timing and rate", via: "Receive when send budget is available" },
+        { ...azureServices.serviceBus, role: "Queues work that has not yet been dispatched" },
+        { ...azureServices.functions, role: "A scheduled worker checks the send budget and controls intake and dispatch", via: "Receive within budget" },
         { name: "Downstream API", role: "Reports whether it accepted or throttled requests", via: "Requests at a controlled pace" },
       ],
       response: "The worker uses the backend response to settle the work or schedule it for another attempt. In this example a 429 pauses sending to the same API until its Retry-After interval expires.",

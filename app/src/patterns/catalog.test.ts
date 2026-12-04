@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Architecture } from "../app/architecture";
 import { patterns, resiliencePatterns } from ".";
 
 const catalogBaseline = [
@@ -55,6 +56,23 @@ describe("full catalog", () => {
   it("uses the official English rate-limiting path when viewing the translated lesson", () => {
     expect(patterns.find(pattern => pattern.id === "rate-limiting")?.english?.references[0].url)
       .toBe("https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern");
+  });
+
+  it.each([
+    ["bulkhead", ["Azure App Service", "Azure Container Apps", "Azure SQL Database"]],
+    ["circuit-breaker", ["Azure API Management", "Azure App Service"]],
+    ["queue-based-load-leveling", ["Azure App Service", "Azure Service Bus", "Azure Functions", "Azure SQL Database"]],
+    ["rate-limiting", ["Azure Service Bus", "Azure Functions"]],
+    ["retry", ["Azure API Management", "Azure App Service"]],
+    ["throttling", ["Azure App Service", "Azure SQL Database"]],
+  ])("labels the expected Azure service icons in both languages for %s", (id, names) => {
+    const pattern = resiliencePatterns.find(pattern => pattern.id === id);
+    const illustratedServices = (architecture: Architecture | undefined) =>
+      architecture?.nodes.filter(({ icon }) => icon).map(({ name, icon }) => ({ name, icon }));
+    const services = illustratedServices(pattern?.architecture);
+    expect(services?.map(({ name }) => name)).toEqual(names);
+    expect(new Set(services?.map(({ icon }) => icon)).size).toBe(names.length);
+    expect(illustratedServices(pattern?.english?.architecture)).toEqual(services);
   });
 
   it("matches each implementation wave and leaves no hidden conditional registration", () => {

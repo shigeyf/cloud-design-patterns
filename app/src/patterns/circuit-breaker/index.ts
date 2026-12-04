@@ -1,3 +1,4 @@
+import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
 import { BreakerDemo } from "./BreakerDemo";
 
@@ -16,11 +17,11 @@ export const breakerPattern = {
   ],
   Demo: BreakerDemo,
   architecture: {
-    description: "ゲートウェイがバックエンドの失敗を観測し、障害中の転送を一時的に止めます。",
+    description: "Azure API Management がバックエンドの失敗を観測します。設定した失敗条件に達すると、遮断時間が経過するまで Azure App Service に要求を送りません。",
     nodes: [
       { name: "クライアント", role: "API を呼び出す" },
-      { name: "Azure API Management", role: "バックエンド単位で失敗を数え、転送可否を判定", via: "HTTP で要求" },
-      { name: "Azure App Service", role: "バックエンド API を実行", via: "遮断中でなければ転送" },
+      { ...azureServices.apiManagement, role: "バックエンドごとに失敗のルールと遮断時間を適用", via: "HTTP 要求" },
+      { ...azureServices.appService, role: "遮断されなかった要求をバックエンド API で処理", via: "非遮断時に転送" },
     ],
     response: "Azure API Management → クライアント：遮断中はバックエンドに転送せず、HTTP 503 を返します。",
   },
@@ -42,11 +43,11 @@ export const breakerPattern = {
       "Combine with Retry to see when the breaker prevents a retry from reaching the dependency.",
     ],
     architecture: {
-      description: "A gateway observes backend failures and temporarily stops forwarding calls.",
+      description: "Azure API Management observes backend failures. Once the failure rule trips, the gateway stops forwarding to Azure App Service for the configured duration.",
       nodes: [
         { name: "Client", role: "Calls the API" },
-        { name: "Azure API Management", role: "Evaluates the failure rule for the backend", via: "HTTP request" },
-        { name: "Azure App Service", role: "Runs the backend API", via: "Forwarded unless the breaker is open" },
+        { ...azureServices.apiManagement, role: "Applies the failure rule and trip duration per backend", via: "HTTP request" },
+        { ...azureServices.appService, role: "Hosts the backend API that handles calls let through by the breaker", via: "Forward if closed" },
       ],
       response: "When its breaker is open, Azure API Management returns HTTP 503 without forwarding the call.",
     },

@@ -19,6 +19,8 @@ Choose a resilience demo from the home page or open one of these routes directly
 | `/#/patterns/rate-limiting` | What happens when the sender paces requests instead |
 | `/#/patterns/queue-based-load-leveling` | Queue depth, wait time, and rejections during burst and sustained load |
 
+All six resilience demos include a bilingual Azure architecture diagram with unmodified Azure service icons from the [MS Icons source snapshot](https://github.com/DanielBradley1/msicons/tree/3d57443ed4445be9465ee2fee6a6ce6fd02cf90c/msicons/public/icons). These assets remain subject to [Microsoft's Azure icon terms](https://learn.microsoft.com/en-us/azure/architecture/icons/#icon-terms), not the app license.
+
 Applying settings stops playback and returns the simulation to step 0. Reset preserves applied settings, while Restore Defaults returns the parameters to their default values.
 
 ## Run locally
@@ -33,7 +35,7 @@ npm run dev
 
 Open the URL printed in the terminal. Pattern pages can also be opened directly at paths such as `/#/patterns/queue-based-load-leveling` and `/#/patterns/circuit-breaker`.
 
-Use the globe icon in the header to choose Japanese or English. The neighboring theme icon cycles through System → Light → Dark → System and remembers your selection.
+On load, the app uses the first browser language preference it supports (Japanese or English), defaulting to Japanese if neither matches. The globe icon overrides the language until the next reload. The neighboring theme icon cycles through System → Light → Dark → System and remembers your selection.
 
 ```sh
 npm test
@@ -41,7 +43,7 @@ npm run build
 npm run preview
 ```
 
-Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. Open `/#/patterns/retry` on the preview URL to compare direct and proxied requests under healthy, transient, and persistent conditions. Select **Send one request** once: only the proxy makes further attempts while its caller waits for a single response. **Reset** keeps the selected scenario and retry limit. Switching languages or turning off motion does not change the result.
+Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. Open `/#/patterns/retry` on the preview URL to compare direct and proxied requests under healthy, transient, and persistent conditions. Select **Send one request** once: only the proxy makes further attempts while its caller waits for a single response. **Reset** keeps the selected scenario and retry limit. Demos animate requests by default and respect the device’s reduced-motion preference without changing simulation results.
 
 ## Deploy to Azure Static Web Apps
 

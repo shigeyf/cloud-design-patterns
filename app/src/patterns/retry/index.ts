@@ -1,3 +1,4 @@
+import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
 import { RetryDemo } from "./Demo";
 
@@ -15,11 +16,11 @@ export const retryPattern = {
     "待機時間が倍になる理由と、継続障害で打ち切る理由を説明する。",
   ],
   architecture: {
-    description: "Azure API Management をプロキシにして、Caller の1回の要求を受け取り、再試行対象のエラーに限ってバックエンドへの転送を繰り返します。",
+    description: "呼び出し元は1回だけ送信します。プロキシの Azure API Management が、再試行対象のエラーに限り、待機してからバックエンド API への転送をやり直します。",
     nodes: [
       { name: "呼び出し元", role: "1回だけ送信し、応答を待つ" },
-      { name: "Azure API Management", role: "retry ポリシーで待機時間と再試行上限を管理する", via: "HTTP 要求を1回送信" },
-      { name: "依存先 API", role: "転送された各試行に応答する", via: "初回の転送、必要なら再試行" },
+      { ...azureServices.apiManagement, role: "retry ポリシーで待機時間と再試行上限を管理する", via: "HTTP 要求を1回送信" },
+      { ...azureServices.appService, role: "バックエンド API を実行し、転送された各試行に応答する", via: "転送・再試行" },
     ],
     response: "プロキシが成功結果または打ち切り時のエラーを、呼び出し元に1回だけ返します。",
   },
@@ -42,11 +43,11 @@ export const retryPattern = {
       "Explain why backoff doubles and why retries should stop during a persistent outage.",
     ],
     architecture: {
-      description: "Azure API Management can act as a proxy that accepts one caller request and retries backend forwarding only for eligible failures.",
+      description: "The caller sends once. Azure API Management acts as a proxy, waiting and forwarding again to the backend API only after eligible failures.",
       nodes: [
         { name: "Caller", role: "Sends once and waits for a response" },
-        { name: "Azure API Management", role: "Controls backoff and limits through its retry policy", via: "One HTTP request" },
-        { name: "Dependency API", role: "Responds to each forwarded attempt", via: "Initial forwarding and retries, if needed" },
+        { ...azureServices.apiManagement, role: "Controls backoff and limits through its retry policy", via: "One HTTP request" },
+        { ...azureServices.appService, role: "Hosts the backend API, which responds to each forwarded attempt", via: "Forward and retry" },
       ],
       response: "The proxy returns one response to the caller: either the successful result or the error when it stops retrying.",
     },

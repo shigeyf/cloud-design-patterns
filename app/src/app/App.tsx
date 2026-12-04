@@ -3,7 +3,7 @@ import { patterns, resiliencePatterns } from "../patterns";
 import { AzureArchitecture } from "./architecture";
 import type { Pattern } from "./pattern";
 import { ThemePicker } from "./ThemePicker";
-import { appName, appText, categoryLabel, type Language } from "./language";
+import { appName, appText, categoryLabel, resolveLanguage, type Language } from "./language";
 
 const home = "#/";
 const patternLink = (id: string) => `#/patterns/${id}`;
@@ -70,9 +70,7 @@ function Catalog({ language }: { language: Language }) {
 
 function Detail({ pattern, language }: { pattern: Pattern; language: Language }) {
   const { Demo } = pattern;
-  const [motionOverride, setMotionOverride] = useState<boolean | null>(null);
   const prefersReducedMotion = useSyncExternalStore(subscribeMotion, readReducedMotion);
-  const showMotion = motionOverride ?? !prefersReducedMotion;
   const text = appText[language];
   const english = language === "en";
   const translation = english ? pattern.english : undefined;
@@ -93,11 +91,7 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
       </section>
       <section className="detail-section" aria-labelledby="demo-heading">
         <h2 id="demo-heading">{text.demo}</h2>
-        <label className="motion-toggle panel">
-          <input type="checkbox" checked={showMotion} onChange={event => setMotionOverride(event.currentTarget.checked)} />
-          {text.motion}
-        </label>
-        <div className={showMotion ? "motion-enabled" : "motion-disabled"} lang={contentLanguage}>
+        <div className={prefersReducedMotion ? "motion-disabled" : "motion-enabled"} lang={contentLanguage}>
           <Demo language={contentLanguage} />
         </div>
       </section>
@@ -115,7 +109,8 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
 
 export function App() {
   const hash = useSyncExternalStore(subscribe, currentHash);
-  const [language, setLanguage] = useState<Language>("ja");
+  const [language, setLanguage] = useState(() =>
+    resolveLanguage(navigator.languages.length ? navigator.languages : [navigator.language]));
   const text = appText[language];
   const onHome = hash === "" || hash === home;
   const pattern = patterns.find(({ id }) => patternLink(id) === hash);
@@ -136,7 +131,10 @@ export function App() {
   return (
     <div className="page">
       <header className="site-header">
-        <a className="brand" href={home} lang="en">{appName}</a>
+        <a className="brand" href={home} lang="en">
+          <img src={`${import.meta.env.BASE_URL}app-icon.svg`} width="24" height="24" alt="" />
+          {appName}
+        </a>
         <div className="header-controls">
           <label className="icon-control language-picker" title={text.languageLabel}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"

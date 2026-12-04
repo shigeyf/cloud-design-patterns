@@ -1,5 +1,13 @@
 export type Language = "ja" | "en";
 
+export function resolveLanguage(preferences: readonly string[]): Language {
+  for (const preference of preferences) {
+    const primary = preference.split("-", 1)[0].toLowerCase();
+    if (primary === "ja" || primary === "en") return primary;
+  }
+  return "ja";
+}
+
 export const appName = "Cloud Design Patterns Lab";
 
 export const appText = {
@@ -13,7 +21,6 @@ export const appText = {
     back: "パターン一覧",
     objectives: "このデモで学ぶこと",
     demo: "操作デモ",
-    motion: "リクエストの動きを表示",
     architecture: "Azure での構成例",
     notes: "設計上の注意と参考資料",
     legacy: "このパターンのデモと解説は現在、日本語のみです。",
@@ -33,7 +40,6 @@ export const appText = {
     back: "Pattern catalog",
     objectives: "What you’ll learn",
     demo: "Interactive demo",
-    motion: "Animate requests",
     architecture: "Example Azure architecture",
     notes: "Design considerations and references",
     legacy: "This pattern’s demo and explanation are currently available in Japanese only.",
@@ -47,7 +53,7 @@ export const appText = {
 
 type AppText = {
   [key in "heading" | "lead" | "resilience" | "search" | "back" | "objectives" |
-    "demo" | "motion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel"]: string;
+    "demo" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel"]: string;
 } & {
   count: (count: number) => string;
   shown: (count: number) => string;

@@ -1,3 +1,4 @@
+import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
 import { ThrottlingDemo } from "./Demo";
 
@@ -15,11 +16,11 @@ export const throttlingPattern = {
     "429 と Retry-After を返しても、拒否分はサーバーに蓄積されず、再送が成功する保証もないことを説明する。",
   ],
   architecture: {
-    description: "たとえば Azure App Service 上の API が、共有するデータベースを守るために、下流へ処理を渡す前に受け付け上限を適用します。",
+    description: "Azure App Service 上の API が受け付け上限を判定します。上限を超えた要求は API が拒否し、共有データベースには到達しません。",
     nodes: [
       { name: "呼び出し元", role: "API に要求を送信する" },
-      { name: "Azure App Service 上の API", role: "アプリケーションのポリシーで受け付けを制御する", via: "HTTP 要求" },
-      { name: "Azure SQL Database", role: "転送された要求を処理する共有の依存先", via: "受理した処理だけ転送" },
+      { ...azureServices.appService, role: "API がアプリケーション独自の受け付け上限を適用", via: "HTTP 要求" },
+      { ...azureServices.sqlDatabase, role: "API が受理した処理だけを実行する共有データベース", via: "受理分のみ" },
     ],
     response: "超過した要求には API が 429 を返します。この例では Retry-After で再送までの待ち時間を知らせます。",
   },
@@ -40,11 +41,11 @@ export const throttlingPattern = {
       "Explain why a 429 with Retry-After neither queues rejected work on the server nor guarantees a successful retry.",
     ],
     architecture: {
-      description: "An API on Azure App Service can apply an admission budget before forwarding work to protect a shared database.",
+      description: "The API on Azure App Service decides which requests to admit. It rejects excess requests before they reach the shared database.",
       nodes: [
         { name: "Caller", role: "Sends requests to the API" },
-        { name: "API on Azure App Service", role: "Enforces an application-defined admission policy", via: "HTTP requests" },
-        { name: "Azure SQL Database", role: "Shared dependency that receives forwarded work", via: "Admitted work only" },
+        { ...azureServices.appService, role: "Hosts the API that enforces an application-defined admission limit", via: "HTTP requests" },
+        { ...azureServices.sqlDatabase, role: "Shared database that handles only work admitted by the API", via: "Admitted work only" },
       ],
       response: "The API returns 429 for excess requests. In this example it sets Retry-After to tell callers how long to wait before trying again.",
     },
