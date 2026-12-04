@@ -132,7 +132,7 @@ export function App() {
     <div className="page">
       <header className="site-header">
         <a className="brand" href={home} lang="en">
-          <img src={`${import.meta.env.BASE_URL}app-icon.svg`} width="24" height="24" alt="" />
+          <img src={`${import.meta.env.BASE_URL}app-icon-cloud-flask.svg`} width="24" height="24" alt="" />
           {appName}
         </a>
         <div className="header-controls">
