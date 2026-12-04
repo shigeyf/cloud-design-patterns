@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateDeploymentEnvironment, verifyDeployment } from "./deployment-checks.mjs";
+import {
+  validateDeploymentEnvironment,
+  verifyDeployment,
+  waitForServiceResource,
+} from "./deployment-checks.mjs";
 
 const environment = {
   AZURE_TENANT_ID: "11111111-1111-1111-1111-111111111111",
@@ -96,4 +100,46 @@ test("rejects failed HTML and assets, including an HTML fallback for a bundle", 
   ]) {
     await assert.rejects(verifyDeployment(site, html, mockFetch(responses)), /request failed/);
   }
+});
+
+const lookup = {
+  subscriptionId: environment.AZURE_SUBSCRIPTION_ID,
+  resourceGroup: environment.AZURE_RESOURCE_GROUP,
+  serviceName: "web",
+  getToken: async () => "test-token",
+};
+const staticSite = { name: "swa", type: "Microsoft.Web/staticSites" };
+const resources = (value, status = 200) => async () => Response.json({ value }, { status });
+
+test("waits until the AZD service tag is visible, then continues", async () => {
+  const requests = [];
+  const responses = [[], [{ name: "db", type: "Microsoft.Sql/servers" }], [staticSite]];
+  const result = await waitForServiceResource(lookup, {
+    fetchResources: async (url, options) => {
+      requests.push({ url: String(url), authorization: options.headers.authorization });
+      return resources(responses.shift())();
+    },
+    sleep: async () => {},
+  });
+  assert.deepEqual(result, { name: "swa", attempts: 3 });
+  assert.match(
+    requests[0].url,
+    /resourceGroups\/rg-explicit-production\/resources\?api-version=2021-04-01&\$filter=tagName%20eq%20%27azd-service-name%27%20and%20tagValue%20eq%20%27web%27$/,
+  );
+  assert.equal(requests[0].authorization, "Bearer test-token");
+});
+
+test("fails when the tagged service is not visible in time, ambiguous, or the lookup fails", async () => {
+  await assert.rejects(
+    waitForServiceResource(lookup, { fetchResources: resources([]), sleep: async () => {}, timeoutMs: 0 }),
+    /was not visible/,
+  );
+  await assert.rejects(
+    waitForServiceResource(lookup, { fetchResources: resources([staticSite, staticSite]) }),
+    /found 2/,
+  );
+  await assert.rejects(
+    waitForServiceResource(lookup, { fetchResources: resources([], 403) }),
+    /HTTP 403/,
+  );
 });

@@ -95,3 +95,40 @@ export async function verifyDeployment(siteUrl, expectedHtml, fetchPage = fetch)
     }
   }
 }
+
+export async function waitForServiceResource(
+  { subscriptionId, resourceGroup, serviceName, getToken },
+  { fetchResources = fetch, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), timeoutMs = 300000, intervalMs = 10000 } = {},
+) {
+  const filter = `tagName eq 'azd-service-name' and tagValue eq '${serviceName}'`;
+  const url = new URL(
+    `https://management.azure.com/subscriptions/${subscriptionId}/resourceGroups/${resourceGroup}/resources` +
+      `?api-version=2021-04-01&$filter=${encodeURIComponent(filter)}`,
+  );
+
+  const deadline = Date.now() + timeoutMs;
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetchResources(url, {
+      headers: { authorization: `Bearer ${await getToken()}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) {
+      throw new Error(`Azure resource lookup failed: HTTP ${response.status}`);
+    }
+    const hosts = ((await response.json()).value ?? []).filter(
+      (resource) => resource.type?.toLowerCase() === "microsoft.web/staticsites",
+    );
+    if (hosts.length > 1) {
+      throw new Error(`Expected one resource tagged azd-service-name: ${serviceName}, found ${hosts.length}`);
+    }
+    if (hosts.length === 1) {
+      return { name: hosts[0].name, attempts: attempt };
+    }
+    if (Date.now() + intervalMs > deadline) {
+      throw new Error(
+        `Resource tagged azd-service-name: ${serviceName} was not visible within ${timeoutMs / 1000} seconds`,
+      );
+    }
+    await sleep(intervalMs);
+  }
+}

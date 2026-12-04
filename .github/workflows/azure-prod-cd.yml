@@ -96,6 +96,26 @@ jobs:
       - name: Provision infrastructure
         run: azd provision --no-prompt
 
+      - name: Wait for provisioned service resource
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { waitForServiceResource } from './.github/scripts/deployment-checks.mjs';
+          const getToken = async () =>
+            JSON.parse(
+              execFileSync('azd', ['auth', 'token', '--scope', 'https://management.azure.com/.default'], {
+                encoding: 'utf8',
+              }),
+            ).token;
+          const result = await waitForServiceResource({
+            subscriptionId: process.env.AZURE_SUBSCRIPTION_ID,
+            resourceGroup: process.env.AZURE_RESOURCE_GROUP,
+            serviceName: 'web',
+            getToken,
+          });
+          console.log(`Service resource ${result.name} is visible after ${result.attempts} check(s).`);
+          JS
+
       - name: Deploy application to production
         run: azd deploy web --no-prompt
 
