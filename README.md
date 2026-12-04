@@ -33,6 +33,8 @@ npm run dev
 
 Open the URL printed in the terminal. Pattern pages can also be opened directly at paths such as `/#/patterns/queue-based-load-leveling` and `/#/patterns/circuit-breaker`.
 
+Use the globe icon in the header to choose Japanese or English. The neighboring theme icon cycles through System → Light → Dark → System and remembers your selection.
+
 ```sh
 npm test
 npm run build

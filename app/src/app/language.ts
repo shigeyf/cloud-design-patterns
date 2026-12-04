@@ -19,7 +19,8 @@ export const appText = {
     legacy: "このパターンのデモと解説は現在、日本語のみです。",
     notFound: "パターンが見つかりません",
     choose: "一覧から学習するパターンを選んでください。",
-    themeLabel: "表示モード",
+    languageLabel: "言語",
+    themeToggle: (current: string, next: string) => `表示モード：${current}。${next}に切り替え`,
     themes: { system: "端末設定", light: "ライト", dark: "ダーク" },
   },
   en: {
@@ -38,17 +39,19 @@ export const appText = {
     legacy: "This pattern’s demo and explanation are currently available in Japanese only.",
     notFound: "Pattern not found",
     choose: "Choose a pattern from the catalog to get started.",
-    themeLabel: "Theme",
+    languageLabel: "Language",
+    themeToggle: (current: string, next: string) => `Theme: ${current}. Switch to ${next}`,
     themes: { system: "System", light: "Light", dark: "Dark" },
   },
 } satisfies Record<Language, AppText>;
 
 type AppText = {
   [key in "heading" | "lead" | "resilience" | "search" | "back" | "objectives" |
-    "demo" | "motion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "themeLabel"]: string;
+    "demo" | "motion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel"]: string;
 } & {
   count: (count: number) => string;
   shown: (count: number) => string;
+  themeToggle: (current: string, next: string) => string;
   themes: Record<"system" | "light" | "dark", string>;
 };
 

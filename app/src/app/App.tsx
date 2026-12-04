@@ -138,9 +138,19 @@ export function App() {
       <header className="site-header">
         <a className="brand" href={home} lang="en">{appName}</a>
         <div className="header-controls">
-          <label className="language-picker">
-            <span><span lang="ja">言語</span> / <span lang="en">Language</span></span>
-            <select value={language} onChange={event => setLanguage(event.currentTarget.value === "en" ? "en" : "ja")}>
+          <label className="icon-control language-picker" title={text.languageLabel}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.7" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <ellipse cx="12" cy="12" rx="4" ry="9" />
+              <path d="M3 12h18" />
+            </svg>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+              strokeWidth="1.5" aria-hidden="true">
+              <path d="m3 4.5 3 3 3-3" />
+            </svg>
+            <select aria-label={text.languageLabel} value={language}
+              onChange={event => setLanguage(event.currentTarget.value === "en" ? "en" : "ja")}>
               <option value="ja" lang="ja">日本語</option>
               <option value="en" lang="en">English</option>
             </select>

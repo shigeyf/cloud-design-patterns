@@ -33,6 +33,8 @@ npm run dev
 
 ターミナルに表示された URL をブラウザーで開きます。パターン詳細には `/#/patterns/queue-based-load-leveling` や `/#/patterns/circuit-breaker` で直接アクセスできます。
 
+ヘッダーの地球アイコンから日本語・英語を選べます。隣の表示モードアイコンを押すと、端末設定 → ライト → ダーク → 端末設定の順に切り替わり、選択が保存されます。
+
 ```sh
 npm test
 npm run build
