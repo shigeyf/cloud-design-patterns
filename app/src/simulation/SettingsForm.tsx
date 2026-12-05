@@ -84,21 +84,23 @@ export function SettingsForm<Key extends string>({
     <Card as="form" className="settings panel" onSubmit={apply} noValidate aria-label={text.title}>
       <h3>{text.title}</h3>
       <p className="muted" id={`${id}-help`}>{text.help}</p>
-      <div className="field-grid" aria-describedby={`${id}-help`}>
+      <div className="field-grid experiment-fields" aria-describedby={`${id}-help`}>
         {fields.map(({ key, label, min, max }) => (
           <div className="field" key={key}>
             <Label htmlFor={`${id}-${key}`}>{label}</Label>
-            <Input id={`${id}-${key}`} type="number" inputMode="numeric" min={min} max={max} step="1" required
-              value={draft[key] ?? applied[key]}
-              aria-invalid={Boolean(errors[key])}
-              aria-describedby={errors[key] ? `${id}-${key}-error` : undefined}
-              onChange={event => {
-                const { value } = event.currentTarget;
-                setDraft(current => ({ ...current, [key]: value }));
-                setErrors(current => ({ ...current, [key]: undefined }));
-                setNotice(null);
-              }} />
-            {errors[key] && <span className="error" id={`${id}-${key}-error`}>{text.validation(min, max)}</span>}
+            <div className="grid min-w-0 content-start gap-1">
+              <Input id={`${id}-${key}`} type="number" inputMode="numeric" min={min} max={max} step="1" required
+                value={draft[key] ?? applied[key]}
+                aria-invalid={Boolean(errors[key])}
+                aria-describedby={errors[key] ? `${id}-${key}-error` : undefined}
+                onChange={event => {
+                  const { value } = event.currentTarget;
+                  setDraft(current => ({ ...current, [key]: value }));
+                  setErrors(current => ({ ...current, [key]: undefined }));
+                  setNotice(null);
+                }} />
+              {errors[key] && <span className="error" id={`${id}-${key}-error`}>{text.validation(min, max)}</span>}
+            </div>
           </div>
         ))}
       </div>

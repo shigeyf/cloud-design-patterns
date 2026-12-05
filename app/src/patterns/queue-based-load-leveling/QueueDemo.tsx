@@ -23,6 +23,9 @@ const fields = [
 ] as const satisfies readonly Omit<NumberField<keyof QueueSettings>, "label">[];
 
 const defaults: QueueConfig = { scenario: "burst", settings: defaultQueueSettings };
+const particleTiming = { duration: 1500, stagger: 220 };
+// Give the last staggered dot time to finish before replacing the step.
+const playbackInterval = 2400;
 
 type LaneProps = {
   lane: QueueLane; previous: QueueLane | null; step: number; processing: number; capacity?: number; text: QueueText;
@@ -63,11 +66,11 @@ function QueueDiagram({ lane, previous, step, processing, capacity, text }: Lane
       <text x="438" y="73" textAnchor="middle">{text.worker}</text>
       <text className="diagram-caption" x="438" y="96" textAnchor="middle">{lane.timedOut > 0 ? text.overloaded : text.rate(processing)}</text>
       {previous && <g key={step}>
-        <FlowParticles count={lane.completed - fromQueue} points={[[112, 78], [386, 78]]} tone="good" />
-        <FlowParticles count={fromQueue} points={[[326, 78], [386, 78]]} tone="good" />
-        <FlowParticles count={newlyWaiting} points={[[112, 78], [177, 78], [210, 62]]} tone="wait" />
-        <FlowParticles count={lane.rejected} points={[[112, 78], [rejectX, 78], [rejectX, 135], [361, 135]]} tone="bad" />
-        <FlowParticles count={lane.timedOut} points={[[112, 78], [270, 78], [438, 78], [438, 135]]} tone="bad" />
+        <FlowParticles count={lane.completed - fromQueue} points={[[112, 78], [208, 78], [290, 78], [386, 78]]} tone="good" timing={particleTiming} />
+        <FlowParticles count={fromQueue} points={[[326, 78], [386, 78]]} tone="good" timing={particleTiming} />
+        <FlowParticles count={newlyWaiting} points={[[112, 78], [177, 78], [210, 62]]} tone="wait" timing={particleTiming} />
+        <FlowParticles count={lane.rejected} points={[[112, 78], [rejectX, 78], [rejectX, 135], [361, 135]]} tone="bad" timing={particleTiming} />
+        <FlowParticles count={lane.timedOut} points={[[112, 78], [270, 78], [438, 78], [438, 135]]} tone="bad" timing={particleTiming} />
       </g>}
     </svg>
   );
@@ -148,7 +151,7 @@ function observation(current: QueueState, previous: QueueState | null, capacity:
 export function QueueDemo({ language }: { language: Language }) {
   const text = queueCopy[language];
   const scenarioId = useId();
-  const { config, current, previous, configure, controls } = useSimulation(queueModel, defaults);
+  const { config, current, previous, configure, controls } = useSimulation(queueModel, defaults, playbackInterval);
   const { scenario, settings } = config;
   const { step, arrivals, totalArrivals, direct, buffered, depthTrace } = current;
   const spokenWait = averageWait(text, buffered.completedWait, buffered.completed, text.noCompletions);

@@ -1,0 +1,20 @@
+.breaker-particle { display: none; }
+.motion-enabled .breaker-particle {
+  display: block;
+  offset-rotate: 0deg;
+  animation: breaker-flight linear both;
+}
+.breaker-particle circle {
+  fill: currentColor;
+  stroke: var(--inset);
+  stroke-width: 2;
+}
+.diagram .breaker-particle text {
+  fill: var(--inset);
+  font-size: 12px;
+}
+@keyframes breaker-flight {
+  0% { offset-distance: 0%; opacity: 0; }
+  12%, 88% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}

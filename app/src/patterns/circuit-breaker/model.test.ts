@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { breakerCopy, breakerRecovery } from "./copy";
 import { breakerModel, defaultBreakerSettings } from "./model";
 import type { BreakerSettings } from "./model";
 
@@ -40,6 +41,16 @@ describe("circuit breaker", () => {
     const states = run(8, { outage: 1, threshold: 1, cooldown: 1 });
     expect(states.slice(3, 7).map(state => state.attemptedPhase)).toEqual(["closed", "open", "half-open", "closed"]);
     expect(states.slice(3, 7).map(state => state.protected.last)).toEqual(["failure", "blocked", "success", "success"]);
+  });
+
+  it("shows when the next probe will happen and when normal calls resume", () => {
+    const states = run(9, { threshold: 1, cooldown: 3, outage: 1 });
+    const recovery = states.slice(3, 8).map(state => breakerRecovery(state, breakerCopy.en));
+    expect(recovery[0]).toMatch(/Blocking for 3 more.*step 8/);
+    expect(recovery[1]).toMatch(/Blocking for 2 more.*step 8/);
+    expect(recovery[2]).toMatch(/Blocking for 1 more.*step 8/);
+    expect(recovery[3]).toMatch(/next step \(8\).*half-open/);
+    expect(recovery[4]).toMatch(/confirmed recovery.*step 9/);
   });
 
   it("blocks a retry when the initial failure trips the breaker without advancing cooldown", () => {

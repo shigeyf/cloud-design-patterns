@@ -137,6 +137,8 @@ a { color: var(--good); text-underline-offset: .2em; }
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
 .field { display: grid; align-content: start; gap: .5rem; }
 .field-grid > label.field { align-content: end; }
+.experiment-fields > .field { grid-row: span 2; grid-template-rows: subgrid; row-gap: .5rem; }
+.experiment-fields > .field > label { align-self: end; }
 .field input, .field select { min-width: 0; width: 100%; }
 .field input[aria-invalid="true"] { border-color: var(--bad); }
 .settings .button-row { margin-top: .35rem; }
