@@ -15,9 +15,9 @@
 | `/#/patterns/retry` | 直接呼び出しと、429 の待機指示・503 の試行上限・400 の即時終了を扱うリトライプロキシ |
 | `/#/patterns/circuit-breaker` | 呼び出し元からの再試行と遮断時間のカウントダウンを追い、試験リクエストで API の復旧を確認する仕組みを学ぶ |
 | `/#/patterns/bulkhead` | レポートと、その1秒後に到着する注文確定を両方式のプールへ送り、経路と待ち時間を比較 |
-| `/#/patterns/throttling` | 超過分がどこで止まり、下流の安全枠がどう守られるか |
+| `/#/patterns/throttling` | 1秒の受付枠で一斉送信件数と下流の安全容量を比較 |
 | `/#/patterns/rate-limiting` | 同じ要求を一括送信して再送する場合と、送信前にペースを制御する場合の API 呼び出し回数・429・全件受理時刻を比較 |
-| `/#/patterns/queue-based-load-leveling` | 時間差で進むリクエストの球を追い、ワーカーでのタイムアウトと、キューでの待ち・入口での拒否を比較 |
+| `/#/patterns/queue-based-load-leveling` | 今回と累計の発生リクエスト数を追い、ワーカーでのタイムアウトと、キューでの待ち・入口での拒否を比較 |
 
 レジリエンス系6件の Azure 構成図は日英両対応で、[MS Icons のソース](https://github.com/DanielBradley1/msicons/tree/3d57443ed4445be9465ee2fee6a6ce6fd02cf90c/msicons/public/icons)に掲載されている Azure サービスアイコンを改変せず使用しています。これらの素材には、アプリのライセンスではなく [Microsoft の Azure アイコン利用条件](https://learn.microsoft.com/ja-jp/azure/architecture/icons/#icon-terms)が適用されます。
 

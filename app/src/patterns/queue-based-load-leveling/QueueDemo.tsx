@@ -28,10 +28,11 @@ const particleTiming = { duration: 1500, stagger: 220 };
 const playbackInterval = 2400;
 
 type LaneProps = {
-  lane: QueueLane; previous: QueueLane | null; step: number; processing: number; capacity?: number; text: QueueText;
+  lane: QueueLane; previous: QueueLane | null; step: number; arrivals: number; totalArrivals: number;
+  processing: number; capacity?: number; text: QueueText;
 };
 
-function QueueDiagram({ lane, previous, step, processing, capacity, text }: LaneProps) {
+function QueueDiagram({ lane, previous, step, arrivals, totalArrivals, processing, capacity, text }: LaneProps) {
   const buffered = capacity !== undefined;
   const depth = lane.waiting.length;
   const full = buffered && capacity > 0 && depth === capacity;
@@ -49,9 +50,10 @@ function QueueDiagram({ lane, previous, step, processing, capacity, text }: Lane
         <path className="route failure-route" d="M438 109 V135 M433 130 l10 10 m0 -10 l-10 10" />
         <text className="diagram-caption failure-caption" x="422" y="141" textAnchor="end">{text.timedOut}</text>
       </>}
-      <rect className="diagram-node" x="10" y="47" width="102" height="62" rx="8" />
-      <text x="61" y="76" textAnchor="middle">{text.requests}</text>
-      <text className="diagram-caption" x="61" y="96" textAnchor="middle">{text.arriving}</text>
+      <rect className="diagram-node queue-request-source" x="10" y="29" width="102" height="80" rx="8" />
+      <text x="61" y="52" textAnchor="middle">{text.requests}</text>
+      <text className="diagram-caption queue-generated" x="61" y="75" textAnchor="middle">{text.generated(arrivals)}</text>
+      <text className="diagram-caption queue-total-generated" x="61" y="98" textAnchor="middle">{text.totalGenerated(totalArrivals)}</text>
       {buffered && <>
         <path className="route" d="M164 72 L173 78 L164 84" />
         <rect className={`diagram-queue${full ? " queue-full" : ""}`} x="174" y="25" width="152" height="87" rx="8" />
@@ -80,13 +82,14 @@ function averageWait(text: QueueText, wait: number, completed: number, empty = "
   return completed > 0 ? text.waitValue(wait / completed) : empty;
 }
 
-function Lane({ title, lane, previous, step, processing, capacity, text }: LaneProps & { title: string }) {
+function Lane({ title, lane, previous, step, arrivals, totalArrivals, processing, capacity, text }: LaneProps & { title: string }) {
   const buffered = capacity !== undefined;
   return (
     <Card as="section" className="panel lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">{buffered ? text.bufferedDescription(capacity) : text.directDescription}</p>
-      <QueueDiagram lane={lane} previous={previous} step={step} processing={processing} capacity={capacity} text={text} />
+      <QueueDiagram lane={lane} previous={previous} step={step} arrivals={arrivals} totalArrivals={totalArrivals}
+        processing={processing} capacity={capacity} text={text} />
       <p>{text.thisStep}: <span className={lane.timedOut > 0 ? "bad" : undefined}>{text.workerLoad(lane.dispatched, processing)}</span>
         {" · "}<span className="good">{text.completed} {lane.completed}</span>
         {" · "}<span className="bad">{buffered ? `${text.rejected} ${lane.rejected}` : `${text.timedOut} ${lane.timedOut}`}</span></p>
@@ -178,8 +181,10 @@ export function QueueDemo({ language }: { language: Language }) {
         <p className="muted">{text.waitDefinition}</p>
       </Card>
       <div className="comparison">
-        <Lane text={text} title={text.direct} lane={direct} previous={previous?.direct ?? null} step={step} processing={settings.processing} />
-        <Lane text={text} title={text.buffered} lane={buffered} previous={previous?.buffered ?? null} step={step} processing={settings.processing} capacity={settings.capacity} />
+        <Lane text={text} title={text.direct} lane={direct} previous={previous?.direct ?? null} step={step}
+          arrivals={arrivals} totalArrivals={totalArrivals} processing={settings.processing} />
+        <Lane text={text} title={text.buffered} lane={buffered} previous={previous?.buffered ?? null} step={step}
+          arrivals={arrivals} totalArrivals={totalArrivals} processing={settings.processing} capacity={settings.capacity} />
       </div>
       <Card className="panel observation">
         <h3>{text.observationTitle}</h3>

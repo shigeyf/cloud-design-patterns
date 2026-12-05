@@ -20,9 +20,9 @@ describe("throttling", () => {
     expect(result.unprotected).toEqual({ forwarded: offered, aboveCapacity: 0 });
   });
 
-  it("reflects a changed capacity and shares the selected window boundary with rejected callers", () => {
-    const result = simulateThrottling({ offered: 10, capacity: 8, windowSeconds: 5 });
+  it("reflects a changed capacity and returns the fixed demo Retry-After", () => {
+    const result = simulateThrottling({ offered: 10, capacity: 8 });
     expect(result.protected.forwarded).toBe(8);
-    expect(result.protected.rejection).toEqual({ count: 2, status: 429, retryAfter: 5 });
+    expect(result.protected.rejection).toEqual({ count: 2, status: 429, retryAfter: 1 });
   });
 });

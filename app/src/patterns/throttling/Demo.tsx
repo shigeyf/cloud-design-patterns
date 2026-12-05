@@ -13,9 +13,7 @@ const copy = {
   ja: {
     instructions: "「開始」を押すと、両レーンに同じ件数が一斉に届きます。球1個が要求1件です。要求が下流に届くか、入口で止まるかを見比べられます。",
     offered: "一斉に送る件数",
-    capacity: "下流の安全容量（1 窓あたりの件数）",
-    window: "時間窓の長さ",
-    windowHelp: "時間窓の開始時に一斉送信し、窓の長さを拒否応答の Retry-After に使います。",
+    capacity: "下流の安全容量（件／秒）",
     unprotected: "スロットリングなし",
     protected: "サーバーでスロットリング",
     allForwarded: "受け付け側は全件を転送します。安全枠に収まらない要求も下流に届き、下流で過負荷を引き起こすおそれがあります。",
@@ -38,8 +36,7 @@ const copy = {
     requests: (count: number) => `${count} 件`,
     noRejection: "容量内のため拒否なし。Retry-After も返しません。",
     retryAfter: (seconds: number) => `再送する場合の最短待ち時間は ${seconds} 秒です。`,
-    seconds: (value: number) => `${value} 秒`,
-    budget: (value: number) => `下流の安全容量は両レーンとも 1 窓あたり ${value} 件`,
+    budget: (value: number) => `下流の安全容量は両レーンとも ${value} 件／秒`,
     tradeoff: "超過分を拒否して、受理した処理を守る",
     explanation: "安全容量を超えた要求を入口で拒否することで、下流の負荷を抑え、転送した要求が遅延やタイムアウトに巻き込まれるリスクを減らします。",
     status: (forwarded: number, rejected: number) => `スロットリング: ${forwarded} 件を下流へ転送、${rejected} 件を拒否。`,
@@ -47,9 +44,7 @@ const copy = {
   en: {
     instructions: "Select Start to send the same burst to both lanes. Each dot is one request. Compare which requests reach the backend and which stop at admission.",
     offered: "Requests in the burst",
-    capacity: "Safe backend capacity (requests per window)",
-    window: "Window length",
-    windowHelp: "The burst arrives at the start of the window. The window length sets Retry-After on rejected requests.",
+    capacity: "Safe backend capacity (requests per second)",
     unprotected: "Without throttling",
     protected: "Server-side throttling",
     allForwarded: "The server forwards every request. Arrivals that do not fit within safe capacity still reach the backend and can overload it.",
@@ -72,8 +67,7 @@ const copy = {
     requests: (count: number) => `${count} requests`,
     noRejection: "Within capacity: no rejections and no Retry-After header.",
     retryAfter: (seconds: number) => `Minimum wait before retrying: ${seconds} s.`,
-    seconds: (value: number) => `${value} s`,
-    budget: (value: number) => `Same safe backend capacity in both lanes: ${value} requests per window`,
+    budget: (value: number) => `Same safe backend capacity in both lanes: ${value} requests per second`,
     tradeoff: "Reject excess work to protect admitted requests",
     explanation: "Rejecting excess requests at admission keeps backend load within a safe limit and reduces the risk of delays or timeouts for forwarded requests.",
     status: (forwarded: number, rejected: number) => `With throttling: ${forwarded} forwarded to backend, ${rejected} rejected.`,
@@ -82,7 +76,6 @@ const copy = {
 
 const bursts = Array.from({ length: 16 }, (_, index) => index);
 const capacities = Array.from({ length: 10 }, (_, index) => index + 1);
-const windows = [1, 2, 5];
 type ThrottlingText = typeof copy[Language];
 
 function AdmissionFlow({ offered, forwarded, capacity, rejected, burst, text }: {
@@ -164,15 +157,7 @@ export function ThrottlingDemo({ language }: { language: Language }) {
               {capacities.map(count => <NativeSelectOption key={count}>{count}</NativeSelectOption>)}
             </NativeSelect>
           </Label>
-          <Label className="field">
-            {text.window}
-            <NativeSelect aria-describedby="throttling-window-help" value={config.windowSeconds}
-              onChange={event => configure({ ...config, windowSeconds: Number(event.currentTarget.value) })}>
-              {windows.map(seconds => <NativeSelectOption key={seconds} value={seconds}>{text.seconds(seconds)}</NativeSelectOption>)}
-            </NativeSelect>
-          </Label>
         </div>
-        <p id="throttling-window-help" className="muted">{text.windowHelp}</p>
         <div className="button-row">
           <Button type="button" onClick={event => {
             revealRequestFlow(event.currentTarget);

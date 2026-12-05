@@ -3,7 +3,7 @@ import { burstInterval, firstBurst, recurringBurstStart } from "./model";
 import type { QueueDepthSample, QueueScenario, QueueSettings, QueueState } from "./model";
 
 export type QueueText = Record<
-  "scenario" | "direct" | "buffered" | "directDescription" | "requests" | "arriving" | "worker" | "queue" | "full" |
+  "scenario" | "direct" | "buffered" | "directDescription" | "requests" | "worker" | "queue" | "full" |
   "thisStep" | "completed" | "rejected" | "waiting" | "timedOut" | "overloaded" | "totalCompleted" | "totalRejected" | "totalTimedOut" |
   "depth" | "oldest" | "stepWait" | "totalWait" | "noCompletions" | "waitDefinition" | "traceTitle" | "traceEmpty" |
   "observationTitle" | "purpose" | "overloadAssumption",
@@ -14,6 +14,8 @@ export type QueueText = Record<
   observations: Record<"idle" | "zeroCapacity" | "overflow" | "growing" | "draining" | "drained" | "steady" | "keepsUp", string>;
   profile: Record<QueueScenario, (settings: QueueSettings) => string>;
   arrivals: (count: number, total: number) => string;
+  generated: (count: number) => string;
+  totalGenerated: (count: number) => string;
   processing: (rate: number) => string;
   rate: (rate: number) => string;
   workerLoad: (count: number, safe: number) => string;
@@ -53,7 +55,8 @@ export const queueCopy = {
     directDescription: "入口に流量制御がなく、到着した全件がワーカーに届きます。",
     bufferedDescription: capacity => `ワーカーには安全なペースで渡します。最大 ${capacity} 件が待機し、それを超えた新規分は入口で拒否します。`,
     requests: "リクエスト",
-    arriving: "到着",
+    generated: count => `発生 ${count} 件`,
+    totalGenerated: count => `累計 ${count} 件`,
     worker: "ワーカー",
     queue: "待ち行列",
     full: "満杯",
@@ -119,7 +122,8 @@ export const queueCopy = {
     directDescription: "There is no admission control: all arrivals reach the worker.",
     bufferedDescription: capacity => `Work reaches the worker at a safe rate. Up to ${capacity} requests can wait; overflow is rejected at intake.`,
     requests: "Requests",
-    arriving: "Arriving",
+    generated: count => `Generated: ${count}`,
+    totalGenerated: count => `Total: ${count}`,
     worker: "Worker",
     queue: "Queue",
     full: "Full",

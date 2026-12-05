@@ -15,9 +15,9 @@ Choose a resilience demo from the home page or open one of these routes directly
 | `/#/patterns/retry` | A direct call versus a retry proxy that honors 429 Retry-After, caps retries for 503, and does not retry 400 |
 | `/#/patterns/circuit-breaker` | Follow caller retries and the cooldown countdown; see how the first probe checks whether the API has recovered |
 | `/#/patterns/bulkhead` | Follow the same report burst and, one second later, order confirmations into shared and dedicated pools to compare wait times |
-| `/#/patterns/throttling` | Where excess requests stop and how admission protects backend capacity |
+| `/#/patterns/throttling` | Compare burst size and safe backend capacity in a one-second admission window |
 | `/#/patterns/rate-limiting` | Deliver the same batch by retrying 429s in bursts or pacing calls; compare total API calls, 429s, and time to acceptance |
-| `/#/patterns/queue-based-load-leveling` | Follow staggered request dots to compare worker timeouts with buffering, queue waits, and rejection at intake |
+| `/#/patterns/queue-based-load-leveling` | Track generated requests per step and in total; compare worker timeouts with buffering, queue waits, and rejection at intake |
 
 All six resilience demos include a bilingual Azure architecture diagram with unmodified Azure service icons from the [MS Icons source snapshot](https://github.com/DanielBradley1/msicons/tree/3d57443ed4445be9465ee2fee6a6ce6fd02cf90c/msicons/public/icons). These assets remain subject to [Microsoft's Azure icon terms](https://learn.microsoft.com/en-us/azure/architecture/icons/#icon-terms), not the app license.
 

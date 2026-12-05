@@ -27,7 +27,7 @@ export const throttlingPattern = {
   notes: [
     "安全容量は処理の重さや下流の状態によって変わります。実測に基づいて上限を設定し、複数インスタンスが容量を共有する場合は受け付け量を調整します。",
     "このデモは過剰分の拒否を扱います。システムによっては、優先度の低い機能を一時的に停止したり、軽量な応答に切り替えたりして負荷を下げる方法もあります。",
-    "このデモは、時間窓の開始時に届く1回の一斉送信を比較します。容量と応答はデモ用の設定です。",
+    "このデモは、1秒の受付枠に届く1回の一斉送信を比較します。Retry-After は1秒です。容量と応答はデモ用の設定です。",
   ],
   references: [
     { label: "Microsoft Learn: スロットリング パターン", url: "https://learn.microsoft.com/ja-jp/azure/architecture/patterns/throttling" },
@@ -51,7 +51,7 @@ export const throttlingPattern = {
     notes: [
       "Safe capacity depends on request cost and backend health. Set limits from measurements and coordinate admission if several instances share that capacity.",
       "This demo rejects excess work. Some systems can instead reduce load by temporarily disabling low-priority features or returning cheaper responses.",
-      "The demo compares one burst at the start of a fixed window. The capacity and responses are chosen for the demonstration.",
+      "The demo compares one burst in a one-second admission window and returns Retry-After: 1. The capacity and responses are chosen for the demonstration.",
     ],
     references: [
       { label: "Microsoft Learn: Throttling pattern", url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling" },

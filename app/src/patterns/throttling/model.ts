@@ -1,16 +1,14 @@
 export type ThrottlingConfig = {
   offered: number;
   capacity: number;
-  windowSeconds: number;
 };
 
 export const defaultThrottlingConfig: ThrottlingConfig = {
   offered: 10,
   capacity: 4,
-  windowSeconds: 1,
 };
 
-export function simulateThrottling({ offered, capacity, windowSeconds }: ThrottlingConfig) {
+export function simulateThrottling({ offered, capacity }: ThrottlingConfig) {
   const admitted = Math.min(offered, capacity);
   const excess = offered - admitted;
 
@@ -20,7 +18,7 @@ export function simulateThrottling({ offered, capacity, windowSeconds }: Throttl
     protected: {
       forwarded: admitted,
       unusedCapacity: capacity - admitted,
-      rejection: excess > 0 ? { count: excess, status: 429, retryAfter: windowSeconds } : null,
+      rejection: excess > 0 ? { count: excess, status: 429, retryAfter: 1 } : null,
     },
   };
 }

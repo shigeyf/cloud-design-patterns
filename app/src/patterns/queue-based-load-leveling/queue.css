@@ -9,6 +9,14 @@
 
 .queue-demo .traffic p { flex-basis: 100%; }
 
+@media (width > 51rem) {
+  .queue-demo .comparison { row-gap: .45rem; }
+  .queue-demo .lane {
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+  }
+}
+
 .queue-demo .queue-depth-trace {
   display: grid;
   gap: .35rem;
