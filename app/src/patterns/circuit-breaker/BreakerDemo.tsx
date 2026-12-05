@@ -21,7 +21,7 @@ const fields = [
 const forwardPath = "M118 72 H360";
 const rejectPath = "M118 72 H249 V134";
 const responsePath = "M360 72 H118";
-const flight = 420;
+const flight = 650;
 const thresholdHold = 300;
 const attemptInterval = 2 * flight + thresholdHold + 100;
 
@@ -29,11 +29,11 @@ function AttemptDot({ path, delay, tone, number, onArrival }: {
   path: string; delay: number; tone: "good" | "wait" | "bad"; number?: number; onArrival?: () => void;
 }) {
   return (
-    <g className={`breaker-particle ${tone}`}
+    <g className={`breaker-particle ${tone}${number === undefined ? "" : " breaker-numbered"}`}
       style={{ offsetPath: `path("${path}")`, animationDelay: `${delay}ms`, animationDuration: `${flight}ms` }}
       onAnimationEnd={onArrival}>
-      <circle r="10" />
-      {number !== undefined && <text y="4" textAnchor="middle">{number}</text>}
+      <circle r={number === undefined ? 10 : 24} />
+      {number !== undefined && <text y="10" textAnchor="middle">{number}</text>}
     </g>
   );
 }

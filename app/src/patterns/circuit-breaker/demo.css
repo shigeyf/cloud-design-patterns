@@ -23,8 +23,9 @@
 }
 .diagram .breaker-particle text {
   fill: var(--inset);
-  font-size: 12px;
+  font: 800 32px ui-monospace, monospace;
 }
+.breaker-numbered circle { stroke-width: 3; }
 @keyframes breaker-flight {
   0% { offset-distance: 0%; opacity: 0; }
   12%, 88% { opacity: 1; }
