@@ -103,19 +103,12 @@ jobs:
       - name: Wait for provisioned service resource
         run: |
           node --input-type=module <<'JS'
-          import { execFileSync } from 'node:child_process';
-          import { waitForServiceResource } from './.github/scripts/deployment-checks.mjs';
-          const getToken = async () =>
-            JSON.parse(
-              execFileSync('azd', ['auth', 'token', '--scope', 'https://management.azure.com/.default'], {
-                encoding: 'utf8',
-              }),
-            ).token;
+          import { getAzureManagementToken, waitForServiceResource } from './.github/scripts/deployment-checks.mjs';
           const result = await waitForServiceResource({
             subscriptionId: process.env.AZURE_SUBSCRIPTION_ID,
             resourceGroup: process.env.AZURE_RESOURCE_GROUP,
             serviceName: 'web',
-            getToken,
+            getToken: getAzureManagementToken,
           });
           console.log(`Service resource ${result.name} is visible after ${result.attempts} check(s).`);
           JS

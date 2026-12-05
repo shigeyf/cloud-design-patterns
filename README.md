@@ -97,6 +97,8 @@ CI runs on pushes to `dev` and pull requests targeting `dev` or `main`. Without 
 
 `.github/scripts/deployment-checks.mjs` validates settings before deployment, waits until the provisioned Static Web App is discoverable by its `azd-service-name` tag, and checks the served build afterward. AZD performs the actual resource and application deployment.
 
+The resource lookup explicitly requests JSON output from `azd auth token --output json` and uses the returned `token` field. AZD's default output is the token text, not JSON. Invalid or missing token output stops deployment without including the returned contents in parsing or validation errors.
+
 While the repository is private, test CD by manually dispatching it against `main` (`workflow_dispatch`). Pushes to private `main` still validate the commit but skip deployment. Once public, pushes to `main` can deploy too; manual dispatch remains available. Manual dispatch against any other branch skips both validation and deployment.
 
 CD validates the actual deployment commit using the reusable CI workflow, passes any configured Environment protection rules, authenticates with OIDC, then runs `azd provision`, waits up to 5 minutes for the tagged Static Web App to become visible to Azure resource lookups, and runs `azd deploy web`. Deployments to production are serialized without canceling an in-progress deployment when another push arrives. The Job Summary reports the URL, and a smoke check verifies that the expected build's HTML, JavaScript, and CSS are served. There is no PR preview deployment.

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  getAzureManagementToken,
   validateDeploymentEnvironment,
   verifyDeployment,
   waitForServiceResource,
@@ -133,6 +134,55 @@ const lookup = {
 };
 const staticSite = { name: "swa", type: "Microsoft.Web/staticSites" };
 const resources = (value, status = 200) => async () => Response.json({ value }, { status });
+
+test("requests JSON from AZD and uses the returned token for the resource lookup", async () => {
+  const result = await waitForServiceResource({
+    ...lookup,
+    getToken: () => getAzureManagementToken((command, args) => {
+      assert.equal(command, "azd");
+      assert.deepEqual(args.slice(0, 2), ["auth", "token"]);
+      assert.equal(args[args.indexOf("--scope") + 1], "https://management.azure.com/.default");
+      return args[args.indexOf("--output") + 1] === "json"
+        ? JSON.stringify({ token: "test-token" })
+        : "test-token";
+    }),
+  }, {
+    fetchResources: async (_url, options) => {
+      assert.equal(options.headers.authorization, "Bearer test-token");
+      return resources([staticSite])();
+    },
+  });
+  assert.deepEqual(result, { name: "swa", attempts: 1 });
+});
+
+test("rejects invalid token output without exposing its contents in errors", () => {
+  for (const output of [
+    "sensitive-test-token",
+    '{"token":"sensitive-test-token"',
+    "null",
+    "{}",
+    '{"token":42}',
+    '{"token":""}',
+    '{"token":"   "}',
+  ]) {
+    assert.throws(() => getAzureManagementToken(() => output), (error) => {
+      assert.match(error.message, /^AZD (?:returned invalid JSON|did not return a non-empty)/);
+      assert.doesNotMatch(error.stack, /sensitive-test-token/);
+      assert.equal(error.cause, undefined);
+      return true;
+    });
+  }
+});
+
+test("propagates AZD command failures without attempting the resource lookup", async () => {
+  const failure = new Error("AZD command failed");
+  await assert.rejects(waitForServiceResource({
+    ...lookup,
+    getToken: () => getAzureManagementToken(() => { throw failure; }),
+  }, {
+    fetchResources: async () => assert.fail("Resource lookup must not run without a token"),
+  }), (error) => error === failure);
+});
 
 test("waits until the AZD service tag is visible, then continues", async () => {
   const requests = [];
