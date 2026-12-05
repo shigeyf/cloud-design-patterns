@@ -17,7 +17,7 @@ export interface Pattern extends PatternCopy {
   category: string;
   wave: number;
   model: "stepped" | "switchable";
-  Demo: ComponentType<{ language: Language }>;
+  Demo: ComponentType<{ language: Language; reducedMotion: boolean }>;
   english?: PatternCopy;
 }
 

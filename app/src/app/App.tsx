@@ -109,7 +109,7 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
         <h2 id="demo-heading">{text.demo}</h2>
         {prefersReducedMotion && <p className="muted mb-2">{text.reducedMotion}</p>}
         <div className={prefersReducedMotion ? "motion-disabled" : "motion-enabled"} lang={contentLanguage}>
-          <Demo language={contentLanguage} />
+          <Demo language={contentLanguage} reducedMotion={prefersReducedMotion} />
         </div>
       </section>
       <AzureArchitecture architecture={content.architecture} heading={text.architecture} language={contentLanguage} />

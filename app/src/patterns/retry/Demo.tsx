@@ -2,10 +2,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useEffect, useState } from "react";
 import type { Language } from "../../app/language";
 import { revealRequestFlow } from "../../simulation/revealRequestFlow";
-import { useSimulation } from "../../simulation/useSimulation";
-import { defaultRetryConfig, retryModel, transientRecoveryTime, type RetryAttempt, type RetryScenario } from "./model";
+import { defaultRetryConfig, retryModel, tickRetryClock, transientRecoveryTime, type RetryAttempt, type RetryConfig, type RetryScenario } from "./model";
 import "./retry.css";
 
 type RetryText = {
@@ -35,10 +35,13 @@ type RetryText = {
   waitTime: readonly [string, string];
   attempt: (number: number) => string;
   at: (seconds: number) => string;
+  clock: string;
+  attempting: string;
   duration: (seconds: number) => string;
   waitFor: (seconds: number) => string;
   nextTry: string;
   backoff: (seconds: number, next: number) => string;
+  countingDown: (seconds: number, next: number) => string;
   announcement: (number: number, time: string, outcome: string, status: string) => string;
 };
 
@@ -57,7 +60,7 @@ const copy = {
     limit: "プロキシの最大再試行回数",
     limitHint: "（初回を除く）",
     send: "要求を1回送る",
-    instructions: "初回は t=0 秒です。再試行するのはプロキシだけで、対象はこの例では 429 と 503 に限ります。待ち時間は1秒から始まり、再試行ごとに2秒、4秒と倍になります。429 の Retry-After がそれより長ければ、指定時間を優先します。時刻はデモ内の仮想時刻です。",
+    instructions: "初回は t=0 秒です。再試行できる失敗応答がプロキシに戻ると仮想時計 t が進み、予定時刻に達するとプロキシだけが再送します。通信中は時計が進みません。待機は1秒から2秒、4秒と倍になり、429 の Retry-After がそれより長ければ指定時間を優先します。",
     reset: "リセット",
     direct: "API に直接送信（再試行なし）",
     retry: "再試行プロキシ経由",
@@ -76,10 +79,13 @@ const copy = {
     waitTime: ["累計", "バックオフ"],
     attempt: number => `試行 ${number}`,
     at: seconds => `t=${seconds} 秒`,
+    clock: "仮想時刻",
+    attempting: "応答待ち",
     duration: seconds => `${seconds} 秒`,
     waitFor: seconds => `${seconds} 秒待機`,
     nextTry: "次の試行は",
     backoff: (seconds, next) => `${seconds} 秒待機 → 次の試行は t=${next} 秒`,
+    countingDown: (seconds, next) => `待機中（残り ${seconds} 秒） → t=${next} 秒に再送`,
     announcement: (number, time, outcome, status) => `試行 ${number}、${time}：${outcome}。${status}`,
   },
   en: {
@@ -96,7 +102,7 @@ const copy = {
     limit: "Proxy retry limit",
     limitHint: "(excluding the first attempt)",
     send: "Send one request",
-    instructions: "The first attempt is at t=0. Only the proxy retries, and in this example only on 429 or 503. It waits 1 second before the first retry, then doubles the delay to 2, 4, and so on. If a 429 Retry-After is longer, the proxy honors that delay. Times are simulated.",
+    instructions: "The first attempt is at t=0. When a retryable failure reaches the proxy, the simulation clock t ticks until the scheduled time, then the proxy sends the retry. The clock does not advance during transit. Backoff doubles from 1 to 2 to 4 seconds and so on; a longer 429 Retry-After takes precedence.",
     reset: "Reset",
     direct: "Direct to API (no retries)",
     retry: "Via a retry proxy",
@@ -115,59 +121,71 @@ const copy = {
     waitTime: ["Total", "backoff"],
     attempt: number => `Attempt ${number}`,
     at: seconds => `t=${seconds} s`,
+    clock: "Simulation time",
+    attempting: "Waiting for response",
     duration: seconds => `${seconds} s`,
     waitFor: seconds => `Wait ${seconds} s`,
     nextTry: "next attempt at",
     backoff: (seconds, next) => `Wait ${seconds} s → next attempt at t=${next} s`,
+    countingDown: (seconds, next) => `Waiting: ${seconds} s left → retry at t=${next} s`,
     announcement: (number, time, outcome, status) => `Attempt ${number}, ${time}: ${outcome}. ${status}`,
   },
 } satisfies Record<Language, RetryText>;
 
 const scenarios: readonly RetryScenario[] = ["normal", "transient", "throttled", "persistent", "bad-request"];
 const retryLimits = [0, 1, 2, 3, 4, 5, 6];
+const clockTickMs = 600;
 
-function RequestTrack({ outbound, response, hop }: {
+function RequestTrack({ outbound, response, hop, onResponseEnd }: {
   outbound?: number;
   response?: RetryAttempt;
   hop: "caller" | "api";
+  onResponseEnd?: () => void;
 }) {
   return (
     <span className={`request-track retry-${hop}-track`} aria-hidden="true">
       {outbound !== undefined && <i key={outbound} className="retry-request" />}
-      {response && <i key={`response-${response.time}`} className={`retry-request retry-response ${response.outcome === "success" ? "good" : "bad"}`} />}
+      {response && <i key={`response-${response.time}`} className={`retry-request retry-response ${response.outcome === "success" ? "good" : "bad"}`}
+        onAnimationEnd={onResponseEnd} />}
     </span>
   );
 }
 
-function RetryLane({ title, attempts, nextAt, response, latestStep, status, text, viaProxy = false }: {
+function RetryLane({ title, attempts, nextAt, response, inFlight, time, status, onSettled, text }: {
   title: string;
   attempts: readonly RetryAttempt[];
   nextAt: number | null;
   response?: RetryAttempt;
-  latestStep: number;
+  inFlight: boolean;
+  time?: number;
   status: string;
+  onSettled: () => void;
   text: RetryText;
-  viaProxy?: boolean;
 }) {
   const last = attempts.at(-1);
+  const latestStep = attempts.length;
   const isSending = latestStep === 1;
+  const viaProxy = time !== undefined;
   return (
     <Card role="region" aria-label={title} className="retry-lane lane p-4">
-      <h3>{title}</h3>
-      <div className="retry-flow">
-        <div className={`retry-route${viaProxy ? " retry-route-proxy" : ""}`} data-first={isSending || undefined}
-          data-request-flow={viaProxy ? "primary" : "baseline"}>
+      <div className="retry-flow" data-request-flow={viaProxy ? "primary" : "baseline"}>
+        <div className="retry-lane-heading">
+          <h3>{title}</h3>
+          {viaProxy && <span className="step-badge"><span className="sr-only">{text.clock}: </span>{text.at(time)}</span>}
+        </div>
+        <div className={`retry-route${viaProxy ? " retry-route-proxy" : ""}`} data-first={isSending || undefined}>
           <span className="attempt-node retry-caller"><span>{text.caller}</span><small>{text.noCallerRetry}</small></span>
-          <RequestTrack hop="caller" outbound={isSending ? latestStep : undefined} response={response} />
+          <RequestTrack hop="caller" outbound={isSending ? latestStep : undefined} response={response} onResponseEnd={onSettled} />
           {viaProxy && <>
             <span className="attempt-node retry-proxy">{text.proxy}</span>
-            <RequestTrack hop="api" outbound={last ? latestStep : undefined} response={last} />
+            <RequestTrack hop="api" outbound={last ? latestStep : undefined} response={last}
+              onResponseEnd={response ? undefined : onSettled} />
           </>}
           <span className="attempt-node retry-backend"><span>{text.backend}</span>{" "}<span>API</span></span>
         </div>
       </div>
       <div className="retry-outcome">
-        <p>{response
+        <p>{response && !inFlight
           ? <>{text.response}: <strong className={response.outcome === "success" ? "good" : "bad"}>{text.outcomes[response.outcome]} ({response.status})</strong></>
           : last ? text.callerWaiting : text.idle}</p>
         {status && <p className="muted">{status}</p>}
@@ -175,20 +193,21 @@ function RetryLane({ title, attempts, nextAt, response, latestStep, status, text
       <dl className="metrics">
         <RetryMetric label={text.requests} value={last ? 1 : 0} />
         <RetryMetric label={text.attempts} value={attempts.length} />
-        <RetryMetric label={text.waitTime} value={text.duration(last?.time ?? 0)} />
+        <RetryMetric label={text.waitTime} value={text.duration(time ?? 0)} />
       </dl>
       {last && <div className="retry-results"><ol className="retry-timeline">
         {attempts.map((attempt, index) => {
           const { time, outcome, status } = attempt;
           const following = attempts[index + 1]?.time ?? nextAt;
+          const pending = inFlight && attempt === last;
           return (
-            <li key={time} className={`attempt-${outcome}`}>
+            <li key={time} className={pending ? undefined : `attempt-${outcome}`}>
               <span className="attempt-number">
                 <span>{text.attempt(index + 1)}</span>{" "}<span>{text.at(time)}</span>
               </span>
-              <strong>{text.outcomes[outcome]} ({status})</strong>
-              {status === 429 && <code>Retry-After: {attempt.retryAfter}</code>}
-              {following !== null && <span className="backoff">
+              <strong>{pending ? text.attempting : `${text.outcomes[outcome]} (${status})`}</strong>
+              {!pending && status === 429 && <code>Retry-After: {attempt.retryAfter}</code>}
+              {!pending && following !== null && <span className="backoff">
                 <span>{text.waitFor(following - time)} →</span>{" "}<span>{text.nextTry}</span>{" "}<span>{text.at(following)}</span>
               </span>}
             </li>
@@ -203,21 +222,43 @@ function RetryMetric({ label: [start, end], value }: { label: RetryText["request
   return <div><dt><span>{start}</span>{" "}<span>{end}</span></dt><dd>{value}</dd></div>;
 }
 
-export function RetryDemo({ language }: { language: Language }) {
+export function RetryDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = copy[language];
-  // The first attempt can animate four hops (440 ms each) before the next retry.
-  const { config, current, configure, controls } = useSimulation(retryModel, defaultRetryConfig, 1900);
+  const [config, setConfig] = useState(defaultRetryConfig);
+  const [current, setCurrent] = useState(() => retryModel.initial(defaultRetryConfig));
+  const [directSettled, setDirectSettled] = useState<RetryAttempt>();
+  const [proxySettled, setProxySettled] = useState<RetryAttempt>();
   const { attempts, nextAttemptAt, time, callerResponse, step } = current;
   const first = attempts[0];
   const last = attempts.at(-1);
-  const directStatus = first?.outcome === "failure" ? text.stopped : "";
-  const retryStatus = !last ? ""
-    : nextAttemptAt !== null ? text.backoff(nextAttemptAt - time, nextAttemptAt)
+  const directInFlight = step > 0 && !reducedMotion && first !== directSettled;
+  const proxyInFlight = step > 0 && !reducedMotion && last !== proxySettled;
+  const waiting = step > 0 && !proxyInFlight && nextAttemptAt !== null;
+  const reset = (settings: RetryConfig) => {
+    setCurrent(retryModel.initial(settings));
+    setDirectSettled(undefined);
+    setProxySettled(undefined);
+  };
+  const configure = (settings: RetryConfig) => {
+    setConfig(settings);
+    reset(settings);
+  };
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(() => setCurrent(state => state === current ? tickRetryClock(state, config) : state), clockTickMs);
+    return () => window.clearTimeout(timer);
+  }, [config, current, waiting]);
+
+  const directStatus = !directInFlight && first?.outcome === "failure" ? text.stopped : "";
+  const retryStatus = !last || proxyInFlight ? ""
+    : waiting ? text.countingDown(nextAttemptAt - time, nextAttemptAt)
     : last.status === 400 ? text.notRetryable
     : callerResponse?.outcome === "failure" ? text.exhausted : "";
-  const callerStatus = callerResponse
+  const callerStatus = callerResponse && !proxyInFlight
     ? `${text.response}: ${text.outcomes[callerResponse.outcome]} (${callerResponse.status})`
     : text.callerWaiting;
+  const announcedStatus = last && waiting ? text.backoff(nextAttemptAt - last.time, nextAttemptAt) : retryStatus;
 
   return (
     <div className="demo retry-demo">
@@ -243,19 +284,20 @@ export function RetryDemo({ language }: { language: Language }) {
         <div className="button-row">
           <Button type="button" className="min-h-11" disabled={step > 0} onClick={event => {
             revealRequestFlow(event.currentTarget);
-            controls.toggle();
+            setCurrent(state => state.step === 0 ? retryModel.advance(state, config) : state);
           }}>{text.send}</Button>
-          <Button type="button" className="min-h-11" variant="outline" onClick={controls.reset}>{text.reset}</Button>
+          <Button type="button" className="min-h-11" variant="outline" onClick={() => reset(config)}>{text.reset}</Button>
         </div>
         <p className="sr-only" role="status">
-          {last ? text.announcement(attempts.length, text.at(time), `${text.outcomes[last.outcome]} (${last.status})`, `${callerStatus} ${retryStatus}`.trim()) : text.idle}
+          {last ? text.announcement(step, text.at(last.time), proxyInFlight ? text.attempting : `${text.outcomes[last.outcome]} (${last.status})`,
+            `${callerStatus} ${announcedStatus}`.trim()) : text.idle}
         </p>
       </Card>
       <div className="comparison">
         <RetryLane title={text.direct} attempts={first ? [first] : []} nextAt={null} response={first}
-          latestStep={step} status={directStatus} text={text} />
+          inFlight={directInFlight} status={directStatus} onSettled={() => setDirectSettled(first)} text={text} />
         <RetryLane title={text.retry} attempts={attempts} nextAt={nextAttemptAt} response={callerResponse ?? undefined}
-          latestStep={step} status={retryStatus} text={text} viaProxy />
+          inFlight={proxyInFlight} time={time} status={retryStatus} onSettled={() => setProxySettled(last)} text={text} />
       </div>
     </div>
   );

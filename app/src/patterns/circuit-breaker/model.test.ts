@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { breakerCopy, breakerRecovery } from "./copy";
-import { breakerModel, defaultBreakerSettings } from "./model";
+import { breakerModel, circuitDuringPlayback, cooldownRemaining, defaultBreakerSettings } from "./model";
 import type { BreakerSettings } from "./model";
 
 function run(count: number, overrides: Partial<BreakerSettings> & { retry?: boolean } = {}) {
@@ -43,6 +43,11 @@ describe("circuit breaker", () => {
     expect(states.slice(3, 7).map(state => state.protected.last)).toEqual(["failure", "blocked", "success", "success"]);
   });
 
+  it("counts down to zero and resets after a failed probe, regardless of API recovery", () => {
+    const remaining = run(12).map(state => cooldownRemaining(state.nextCircuit));
+    expect(remaining.slice(3)).toEqual([null, 2, 1, 0, 2, 1, 0, null, null]);
+  });
+
   it("shows when the next probe will happen and when normal calls resume", () => {
     const states = run(9, { threshold: 1, cooldown: 3, outage: 1 });
     const recovery = states.slice(3, 8).map(state => breakerRecovery(state, breakerCopy.en));
@@ -59,6 +64,7 @@ describe("circuit breaker", () => {
 
     expect(tripped.attempts).toEqual({ direct: ["failure", "failure"], protected: ["failure", "blocked"] });
     expect(tripped.nextCircuit).toEqual({ phase: "open", remaining: 2 });
+    expect([tripped, firstBlocked, secondBlocked, probe].map(state => cooldownRemaining(state.nextCircuit))).toEqual([2, 1, 0, null]);
     expect(firstBlocked.attempts).toEqual({ direct: ["failure", "failure"], protected: ["blocked"] });
     expect(secondBlocked.attempts.protected).toEqual(["blocked"]);
     expect(probe.attemptedPhase).toBe("half-open");
@@ -77,5 +83,28 @@ describe("circuit breaker", () => {
     expect(probeFailure.attemptedPhase).toBe("half-open");
     expect(probeFailure.attempts.protected).toEqual(["failure", "blocked"]);
     expect(probeFailure.nextCircuit).toEqual({ phase: "open", remaining: 1 });
+  });
+
+  it("shows each failure only after its response, including a retry that trips the breaker", () => {
+    const [beforeOutage, tripped] = run(4, { retry: true }).slice(2);
+    const { nextCircuit, attempts } = tripped;
+    const visible = [0, 1, 2].map(completed =>
+      circuitDuringPlayback(beforeOutage.nextCircuit, nextCircuit, attempts.protected.slice(0, completed)));
+
+    expect(visible).toEqual([
+      { phase: "closed", failures: 0 }, { phase: "closed", failures: 1 }, { phase: "closed", failures: 2 },
+    ]);
+    expect(nextCircuit).toEqual({ phase: "open", remaining: 2 });
+  });
+
+  it("shows expired cooldown as open until the next step's probe, then waits for its result", () => {
+    const states = run(11);
+    const [firstBlocked, lastBlocked, probe] = states.slice(8);
+    expect(circuitDuringPlayback(firstBlocked.nextCircuit, lastBlocked.nextCircuit, [])).toEqual({ phase: "open", remaining: 1 });
+    expect(circuitDuringPlayback(firstBlocked.nextCircuit, lastBlocked.nextCircuit, lastBlocked.attempts.protected))
+      .toEqual({ phase: "open", remaining: 0 });
+    expect(circuitDuringPlayback(lastBlocked.nextCircuit, probe.nextCircuit, [])).toEqual({ phase: "half-open" });
+    expect(circuitDuringPlayback(lastBlocked.nextCircuit, probe.nextCircuit, probe.attempts.protected))
+      .toEqual({ phase: "closed", failures: 0 });
   });
 });

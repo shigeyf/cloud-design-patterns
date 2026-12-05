@@ -15,12 +15,14 @@ import "./demo.css";
 
 const copy = {
   ja: {
-    instructions: "両方式とも 0 秒から同じ件数を送り、429 が返った要求は Retry-After に従って再送します。灰色の球は API へ向かう要求、赤い球は API から戻る 429 応答です。球1個が要求1件に対応します。",
+    instructions: "「開始」を押すと、1秒目に同じ件数の要求で比較を始めます。429 が返った要求は Retry-After に従って再送します。灰色の球は API へ向かう要求、赤い球は API から戻る 429 応答です。球1個が要求1件に対応します。",
     offered: "最初の要求件数",
     pace: "上流から送る上限（件 / 秒）",
     impose: `開始時に下流で 429 を発生させる（${imposedRetryAfter} 秒間）`,
+    start: "開始",
+    ready: "未開始",
     next: "1 秒進める",
-    reset: "開始時点を再生",
+    restart: "最初から再生",
     replay: "この秒を再生",
     done: "両方式ですべての要求が受理されました。",
     direct: "送信側のレート制限なし",
@@ -43,31 +45,33 @@ const copy = {
     backlog: "未受理",
     totalSent: "延べ API 呼び出し",
     totalRejected: "累計の 429",
-    completed: "全件受理の時刻",
-    seconds: (value: number) => `${value} 秒`,
+    completed: "全件受理",
+    second: (time: number) => `${time + 1} 秒目`,
     wait: "累計の待ち",
-    pause: (time: number) => `Retry-After に従い、${time} 秒に送信再開`,
-    time: (value: number) => `経過: ${value} 秒`,
+    pause: (second: string) => `Retry-After に従い、${second}に送信再開`,
     requestSeconds: (value: number) => `${value} 件・秒`,
+    readyBudget: `両レーンの通常の下流容量: ${backendCapacity} 件 / 秒。`,
     budget: (active: number) => `両レーンの下流容量: 通常は ${backendCapacity} 件 / 秒。この秒は ${active} 件。`,
     tradeoff: "全件を届けるのに必要な API 呼び出しを比較",
     explanation: "先に送信量を抑えると、上限超過による 429 と再送を減らせます。上限を低く設定すると、全件受理は遅くなることがあります。下流の容量が急に下がると、レート制限ありでも 429 が返ります。「累計の待ち」は、送信待ちと再送待ちを含む、各要求が受理まで待った秒数の合計です。",
-    outcome: (direct: number, paced: number, directTime: number, pacedTime: number) =>
-      `延べ API 呼び出しは、制限なし ${direct} 回・制限あり ${paced} 回。全件受理はそれぞれ ${directTime} 秒・${pacedTime} 秒です。`,
+    outcome: (direct: number, paced: number, directTime: string, pacedTime: string) =>
+      `延べ API 呼び出しは、制限なし ${direct} 回・制限あり ${paced} 回。全件受理はそれぞれ ${directTime}・${pacedTime}です。`,
     comparison: "キューによる平準化との違い",
     rateDifference: "キューは未送信の要求を保管するだけで、送信レートは決めません。レート制限を行うのは送信ワーカーです。下流 API の許容量に合わせて毎秒の呼び出し数を制御し、429 が返れば Retry-After まで送信を止めます。",
     queuePattern: "キューによる平準化",
     queueDifference: "では、仕事の受付と処理を切り離して負荷の急増を吸収します。そのデモのワーカーは、キューから取り出した仕事そのものを処理します。両方のパターンは併用できます。",
-    status: (time: number, direct: number, paced: number, total: number) =>
-      `${time} 秒。受理済み：制限なし ${direct} / ${total} 件、制限あり ${paced} / ${total} 件。`,
+    status: (second: string, direct: number, paced: number, total: number) =>
+      `${second}。受理済み：制限なし ${direct} / ${total} 件、制限あり ${paced} / ${total} 件。`,
   },
   en: {
-    instructions: "Both lanes start with the same batch at 0 seconds and retry rejected requests according to Retry-After. Gray dots are requests headed to the API; red dots are 429 responses coming back. Each dot represents one request.",
+    instructions: "Select Start to begin both lanes with the same batch in the first simulated second. Rejected requests are retried according to Retry-After. Gray dots are requests headed to the API; red dots are 429 responses coming back. Each dot represents one request.",
     offered: "Requests ready at the start",
     pace: "Upstream send limit (requests per second)",
     impose: `Impose backend 429 responses for the first ${imposedRetryAfter} seconds`,
+    start: "Start",
+    ready: "Not started",
     next: "Advance 1 second",
-    reset: "Replay from start",
+    restart: "Replay from start",
     replay: "Replay this second",
     done: "Both lanes delivered every request.",
     direct: "No sender-side rate limit",
@@ -90,39 +94,43 @@ const copy = {
     backlog: "Not yet accepted",
     totalSent: "Total API calls",
     totalRejected: "Total 429s",
-    completed: "All accepted at",
-    seconds: (value: number) => `${value} s`,
+    completed: "All accepted by",
+    second: (time: number) => `Second ${time + 1}`,
     wait: "Total queue wait",
-    pause: (time: number) => `Retry-After: sending resumes at ${time} s`,
-    time: (value: number) => `Elapsed: ${value} s`,
+    pause: (second: string) => `Retry-After: sending resumes in ${second}`,
     requestSeconds: (value: number) => `${value} request·s`,
+    readyBudget: `Same normal backend capacity in both lanes: ${backendCapacity} requests/s.`,
     budget: (active: number) => `Identical backend capacity in both lanes: normally ${backendCapacity} requests/s, ${active} this second.`,
     tradeoff: "Compare how many API calls it takes to deliver every request",
     explanation: "Pacing requests before sending reduces 429s and retries caused by exceeding the limit. A lower send limit can delay the last acceptance. A sudden drop in backend capacity can still cause 429s even with pacing. Total queue wait adds up the time each request waits for acceptance, including time before initial sends and retries.",
-    outcome: (direct: number, paced: number, directTime: number, pacedTime: number) =>
-      `Total API calls: ${direct} without pacing and ${paced} with pacing. All requests are accepted at ${directTime} s and ${pacedTime} s, respectively.`,
+    outcome: (direct: number, paced: number, directTime: string, pacedTime: string) =>
+      `Total API calls: ${direct} without pacing and ${paced} with pacing. All requests are accepted in ${directTime} and ${pacedTime}, respectively.`,
     comparison: "How is this different from Queue-Based Load Leveling?",
     rateDifference: "The queue holds unsent work; it does not set the send rate. The sender worker enforces the limit. It caps API calls per second to fit the downstream allowance and pauses for Retry-After when the API returns 429.",
     queuePattern: "Queue-Based Load Leveling",
     queueDifference: "decouples work intake from processing to absorb bursts. In that demo, the worker takes jobs from the queue and processes the jobs itself. The two patterns can be used together.",
-    status: (time: number, direct: number, paced: number, total: number) =>
-      `${time} s. Accepted without pacing: ${direct} of ${total}; with pacing: ${paced} of ${total}.`,
+    status: (second: string, direct: number, paced: number, total: number) =>
+      `${second}. Accepted without pacing: ${direct} of ${total}; with pacing: ${paced} of ${total}.`,
   },
 } satisfies Record<Language, unknown>;
 
 const bursts = Array.from({ length: 12 }, (_, index) => index + 1);
 type RateText = typeof copy[Language];
+const idleSender: RateSnapshot["direct"] = {
+  sent: 0, accepted: 0, delivered: 0, rejection: null, backlog: 0,
+  resumeAt: null, totalSent: 0, totalRejected: 0, completedAt: null, queueWait: 0,
+};
 
 function RateLane({ kind, snapshot, run, offered, pace, text }: {
-  kind: "direct" | "paced"; snapshot: RateSnapshot; run: number; offered: number; pace: number; text: RateText;
+  kind: "direct" | "paced"; snapshot: RateSnapshot | null; run: number; offered: number; pace: number; text: RateText;
 }) {
   const route = useRef<HTMLElement>(null);
   const [replay, setReplay] = useState(0);
-  const { sent, accepted, delivered, rejection, backlog, resumeAt, totalSent, totalRejected, completedAt, queueWait } = snapshot[kind];
+  const { sent, accepted, delivered, rejection, backlog, resumeAt, totalSent, totalRejected, completedAt, queueWait } = snapshot?.[kind] ?? idleSender;
   const paced = kind === "paced";
-  const incoming = snapshot.time === 0 ? offered : 0;
+  const incoming = snapshot?.time === 0 ? offered : 0;
   const rejected = rejection?.count ?? 0;
-  const batchKey = `${run}-${snapshot.time}-${replay}`;
+  const batchKey = `${run}-${snapshot?.time ?? "idle"}-${replay}`;
   const sendStage = paced && incoming ? 1 : 0;
   const responseStage = sendStage === 0 ? 1 : 2;
   const returnSettled = sendStage === 0 ? 2 : 3;
@@ -131,25 +139,25 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
     <Card as="section" aria-label={text[kind]} className={`panel lane rate-limiting-lane rate-limiting-${kind}`}>
       <div className="rate-limiting-lane-heading">
         <h3>{text[kind]}</h3>
-        <Button type="button" variant="outline" size="sm" disabled={sent === 0 && !(paced && incoming)} onClick={() => {
+        {snapshot && <Button type="button" variant="outline" size="sm" disabled={sent === 0 && !(paced && incoming)} onClick={() => {
           const diagram = route.current;
           if (diagram?.closest(".motion-enabled")) {
             const { top, bottom } = diagram.getBoundingClientRect();
             if (top < 8 || bottom > window.innerHeight - 8) diagram.scrollIntoView({ block: "start", behavior: "instant" });
           }
           setReplay(current => current + 1);
-        }}>{text.replay}</Button>
+        }}>{text.replay}</Button>}
       </div>
       <p>{kind === "direct" ? text.directFlow : text.pacedFlow}</p>
       <figure ref={route} className="rate-limiting-route" aria-label={text.route} data-request-flow={paced ? "primary" : "baseline"}>
         <div className="rate-limiting-node rate-limiting-caller">
           <strong>{text.caller}</strong>
-          <span>{!paced && snapshot.time > 0 ? text.resent : text.sent}: {paced ? incoming : sent}</span>
+          <span>{!paced && snapshot && snapshot.time > 0 ? text.resent : text.sent}: {paced ? incoming : sent}</span>
           {paced ? <RequestDots batches={[{ count: incoming, tone: "neutral" }]} /> : <>
             <span>{text.retrying}: {backlog}</span>
             <RequestDots key={`retry-${batchKey}`} settleAfter={rejection ? returnSettled : undefined}
               batches={[{ count: backlog, tone: "wait" }]} />
-            {resumeAt !== null && <span>{text.pause(resumeAt)}</span>}
+            {resumeAt !== null && <span>{text.pause(text.second(resumeAt))}</span>}
           </>}
         </div>
         {paced && <>
@@ -166,7 +174,7 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
               {rejection && <RequestDots key={`retry-${batchKey}`} settleAfter={returnSettled}
                 batches={[{ count: rejected, tone: "wait" }]} />}
             </div>
-            {resumeAt !== null && <span>{text.pause(resumeAt)}</span>}
+            {resumeAt !== null && <span>{text.pause(text.second(resumeAt))}</span>}
           </div>
         </>}
         <div className="rate-limiting-link">
@@ -193,7 +201,7 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
       <dl className="metrics">
         <div><dt>{text.totalSent}</dt><dd>{totalSent}</dd></div>
         <div><dt>{text.totalRejected}</dt><dd>{totalRejected}</dd></div>
-        <div><dt>{text.completed}</dt><dd>{completedAt === null ? "—" : text.seconds(completedAt)}</dd></div>
+        <div><dt>{text.completed}</dt><dd>{completedAt === null ? "—" : text.second(completedAt)}</dd></div>
         <div><dt>{text.backlog}</dt><dd>{backlog}</dd></div>
         <div><dt>{text.wait}</dt><dd>{text.requestSeconds(queueWait)}</dd></div>
       </dl>
@@ -204,19 +212,15 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
 export function RateLimitingDemo({ language }: { language: Language }) {
   const text = copy[language];
   const [config, setConfig] = useState(defaultRateLimitingConfig);
-  const [second, setSecond] = useState(0);
+  const [frame, setFrame] = useState<number | null>(null);
   const [run, setRun] = useState(0);
   const frames = simulateRateLimiting(config);
-  const snapshot = frames[second];
-  const { time, capacity, direct, paced } = snapshot;
-  const finished = second === frames.length - 1;
-  const reset = () => {
-    setSecond(0);
-    setRun(current => current + 1);
-  };
+  const snapshot = frame === null ? null : frames[frame];
+  const timeLabel = snapshot ? text.second(snapshot.time) : text.ready;
+  const finished = frame === frames.length - 1;
   const configure = (next: RateLimitingConfig) => {
     setConfig(next);
-    reset();
+    setFrame(null);
   };
 
   return (
@@ -247,26 +251,30 @@ export function RateLimitingDemo({ language }: { language: Language }) {
         <div className="button-row">
           <Button type="button" disabled={finished} onClick={event => {
             revealRequestFlow(event.currentTarget);
-            setSecond(current => Math.min(current + 1, frames.length - 1));
-          }}>{text.next}</Button>
-          <Button variant="outline" type="button" onClick={event => {
+            setFrame(current => current === null ? 0 : Math.min(current + 1, frames.length - 1));
+          }}>{snapshot ? text.next : text.start}</Button>
+          {snapshot && <Button variant="outline" type="button" onClick={event => {
             revealRequestFlow(event.currentTarget);
-            reset();
-          }}>{text.reset}</Button>
-          <strong>{text.time(time)}</strong>
+            setFrame(0);
+            setRun(current => current + 1);
+          }}>{text.restart}</Button>}
+          <strong>{timeLabel}</strong>
         </div>
         {finished && <p>{text.done}</p>}
-        <p className="sr-only" role="status">{text.status(time, direct.delivered, paced.delivered, config.offered)} {finished && text.done}</p>
+        <p className="sr-only" role="status">
+          {snapshot ? text.status(timeLabel, snapshot.direct.delivered, snapshot.paced.delivered, config.offered) : text.ready} {finished && text.done}
+        </p>
       </Card>
-      <p className="muted">{text.budget(capacity)}</p>
+      <p className="muted">{snapshot ? text.budget(snapshot.capacity) : text.readyBudget}</p>
       <div className="comparison">
         <RateLane kind="direct" snapshot={snapshot} run={run} offered={config.offered} pace={config.pace} text={text} />
         <RateLane kind="paced" snapshot={snapshot} run={run} offered={config.offered} pace={config.pace} text={text} />
       </div>
       <Card as="section" className="panel observation">
         <h3>{text.tradeoff}</h3>
-        {direct.completedAt !== null && paced.completedAt !== null &&
-          <p><strong>{text.outcome(direct.totalSent, paced.totalSent, direct.completedAt, paced.completedAt)}</strong></p>}
+        {snapshot && snapshot.direct.completedAt !== null && snapshot.paced.completedAt !== null &&
+          <p><strong>{text.outcome(snapshot.direct.totalSent, snapshot.paced.totalSent,
+            text.second(snapshot.direct.completedAt), text.second(snapshot.paced.completedAt))}</strong></p>}
         <p>{text.explanation}</p>
       </Card>
       <Card as="section" className="panel lane">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultRetryConfig, retryModel } from "./model";
+import { defaultRetryConfig, retryModel, tickRetryClock } from "./model";
 import type { RetryConfig } from "./model";
 
 function run(config: RetryConfig, count: number) {
@@ -74,6 +74,29 @@ describe("retry", () => {
     expect(limited.callerResponse).toBeNull();
     expect(done.callerResponse).toEqual({ time: 3, outcome: "success", status: 200 });
     expect(run({ ...config, retryLimit: 0 }, 1)[1].callerResponse?.status).toBe(429);
+  });
+
+  it("ticks through each Retry-After second without sending until the deadline", () => {
+    const config: RetryConfig = { ...defaultRetryConfig, scenario: "throttled" };
+    const [idle, initial] = run(config, 1);
+    expect(tickRetryClock(idle, config)).toBe(idle);
+    const secondOne = tickRetryClock(initial, config);
+    const secondTwo = tickRetryClock(secondOne, config);
+    const done = tickRetryClock(secondTwo, config);
+    expect([secondOne, secondTwo, done].map(state => [state.time, state.attempts.map(attempt => attempt.time)]))
+      .toEqual([[1, [0]], [2, [0]], [3, [0, 3]]]);
+    expect(done.callerResponse?.status).toBe(200);
+    expect(tickRetryClock(done, config)).toBe(done);
+  });
+
+  it("keeps the proxy waiting between retries when the exponential backoff doubles", () => {
+    const initial = run(defaultRetryConfig, 1)[1];
+    const states = [initial];
+    for (let second = 1; second <= 3; second++) {
+      states.push(tickRetryClock(states[second - 1], defaultRetryConfig));
+    }
+    expect(states.map(state => [state.time, state.attempts.map(attempt => attempt.time)]))
+      .toEqual([[0, [0]], [1, [0, 1]], [2, [0, 1]], [3, [0, 1, 3]]]);
   });
 
   it("returns a non-retryable 400 immediately even with retries available", () => {

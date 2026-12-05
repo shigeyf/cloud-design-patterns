@@ -52,3 +52,9 @@ export const retryModel: StepModel<RetryConfig, RetryState> = {
     };
   },
 };
+
+export function tickRetryClock(state: RetryState, config: RetryConfig): RetryState {
+  if (state.step === 0 || state.nextAttemptAt === null) return state;
+  const time = state.time + 1;
+  return time < state.nextAttemptAt ? { ...state, time } : retryModel.advance(state, config);
+}

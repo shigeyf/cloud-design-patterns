@@ -13,7 +13,7 @@ Choose a resilience demo from the home page or open one of these routes directly
 | Route | What to compare |
 | --- | --- |
 | `/#/patterns/retry` | A direct call versus a retry proxy that honors 429 Retry-After, caps retries for 503, and does not retry 400 |
-| `/#/patterns/circuit-breaker` | Follow retries from the caller, then see why calls stay blocked after API recovery until an automatic probe succeeds |
+| `/#/patterns/circuit-breaker` | Follow caller retries and the cooldown countdown; see how the first probe checks whether the API has recovered |
 | `/#/patterns/bulkhead` | Follow the same report burst and, one second later, order confirmations into shared and dedicated pools to compare wait times |
 | `/#/patterns/throttling` | Where excess requests stop and how admission protects backend capacity |
 | `/#/patterns/rate-limiting` | Deliver the same batch by retrying 429s in bursts or pacing calls; compare total API calls, 429s, and time to acceptance |
@@ -47,7 +47,7 @@ npm run build
 npm run preview
 ```
 
-Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. In `/#/patterns/retry`, select **Send one request** once: only the proxy retries 429 or 503 while its caller waits for a single response. Compare the simulated wait times and final response across the scenarios. **Reset** keeps the selected scenario and retry limit. When the request-flow diagrams do not both fit on screen, playback brings the lane that demonstrates the pattern into view. Demos respect the device’s reduced-motion preference without changing simulation results.
+Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. In `/#/patterns/retry`, select **Send one request** once: only the proxy retries 429 or 503 while its caller waits for a single response. The proxy lane's clock `t` advances during backoff and reaches the scheduled time as the retry leaves the proxy. **Reset** keeps the selected scenario and retry limit. When the request-flow diagrams do not both fit on screen, playback brings the lane that demonstrates the pattern into view. Demos respect the device’s reduced-motion preference without changing simulation results.
 
 In the resilience demos with moving request dots, playback controls bring the flow diagram into view if needed. If your device is set to reduce motion, the demo explains why the dots do not animate.
 

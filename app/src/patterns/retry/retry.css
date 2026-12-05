@@ -4,12 +4,18 @@
 .retry-settings > :is(.retry-scenario, .button-row) { grid-column: 1 / -1; }
 .retry-demo .retry-lane { gap: .5rem; min-width: 0; }
 .retry-flow, .retry-results, .retry-demo .metrics { container-type: inline-size; }
+.retry-flow { display: grid; gap: .5rem; align-content: start; }
+.retry-lane-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
 .retry-outcome { display: grid; align-content: start; gap: .25rem; }
 
 @media (width > 51rem) {
   .retry-lane {
     /* Share title, route, outcome, metrics and timeline row heights across both lanes. */
     grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+  .retry-flow {
+    grid-row: span 2;
     grid-template-rows: subgrid;
   }
   .retry-demo .comparison { row-gap: .5rem; }

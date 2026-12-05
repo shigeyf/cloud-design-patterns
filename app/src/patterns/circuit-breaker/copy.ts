@@ -1,4 +1,5 @@
 import type { Language } from "../../app/language";
+import { cooldownRemaining } from "./model";
 import type { BreakerSettings, BreakerState, Outcome, Phase } from "./model";
 
 type BreakerCopy = {
@@ -21,6 +22,7 @@ type BreakerCopy = {
   firstAttempt: string;
   retryAttempt: string;
   probeAttempt: string;
+  cooldownLabel: (remaining: number, total: number) => string;
   recoveryGuide: string;
   nextProbe: (step: number, blockedSteps: number) => string;
   probeConfirmed: (nextStep: number) => string;
@@ -31,9 +33,11 @@ type BreakerCopy = {
   failed: string;
   blocked: string;
   observation: string;
+  inProgress: Record<Phase, string>;
+  thresholdMet: string;
   timeline: string;
   schedule: (start: number, duration: number) => string;
-  phaseStatus: (attempted: string | null, next: string) => string;
+  phaseStatus: (attempted: string | null, next: string | null) => string;
   summary: (direct: number, blocked: number) => string;
   reason: Record<"ready" | "openDown" | "openHealthy" | "probeSucceeded" | "probeFailed" | "tripped" | "trippedOnAttempt" | "failing" | "healthy", string>;
 };
@@ -44,7 +48,7 @@ export const breakerCopy = {
     phases: { closed: ["閉", "通常転送"], open: ["開", "転送せず遮断"], "half-open": ["半開", "自動で1件だけ試す"] },
     outcomes: { success: "転送成功", failure: "転送したが API で失敗", blocked: "API に転送せず遮断" },
     retry: "呼び出し元で1回再試行する",
-    retryHelp: "赤い球は API からの失敗応答です。これが返ると、呼び出し元が同じステップ内で再試行（②）を送ります。ブレーカーによる遮断は再試行しません。切り替えるとステップ0に戻ります。",
+    retryHelp: "API から戻る赤い球は失敗応答、緑の球は成功応答です。失敗応答が戻るたびに連続失敗数を更新します。再試行を有効にすると、呼び出し元は失敗応答を受けて同じステップ内で再試行（②）します。ブレーカーによる遮断は再試行しません。切り替えるとステップ0に戻ります。",
     caller: "呼び出し元",
     callerRetry: "再試行あり",
     backend: ["バックエンド", "API"],
@@ -59,7 +63,8 @@ export const breakerCopy = {
     firstAttempt: "初回",
     retryAttempt: "呼び出し元からの再試行",
     probeAttempt: "半開での試験リクエスト",
-    recoveryGuide: "開の間は API に接続しないため、復旧はまだ分かりません。遮断期間が終わると自動で半開になり、次の新規リクエスト1件を試験的に通します。成功で閉、失敗で再び開になります。手動操作は不要です。",
+    cooldownLabel: (remaining, total) => `残り ${remaining} / ${total} ステップ`,
+    recoveryGuide: "実際の遮断期間は通常、経過時間で測ります。このデモでは、リクエスト件数ではなく、シミュレーションの時間を表すステップで数えます。開の間は API に接続しないため、復旧はまだ分かりません。残りが0になると次のステップで自動的に半開になり、新規リクエスト1件を試します。成功で閉、失敗で再び開になります。",
     nextProbe: (step, blockedSteps) => blockedSteps > 0
       ? `残り ${blockedSteps} ステップは遮断。ステップ ${step} で自動で半開になり、次の新規リクエスト1件を試します。`
       : `次のステップ ${step} で自動で半開になり、新規リクエスト1件を試します。`,
@@ -71,9 +76,13 @@ export const breakerCopy = {
     failed: "うちバックエンドで失敗",
     blocked: "手前で遮断した試行累計",
     observation: "ここに注目",
+    inProgress: { closed: "呼び出し結果を待っています。", open: "遮断中です。シミュレーションの時間が進むまで待ちます。", "half-open": "試験リクエストの結果を待っています。" },
+    thresholdMet: "連続失敗がしきい値に達しました。ブレーカーが開きます。",
     timeline: "このステップの試行順序",
     schedule: (start, duration) => `各方式に毎ステップ新規リクエスト1件。API はステップ ${start} から ${start + duration - 1} まで障害中で、ステップ ${start + duration} に復旧します。`,
-    phaseStatus: (attempted, next) => attempted ? `このステップの開始時：${attempted} ／ 次のステップ：${next}` : `開始時：${next}`,
+    phaseStatus: (attempted, next) => attempted
+      ? `このステップの開始時：${attempted}${next ? ` ／ 次のステップ：${next}` : ""}`
+      : `開始時：${next}`,
     summary: (direct, blocked) => `対照側の転送は累計 ${direct} 件。ブレーカーによる遮断は累計 ${blocked} 件。`,
     reason: {
       ready: "障害が起きる前から再生し、両方式の動きを比べます。",
@@ -92,7 +101,7 @@ export const breakerCopy = {
     phases: { closed: ["Closed", "Forwarding"], open: ["Open", "Rejecting calls"], "half-open": ["Half-open", "One automatic probe"] },
     outcomes: { success: "Forwarded and succeeded", failure: "Forwarded but failed at the API", blocked: "Blocked before reaching the API" },
     retry: "Retry once from the caller",
-    retryHelp: "A red dot is a failure response from the API. When it reaches the caller, the caller sends one retry (②) in the same step. It does not retry a rejection from the breaker. Switching modes returns to step 0.",
+    retryHelp: "Red dots returning from the API are failures; green dots are successes. Each failure response updates the consecutive failure count. With retries enabled, the caller sends one retry (②) in the same step after receiving a failure response. It does not retry a rejection from the breaker. Switching modes returns to step 0.",
     caller: "Caller",
     callerRetry: "1 retry",
     backend: ["Backend", "API"],
@@ -107,7 +116,8 @@ export const breakerCopy = {
     firstAttempt: "Initial request",
     retryAttempt: "Retry from caller",
     probeAttempt: "Half-open probe request",
-    recoveryGuide: "While open, the breaker does not contact the API, so it cannot detect recovery. When cooldown ends, it goes half-open automatically and lets the next new request through as a probe. Success closes the breaker; failure reopens it. No manual action is needed.",
+    cooldownLabel: (remaining, total) => `${remaining} / ${total} steps left`,
+    recoveryGuide: "Real breakers typically measure cooldown in elapsed time. This demo measures it in simulation steps, not request counts. While open, the breaker does not contact the API, so it cannot detect recovery. When the countdown reaches zero, the breaker goes half-open in the next step and lets one new request through as a probe. Success closes the breaker; failure reopens it.",
     nextProbe: (step, blockedSteps) => blockedSteps > 0
       ? `Blocking for ${blockedSteps} more step(s). At step ${step}, the breaker automatically goes half-open and tries one new request.`
       : `At the next step (${step}), the breaker automatically goes half-open and tries one new request.`,
@@ -119,9 +129,13 @@ export const breakerCopy = {
     failed: "Of those, failed at the backend",
     blocked: "Total attempts blocked before the backend",
     observation: "What to watch for",
+    inProgress: { closed: "Waiting for the call result.", open: "Calls are blocked until the simulation clock advances.", "half-open": "Waiting for the probe result." },
+    thresholdMet: "Consecutive failures reached the threshold. The breaker is opening.",
     timeline: "Attempts in this step",
     schedule: (start, duration) => `One new request per lane per step. The API is down from step ${start} through ${start + duration - 1} and recovers at step ${start + duration}.`,
-    phaseStatus: (attempted, next) => attempted ? `At the start of this step: ${attempted} / Next step: ${next}` : `Initial state: ${next}`,
+    phaseStatus: (attempted, next) => attempted
+      ? `At the start of this step: ${attempted}${next ? ` / Next step: ${next}` : ""}`
+      : `Initial state: ${next}`,
     summary: (direct, blocked) => `Without a breaker: ${direct} forwarded. With a breaker: ${blocked} blocked.`,
     reason: {
       ready: "Start before the outage to compare the two approaches.",
@@ -148,8 +162,8 @@ export function breakerObservation(state: BreakerState, text: BreakerCopy) {
 }
 
 export function breakerRecovery({ step, attemptedPhase, nextCircuit }: BreakerState, text: BreakerCopy) {
-  if (nextCircuit.phase === "open") return text.nextProbe(step + nextCircuit.remaining + 1, nextCircuit.remaining);
-  if (nextCircuit.phase === "half-open") return text.nextProbe(step + 1, 0);
+  const remaining = cooldownRemaining(nextCircuit);
+  if (remaining !== null) return text.nextProbe(step + remaining + 1, remaining);
   if (attemptedPhase === "half-open") return text.probeConfirmed(step + 1);
   return "";
 }

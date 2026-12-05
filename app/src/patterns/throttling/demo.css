@@ -34,3 +34,29 @@
 .throttling-learning .throttling-branch { display: grid; grid-template-rows: auto 1fr; }
 .throttling-learning .throttling-reject { border-style: dashed; border-color: var(--bad); }
 .throttling-learning .field { align-content: end; }
+
+@media (width > 51rem) {
+  .throttling-learning .comparison { row-gap: 0; }
+  .throttling-lane {
+    grid-row: span 10;
+    grid-template-rows: subgrid;
+    row-gap: .45rem;
+  }
+  /* The unprotected lane reserves the fork row so both API boxes line up. */
+  .throttling-lane .throttling-flow {
+    grid-row: 3 / span 6;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .throttling-lane .throttling-branches {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .throttling-lane .throttling-fork::before { grid-row: 1; }
+  .throttling-lane .throttling-branch {
+    grid-row: 2 / span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}

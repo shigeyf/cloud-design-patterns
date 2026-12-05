@@ -1,3 +1,15 @@
+.diagram .breaker-cooldown {
+  fill: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (width > 51rem) {
+  .breaker-demo .comparison { row-gap: .45rem; }
+  .breaker-demo .lane {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+}
 .breaker-particle { display: none; }
 .motion-enabled .breaker-particle {
   display: block;
