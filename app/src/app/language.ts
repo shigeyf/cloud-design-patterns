@@ -28,6 +28,7 @@ export const appText = {
     notFound: "パターンが見つかりません",
     choose: "一覧から学習するパターンを選んでください。",
     languageLabel: "言語",
+    repositoryLabel: "GitHub リポジトリを開く（新しいタブ）",
     themeToggle: (current: string, next: string) => `表示モード：${current}。${next}に切り替え`,
     themes: { system: "端末設定", light: "ライト", dark: "ダーク" },
   },
@@ -48,6 +49,7 @@ export const appText = {
     notFound: "Pattern not found",
     choose: "Choose a pattern from the catalog to get started.",
     languageLabel: "Language",
+    repositoryLabel: "Open the GitHub repository (new tab)",
     themeToggle: (current: string, next: string) => `Theme: ${current}. Switch to ${next}`,
     themes: { system: "System", light: "Light", dark: "Dark" },
   },
@@ -55,7 +57,7 @@ export const appText = {
 
 type AppText = {
   [key in "heading" | "lead" | "resilience" | "search" | "back" | "objectives" |
-    "demo" | "reducedMotion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel"]: string;
+    "demo" | "reducedMotion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel" | "repositoryLabel"]: string;
 } & {
   count: (count: number) => string;
   shown: (count: number) => string;

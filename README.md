@@ -37,6 +37,8 @@ Open the URL printed in the terminal. Pattern pages can also be opened directly 
 
 On load, the app uses the first browser language preference it supports (Japanese or English), defaulting to Japanese if neither matches. The globe menu shows the selected language with a check mark and lets you switch until the next reload. The neighboring theme icon cycles through System → Light → Dark → System and remembers your selection.
 
+The GitHub icon beside the header controls opens this repository in a new tab. It uses the GitHub mark from [Simple Icons](https://simpleicons.org/) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/); no version, star, or fork information is shown.
+
 The header and browser tab use [A: flask inside a cloud](app/public/app-icon-cloud-flask.svg). PNG and ICO favicon fallbacks support browsers that do not use SVG favicons. [B: cloud rising from a flask](app/public/app-icon-rising-cloud.svg) is kept as an alternate asset.
 
 The catalog and all 45 demos use [shadcn/ui](https://ui.shadcn.com/) and Tailwind CSS for common controls and card surfaces. Native form semantics are retained, and simulation diagrams and animations still use their pattern-specific styles. The copied components and their license are in [`app/src/components/ui`](app/src/components/ui) and [`app/SHADCN-LICENSE.md`](app/SHADCN-LICENSE.md). In Retry, comparable diagram nodes and result cards share dimensions; at narrow widths the flow turns vertical to keep labels readable.

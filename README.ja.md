@@ -37,6 +37,8 @@ npm run dev
 
 起動時は、ブラウザーの優先言語のうち、日本語と英語で最初に一致するものを使います。どちらも設定されていない場合は日本語で表示します。地球アイコンのメニューでは、選択中の言語にチェックマークが付きます。言語を切り替えても、再読み込みするとブラウザーの設定に戻ります。隣の表示モードアイコンを押すと、端末設定 → ライト → ダーク → 端末設定の順に切り替わり、選択が保存されます。
 
+ヘッダーの操作アイコンに並ぶ GitHub アイコンから、このリポジトリを新しいタブで開けます。アイコンは [Simple Icons](https://simpleicons.org/) の GitHub マーク（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)）を使用し、version・star・fork情報は表示しません。
+
 ヘッダーとブラウザータブには [A案：雲の中にフラスコ](app/public/app-icon-cloud-flask.svg) を使います。SVG の favicon を使用しないブラウザー向けに PNG と ICO の代替も用意しています。[B案：雲が立ちのぼるフラスコ](app/public/app-icon-rising-cloud.svg) は代替素材として保存しています。
 
 トップページと全45デモの共通操作部品・カードには [shadcn/ui](https://ui.shadcn.com/) と Tailwind CSS を使用しています。フォームはブラウザー標準の操作を維持し、図とアニメーションには各パターン固有のスタイルを使います。取り込んだコンポーネントは [`app/src/components/ui`](app/src/components/ui)、ライセンスは [`app/SHADCN-LICENSE.md`](app/SHADCN-LICENSE.md) にあります。再試行デモでは左右の比較図で対応するノードと結果カードの寸法をそろえ、幅が狭いときはラベルを読みやすく保つためにフローを縦に並べます。
