@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+
 export function validateDeploymentEnvironment(env) {
   const required = [
     "AZURE_TENANT_ID",
@@ -109,6 +111,25 @@ export async function verifyDeployment(siteUrl, expectedHtml, fetchPage = fetch)
       throw new Error(`Production asset request failed: ${url.pathname} (HTTP ${response.status})`);
     }
   }
+}
+
+export function getAzureManagementToken(run = execFileSync) {
+  const output = run(
+    "azd",
+    ["auth", "token", "--scope", "https://management.azure.com/.default", "--output", "json"],
+    { encoding: "utf8" },
+  );
+  let result;
+  try {
+    result = JSON.parse(output);
+  } catch {
+    // JSON parse errors can expose token contents.
+    throw new Error("AZD returned invalid JSON for the Azure management access token");
+  }
+  if (typeof result?.token !== "string" || !result.token.trim()) {
+    throw new Error("AZD did not return a non-empty Azure management access token");
+  }
+  return result.token;
 }
 
 export async function waitForServiceResource(
