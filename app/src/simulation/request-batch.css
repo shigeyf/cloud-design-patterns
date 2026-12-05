@@ -29,6 +29,8 @@
 .motion-enabled .request-batch .request-dots {
   animation: request-batch-travel 680ms ease-in-out both;
 }
+.request-batch-return::after { top: .1rem; bottom: auto; transform: rotate(225deg); }
+.motion-enabled .request-batch-return .request-dots { animation-direction: reverse; }
 .motion-enabled .request-batch-stage-1 .request-dots { animation-delay: 680ms; }
 .motion-enabled .request-batch-stage-2 .request-dots { animation-delay: 1360ms; }
 .motion-enabled :is(.request-dots-settle-1, .request-dots-settle-2, .request-dots-settle-3) {

@@ -12,7 +12,7 @@ export const rateLimitingPattern = {
   Demo: RateLimitingDemo,
   summary: "送信側で要求をキューに保持し、下流の容量に合わせて送信ペースを制御します。",
   objectives: [
-    "同じ下流容量で、一括送信と、過剰分を上流で待たせて少しずつ送る方法を比較する。",
+    "同じ件数を届けるまでに、一括送信して拒否分を再送する方式と、送信前にペースを制御する方式で、API 呼び出し回数と 429 の件数を比較する。",
     "下流の 429 を受けたとき、Retry-After に従って送信を止め、時刻が来たら再開する動きを確認する。",
   ],
   architecture: {
@@ -26,6 +26,7 @@ export const rateLimitingPattern = {
   },
   notes: [
     "この例で制御するのは呼び出し側の送信量です。下流側で超過を拒否するスロットリングと併用できます。",
+    "両方式ともデモでは受理まで再送しますが、本番では Retry-After を尊重しつつ、試行回数や待ち時間に上限を設けます。",
     "キューには待ち時間と保持コストが伴います。量と滞留時間を監視して上限を設け、再送に備えて冪等性や試行上限を設計します。",
     "複数のワーカーが同じ下流を使う場合は、共有する予算を割り当てるか、レート制限と停止時刻を調整する必要があります。キュー自体は送信レートを保証しません。",
     "秒数や容量、429 の発生条件はいずれもデモ用です。Azure サービスの既定値や保証を示すものではありません。",
@@ -37,7 +38,7 @@ export const rateLimitingPattern = {
   english: {
     summary: "Queue requests at the sender and pace their release to match downstream capacity.",
     objectives: [
-      "With the same backend capacity, compare a single burst with holding excess work upstream and sending it gradually.",
+      "Compare the API calls and 429 responses needed to deliver the same workload with burst-and-retry versus pacing before sending.",
       "Observe a backend 429, stop sending for the Retry-After interval, and resume when it expires.",
     ],
     architecture: {
@@ -51,6 +52,7 @@ export const rateLimitingPattern = {
     },
     notes: [
       "This example limits the caller’s send rate. It can be combined with server-side throttling that rejects excess requests.",
+      "Both lanes retry until accepted in this demo. In production, honor Retry-After and cap retry attempts or total wait time.",
       "Queues add wait time and storage cost. Bound and monitor queue size and age, and design for safe retries and retry limits.",
       "Workers that share a backend must partition its budget or coordinate their rates and pauses. A queue does not guarantee a send rate.",
       "The timing, capacity, and 429 trigger are demo assumptions, not Azure service defaults or guarantees.",

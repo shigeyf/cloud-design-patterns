@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Language } from "../../app/language";
 import { RequestBatch, RequestDots } from "../../simulation/RequestBatch";
 import { revealRequestFlow } from "../../simulation/revealRequestFlow";
@@ -15,72 +15,98 @@ import "./demo.css";
 
 const copy = {
   ja: {
-    instructions: "0 秒に呼び出し元が全件を送ります。左は全件がすぐバックエンドに届き、右は送信ワーカーがキューで受け付け、設定した件数ずつ送ります。球1個が要求1件です。",
+    instructions: "両方式とも 0 秒から同じ件数を送り、429 が返った要求は Retry-After に従って再送します。灰色の球は API へ向かう要求、赤い球は API から戻る 429 応答です。球1個が要求1件に対応します。",
     offered: "最初の要求件数",
     pace: "上流から送る上限（件 / 秒）",
     impose: `開始時に下流で 429 を発生させる（${imposedRetryAfter} 秒間）`,
     next: "1 秒進める",
-    reset: "開始時点に戻す",
-    done: "上流のキューが空になりました。",
-    direct: "一括送信（再送なし）",
+    reset: "開始時点を再生",
+    replay: "この秒を再生",
+    done: "両方式ですべての要求が受理されました。",
+    direct: "送信側のレート制限なし",
     paced: "上流で送信ペースを制御",
     caller: "呼び出し元",
     route: "要求の経路",
-    queue: "送信ワーカー（待機キュー）",
+    sender: "送信ワーカー（レート制限）",
+    queue: "送信待ちキュー",
     ingress: "呼び出し元から受け付け",
-    release: "下流へ送信",
+    received: "この秒に到着",
     backend: "バックエンド API",
-    paused: "送信停止中",
-    directFlow: "全件を最初に送信します。下流の 429 で拒否された要求は再送しません。",
-    pacedFlow: "送信枠がある分だけ要求を送ります。429 を受けた要求はキューに残します。",
+    directFlow: "最初に全件を API に直送します。429 が返るたび、呼び出し元が拒否された分をまとめて再送します。",
+    pacedFlow: "送信側のキューに預け、毎秒の上限内で API を呼び出します。429 が返った分もキューに残して再送します。",
     sent: "この秒に送信",
+    resent: "この秒に再送",
     accepted: "この秒に受理",
-    delivered: "累計の受理",
+    delivered: "累計受理件数",
     rejected: "この秒の 429 応答",
-    dropped: "再送せず終了",
-    backlog: "送信側で待機中",
+    retrying: "再送待ち",
+    backlog: "未受理",
+    totalSent: "延べ API 呼び出し",
+    totalRejected: "累計の 429",
+    completed: "全件受理の時刻",
+    seconds: (value: number) => `${value} 秒`,
     wait: "累計の待ち",
-    pause: (time: number) => `Retry-After に従い、${time} 秒まで上流の送信を停止します。`,
+    pause: (time: number) => `Retry-After に従い、${time} 秒に送信再開`,
     time: (value: number) => `経過: ${value} 秒`,
     requestSeconds: (value: number) => `${value} 件・秒`,
     budget: (active: number) => `両レーンの下流容量: 通常は ${backendCapacity} 件 / 秒。この秒は ${active} 件。`,
-    tradeoff: "拒否を減らす代わりにキューで待つ",
-    explanation: "バックエンドの容量は左右で同じです。送信側で一度に送る件数を抑えると、超過分を捨てずに後で届けられます。その代わり、送信待ちが発生します。「累計の待ち」は、各要求が待った秒数の合計です。",
-    status: (time: number, sent: number, backlog: number) => `${time} 秒。送信ペースの制御: ${sent} 件送信、${backlog} 件待機。`,
+    tradeoff: "全件を届けるのに必要な API 呼び出しを比較",
+    explanation: "先に送信量を抑えると、上限超過による 429 と再送を減らせます。上限を低く設定すると、全件受理は遅くなることがあります。下流の容量が急に下がると、レート制限ありでも 429 が返ります。「累計の待ち」は、送信待ちと再送待ちを含む、各要求が受理まで待った秒数の合計です。",
+    outcome: (direct: number, paced: number, directTime: number, pacedTime: number) =>
+      `延べ API 呼び出しは、制限なし ${direct} 回・制限あり ${paced} 回。全件受理はそれぞれ ${directTime} 秒・${pacedTime} 秒です。`,
+    comparison: "キューによる平準化との違い",
+    rateDifference: "キューは未送信の要求を保管するだけで、送信レートは決めません。レート制限を行うのは送信ワーカーです。下流 API の許容量に合わせて毎秒の呼び出し数を制御し、429 が返れば Retry-After まで送信を止めます。",
+    queuePattern: "キューによる平準化",
+    queueDifference: "では、仕事の受付と処理を切り離して負荷の急増を吸収します。そのデモのワーカーは、キューから取り出した仕事そのものを処理します。両方のパターンは併用できます。",
+    status: (time: number, direct: number, paced: number, total: number) =>
+      `${time} 秒。受理済み：制限なし ${direct} / ${total} 件、制限あり ${paced} / ${total} 件。`,
   },
   en: {
-    instructions: "The caller sends the full batch at 0 seconds. On the left it all reaches the backend immediately. On the right a sender worker queues the batch and releases only the configured number per second. Each dot is one request.",
+    instructions: "Both lanes start with the same batch at 0 seconds and retry rejected requests according to Retry-After. Gray dots are requests headed to the API; red dots are 429 responses coming back. Each dot represents one request.",
     offered: "Requests ready at the start",
     pace: "Upstream send limit (requests per second)",
     impose: `Impose backend 429 responses for the first ${imposedRetryAfter} seconds`,
     next: "Advance 1 second",
-    reset: "Back to start",
-    done: "The upstream queue is empty.",
-    direct: "Single burst (no retries)",
+    reset: "Replay from start",
+    replay: "Replay this second",
+    done: "Both lanes delivered every request.",
+    direct: "No sender-side rate limit",
     paced: "Paced upstream",
     caller: "Caller",
     route: "Request route",
-    queue: "Sender worker (with queue)",
+    sender: "Sender worker (rate limiter)",
+    queue: "Send queue",
     ingress: "Received from caller",
-    release: "Send to backend",
+    received: "Arrived this second",
     backend: "Backend API",
-    paused: "Sending paused",
-    directFlow: "Send all requests at once. Requests that receive a backend 429 are not retried.",
-    pacedFlow: "Release only as many requests as the send limit allows. Keep any requests that receive a 429 in the upstream queue.",
+    directFlow: "Send all requests directly to the API. After a 429, the caller resends the rejected requests in another burst.",
+    pacedFlow: "Queue requests upstream and call the API within the per-second limit. Keep rejected requests in the queue for retry.",
     sent: "Sent this second",
+    resent: "Retried this second",
     accepted: "Accepted this second",
-    delivered: "Total accepted",
+    delivered: "Accepted so far",
     rejected: "429s this second",
-    dropped: "Dropped without retry",
-    backlog: "Upstream backlog",
+    retrying: "Waiting to retry",
+    backlog: "Not yet accepted",
+    totalSent: "Total API calls",
+    totalRejected: "Total 429s",
+    completed: "All accepted at",
+    seconds: (value: number) => `${value} s`,
     wait: "Total queue wait",
-    pause: (time: number) => `The sender pauses until ${time} s to honor Retry-After.`,
+    pause: (time: number) => `Retry-After: sending resumes at ${time} s`,
     time: (value: number) => `Elapsed: ${value} s`,
     requestSeconds: (value: number) => `${value} request·s`,
     budget: (active: number) => `Identical backend capacity in both lanes: normally ${backendCapacity} requests/s, ${active} this second.`,
-    tradeoff: "Fewer rejections, more time in the queue",
-    explanation: "Both lanes have the same backend capacity. Pacing lets the sender deliver the excess later rather than lose it to rejection. The trade-off is queueing delay. Total queue wait adds up the time each request spent waiting.",
-    status: (time: number, sent: number, backlog: number) => `${time} s. Paced sender: ${sent} sent, ${backlog} queued.`,
+    tradeoff: "Compare how many API calls it takes to deliver every request",
+    explanation: "Pacing requests before sending reduces 429s and retries caused by exceeding the limit. A lower send limit can delay the last acceptance. A sudden drop in backend capacity can still cause 429s even with pacing. Total queue wait adds up the time each request waits for acceptance, including time before initial sends and retries.",
+    outcome: (direct: number, paced: number, directTime: number, pacedTime: number) =>
+      `Total API calls: ${direct} without pacing and ${paced} with pacing. All requests are accepted at ${directTime} s and ${pacedTime} s, respectively.`,
+    comparison: "How is this different from Queue-Based Load Leveling?",
+    rateDifference: "The queue holds unsent work; it does not set the send rate. The sender worker enforces the limit. It caps API calls per second to fit the downstream allowance and pauses for Retry-After when the API returns 429.",
+    queuePattern: "Queue-Based Load Leveling",
+    queueDifference: "decouples work intake from processing to absorb bursts. In that demo, the worker takes jobs from the queue and processes the jobs itself. The two patterns can be used together.",
+    status: (time: number, direct: number, paced: number, total: number) =>
+      `${time} s. Accepted without pacing: ${direct} of ${total}; with pacing: ${paced} of ${total}.`,
   },
 } satisfies Record<Language, unknown>;
 
@@ -90,60 +116,87 @@ type RateText = typeof copy[Language];
 function RateLane({ kind, snapshot, run, offered, pace, text }: {
   kind: "direct" | "paced"; snapshot: RateSnapshot; run: number; offered: number; pace: number; text: RateText;
 }) {
-  const { sent, accepted, delivered, rejection } = snapshot[kind];
-  const paced = kind === "paced" ? snapshot.paced : null;
-  const paused = paced !== null && paced.resumeAt !== null && sent === 0;
+  const route = useRef<HTMLElement>(null);
+  const [replay, setReplay] = useState(0);
+  const { sent, accepted, delivered, rejection, backlog, resumeAt, totalSent, totalRejected, completedAt, queueWait } = snapshot[kind];
+  const paced = kind === "paced";
   const incoming = snapshot.time === 0 ? offered : 0;
   const rejected = rejection?.count ?? 0;
-  const batchKey = `${run}-${snapshot.time}`;
+  const batchKey = `${run}-${snapshot.time}-${replay}`;
+  const sendStage = paced && incoming ? 1 : 0;
+  const responseStage = sendStage === 0 ? 1 : 2;
+  const returnSettled = sendStage === 0 ? 2 : 3;
 
   return (
-    <Card as="section" className="panel lane">
-      <h3>{text[kind]}</h3>
+    <Card as="section" aria-label={text[kind]} className={`panel lane rate-limiting-lane rate-limiting-${kind}`}>
+      <div className="rate-limiting-lane-heading">
+        <h3>{text[kind]}</h3>
+        <Button type="button" variant="outline" size="sm" disabled={sent === 0 && !(paced && incoming)} onClick={() => {
+          const diagram = route.current;
+          if (diagram?.closest(".motion-enabled")) {
+            const { top, bottom } = diagram.getBoundingClientRect();
+            if (top < 8 || bottom > window.innerHeight - 8) diagram.scrollIntoView({ block: "start", behavior: "instant" });
+          }
+          setReplay(current => current + 1);
+        }}>{text.replay}</Button>
+      </div>
       <p>{kind === "direct" ? text.directFlow : text.pacedFlow}</p>
-      <figure className="rate-limiting-route" aria-label={text.route} data-request-flow={paced ? "primary" : "baseline"}>
-        <div className="rate-limiting-node">
+      <figure ref={route} className="rate-limiting-route" aria-label={text.route} data-request-flow={paced ? "primary" : "baseline"}>
+        <div className="rate-limiting-node rate-limiting-caller">
           <strong>{text.caller}</strong>
-          <span>{text.sent}: {incoming}</span>
-          <RequestDots batches={[{ count: incoming, tone: "neutral" }]} />
+          <span>{!paced && snapshot.time > 0 ? text.resent : text.sent}: {paced ? incoming : sent}</span>
+          {paced ? <RequestDots batches={[{ count: incoming, tone: "neutral" }]} /> : <>
+            <span>{text.retrying}: {backlog}</span>
+            <RequestDots key={`retry-${batchKey}`} settleAfter={rejection ? returnSettled : undefined}
+              batches={[{ count: backlog, tone: "wait" }]} />
+            {resumeAt !== null && <span>{text.pause(resumeAt)}</span>}
+          </>}
         </div>
         {paced && <>
           <RequestBatch key={`in-${batchKey}`} batches={[{ count: incoming, tone: "neutral" }]} />
-          <div className="rate-limiting-node">
-            <strong>{text.queue}</strong>
+          <div className="rate-limiting-node rate-limiting-sender">
+            <strong>{text.sender}</strong>
             <span>{text.ingress}: {incoming}</span>
             <span>{text.pace}: {pace}</span>
-            <span>{text.backlog}: {paced.backlog}</span>
-            <RequestDots key={`queued-${batchKey}`} settleAfter={incoming ? 1 : undefined} batches={[{ count: paced.backlog, tone: "wait" }]} />
+            <span>{text.sent}: {sent}</span>
+            <div className="rate-limiting-queue">
+              <strong>{text.queue}: {backlog}</strong>
+              <RequestDots key={`queued-${batchKey}`} settleAfter={incoming ? 1 : undefined}
+                batches={[{ count: backlog - rejected, tone: "wait" }]} />
+              {rejection && <RequestDots key={`retry-${batchKey}`} settleAfter={returnSettled}
+                batches={[{ count: rejected, tone: "wait" }]} />}
+            </div>
+            {resumeAt !== null && <span>{text.pause(resumeAt)}</span>}
           </div>
         </>}
-        <RequestBatch key={`send-${batchKey}`} stage={paced && incoming ? 1 : 0} batches={[{ count: sent, tone: "neutral" }]} />
-        <div className="rate-limiting-node">
-          <strong>{text.backend}</strong>
-          <span>{paused ? text.paused : text.release}: {sent}</span>
-          <span>{text.accepted}: {accepted}</span>
-          <RequestDots key={`accepted-${batchKey}`} settleAfter={paced && incoming ? 2 : 1} batches={[{ count: accepted, tone: "good" }]} />
+        <div className="rate-limiting-link">
+          <RequestBatch key={`send-${batchKey}`} stage={sendStage} batches={[{ count: sent, tone: "neutral" }]} />
+          {rejection && <RequestBatch key={`return-${batchKey}`} stage={responseStage} returning batches={[{ count: rejected, tone: "bad" }]} />}
         </div>
-        {rejection && <>
-          <RequestBatch key={`out-${batchKey}`} stage={paced && incoming ? 2 : 1} batches={[{ count: rejected, tone: "bad" }]} />
-          <div className="rate-limiting-node rate-limiting-rejection">
-            <strong className="bad">{text.rejected}: {rejected}</strong>
-            <RequestDots key={`rejected-${batchKey}`} settleAfter={paced && incoming ? 3 : 2} batches={[{ count: rejected, tone: "bad" }]} />
-            <code>Retry-After: {rejection.retryAfter}</code>
+        <div className="rate-limiting-node rate-limiting-backend">
+          <strong>{text.backend}</strong>
+          <strong>{text.delivered}: {delivered} / {offered}</strong>
+          <span>{text.received}: {sent}</span>
+          <div className="rate-limiting-results">
+            <div className="good">
+              <strong>{text.accepted}: {accepted}</strong>
+              <RequestDots key={`accepted-${batchKey}`} settleAfter={responseStage} batches={[{ count: accepted, tone: "good" }]} />
+            </div>
+            <div className={rejection ? "bad" : "muted"}>
+              <strong>{text.rejected}: {rejected}</strong>
+              <RequestDots key={`rejected-${batchKey}`} settleAfter={responseStage} batches={[{ count: rejected, tone: "bad" }]} />
+              {rejection && <code>Retry-After: {rejection.retryAfter}</code>}
+            </div>
           </div>
-        </>}
+        </div>
       </figure>
       <dl className="metrics">
-        <div><dt>{text.sent}</dt><dd>{sent}</dd></div>
-        <div><dt>{text.accepted}</dt><dd>{accepted}</dd></div>
-        <div><dt>{text.delivered}</dt><dd>{delivered}</dd></div>
-        <div><dt>{text.rejected}</dt><dd>{rejection?.count ?? 0}</dd></div>
-        {paced ? <>
-          <div><dt>{text.backlog}</dt><dd>{paced.backlog}</dd></div>
-          <div><dt>{text.wait}</dt><dd>{text.requestSeconds(paced.queueWait)}</dd></div>
-        </> : <div><dt>{text.dropped}</dt><dd>{snapshot.direct.dropped}</dd></div>}
+        <div><dt>{text.totalSent}</dt><dd>{totalSent}</dd></div>
+        <div><dt>{text.totalRejected}</dt><dd>{totalRejected}</dd></div>
+        <div><dt>{text.completed}</dt><dd>{completedAt === null ? "—" : text.seconds(completedAt)}</dd></div>
+        <div><dt>{text.backlog}</dt><dd>{backlog}</dd></div>
+        <div><dt>{text.wait}</dt><dd>{text.requestSeconds(queueWait)}</dd></div>
       </dl>
-      {paced && paced.resumeAt !== null && <p className="wait">{text.pause(paced.resumeAt)}</p>}
     </Card>
   );
 }
@@ -155,7 +208,7 @@ export function RateLimitingDemo({ language }: { language: Language }) {
   const [run, setRun] = useState(0);
   const frames = simulateRateLimiting(config);
   const snapshot = frames[second];
-  const { time, capacity, paced } = snapshot;
+  const { time, capacity, direct, paced } = snapshot;
   const finished = second === frames.length - 1;
   const reset = () => {
     setSecond(0);
@@ -203,9 +256,7 @@ export function RateLimitingDemo({ language }: { language: Language }) {
           <strong>{text.time(time)}</strong>
         </div>
         {finished && <p>{text.done}</p>}
-        <p className="sr-only" role="status">{text.status(time, paced.sent, paced.backlog)} {
-          paced.resumeAt !== null ? text.pause(paced.resumeAt) : finished ? text.done : ""
-        }</p>
+        <p className="sr-only" role="status">{text.status(time, direct.delivered, paced.delivered, config.offered)} {finished && text.done}</p>
       </Card>
       <p className="muted">{text.budget(capacity)}</p>
       <div className="comparison">
@@ -214,7 +265,14 @@ export function RateLimitingDemo({ language }: { language: Language }) {
       </div>
       <Card as="section" className="panel observation">
         <h3>{text.tradeoff}</h3>
+        {direct.completedAt !== null && paced.completedAt !== null &&
+          <p><strong>{text.outcome(direct.totalSent, paced.totalSent, direct.completedAt, paced.completedAt)}</strong></p>}
         <p>{text.explanation}</p>
+      </Card>
+      <Card as="section" className="panel lane">
+        <h3>{text.comparison}</h3>
+        <p>{text.rateDifference}</p>
+        <p><a href="#/patterns/queue-based-load-leveling">{text.queuePattern}</a>{language === "en" && " "}{text.queueDifference}</p>
       </Card>
     </div>
   );

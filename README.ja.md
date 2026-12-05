@@ -16,7 +16,7 @@
 | `/#/patterns/circuit-breaker` | 呼び出し元からの再試行を追い、API 復旧後も自動の試験リクエストが成功するまで遮断が続く理由を確認 |
 | `/#/patterns/bulkhead` | レポートと、その1秒後に到着する注文確定を両方式のプールへ送り、経路と待ち時間を比較 |
 | `/#/patterns/throttling` | 超過分がどこで止まり、下流の安全枠がどう守られるか |
-| `/#/patterns/rate-limiting` | 送信側で要求を待たせて少しずつ送り、バックエンドでの拒否を減らす方法 |
+| `/#/patterns/rate-limiting` | 同じ要求を一括送信して再送する場合と、送信前にペースを制御する場合の API 呼び出し回数・429・全件受理時刻を比較 |
 | `/#/patterns/queue-based-load-leveling` | 時間差で進むリクエストの球を追い、ワーカーでのタイムアウトと、キューでの待ち・入口での拒否を比較 |
 
 レジリエンス系6件の Azure 構成図は日英両対応で、[MS Icons のソース](https://github.com/DanielBradley1/msicons/tree/3d57443ed4445be9465ee2fee6a6ce6fd02cf90c/msicons/public/icons)に掲載されている Azure サービスアイコンを改変せず使用しています。これらの素材には、アプリのライセンスではなく [Microsoft の Azure アイコン利用条件](https://learn.microsoft.com/ja-jp/azure/architecture/icons/#icon-terms)が適用されます。

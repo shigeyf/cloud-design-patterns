@@ -2,25 +2,27 @@ import { describe, expect, it } from "vitest";
 import { backendCapacity, defaultRateLimitingConfig, simulateRateLimiting } from "./model";
 
 describe("rate limiting", () => {
-  it("paces an oversized burst through the same backend instead of rejecting queued work", () => {
-    const frames = simulateRateLimiting({ ...defaultRateLimitingConfig, pace: 4 });
+  it("delivers the same burst at the same time with fewer API calls when pacing matches capacity", () => {
+    const frames = simulateRateLimiting(defaultRateLimitingConfig);
     expect(frames.map(frame => frame.capacity)).toEqual([backendCapacity, backendCapacity, backendCapacity]);
-    expect(frames[0].direct).toEqual({
-      sent: 10, accepted: 4, rejection: { count: 6, status: 429, retryAfter: 1 }, delivered: 4, dropped: 6,
-    });
     expect(frames.map(({ direct, paced }) => [
-      direct.sent, paced.sent, paced.backlog, paced.delivered, paced.queueWait, paced.rejection,
+      direct.sent, direct.accepted, direct.rejection, paced.sent, paced.backlog, paced.rejection,
     ])).toEqual([
-      [10, 4, 6, 4, 0, null],
-      [0, 4, 2, 8, 6, null],
-      [0, 2, 0, 10, 8, null],
+      [10, 4, { count: 6, status: 429, retryAfter: 1 }, 4, 6, null],
+      [6, 4, { count: 2, status: 429, retryAfter: 1 }, 4, 2, null],
+      [2, 2, null, 2, 0, null],
     ]);
+    expect(frames.at(-1)?.direct).toMatchObject({ delivered: 10, totalSent: 18, totalRejected: 8, completedAt: 2, backlog: 0 });
+    expect(frames.at(-1)?.paced).toMatchObject({ delivered: 10, totalSent: 10, totalRejected: 0, completedAt: 2, queueWait: 8 });
   });
 
   it("retains work after an imposed 429 and sends nothing until Retry-After expires", () => {
     const frames = simulateRateLimiting({ offered: 5, pace: 3, imposeCooldown: true });
     expect(frames[0].direct.rejection).toEqual({ count: 5, status: 429, retryAfter: 2 });
     expect(frames[0].paced.rejection).toEqual({ count: 3, status: 429, retryAfter: 2 });
+    expect(frames.map(({ direct }) => [direct.sent, direct.backlog, direct.resumeAt])).toEqual([
+      [5, 5, 2], [0, 5, 2], [5, 1, 3], [1, 0, null],
+    ]);
     expect(frames.map(({ time, capacity, paced }) => [
       time, capacity, paced.sent, paced.accepted, paced.backlog, paced.resumeAt, paced.queueWait,
     ])).toEqual([
@@ -30,7 +32,7 @@ describe("rate limiting", () => {
       [3, backendCapacity, 2, 2, 0, null, 12],
     ]);
     expect(frames.at(-1)?.paced.delivered).toBe(5);
-    expect(frames.at(-1)?.direct.dropped).toBe(5);
+    expect(frames.at(-1)?.direct).toMatchObject({ delivered: 5, totalSent: 11, totalRejected: 6, completedAt: 3 });
   });
 
   it("adds queue delay when pacing below available backend capacity", () => {
@@ -40,6 +42,8 @@ describe("rate limiting", () => {
     expect(slower.map(frame => frame.paced.backlog)).toEqual([2, 0]);
     expect(slower.at(-1)?.paced.queueWait).toBe(2);
     expect(slower[0].direct).toEqual(faster[0].direct);
+    expect(slower.at(-1)?.direct).toMatchObject({ sent: 0, totalSent: 4, completedAt: 0 });
+    expect(slower.at(-1)?.paced).toMatchObject({ totalSent: 4, completedAt: 1 });
   });
 
   it("does not report a 429 or pause when no requests are sent during the imposed cooldown", () => {
