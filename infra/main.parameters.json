@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": {
+      "value": "${AZURE_ENV_NAME}"
+    },
+    "location": {
+      "value": "${AZURE_LOCATION}"
+    },
+    "staticWebAppLocation": {
+      "value": "${AZURE_STATIC_WEB_APP_LOCATION=}"
+    },
+    "staticWebAppSku": {
+      "value": "${AZURE_STATIC_WEB_APP_SKU=Free}"
+    },
+    "resourceGroupName": {
+      "value": "${AZURE_RESOURCE_GROUP=}"
+    },
+    "staticWebAppName": {
+      "value": "${AZURE_STATIC_WEB_APP_NAME=}"
+    },
+    "staticWebAppCustomDomain": {
+      "value": "${AZURE_STATIC_WEB_APP_CUSTOM_DOMAIN=}"
+    }
+  }
+}

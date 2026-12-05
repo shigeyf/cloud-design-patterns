@@ -5,6 +5,11 @@ tmp/*
 */tmp
 */tmp/*
 
+node_modules/
+dist/
+coverage/
+.azure/
+
 # =============================
 # Python.gitignore
 # Recommended .gitignore for Python projects
@@ -29,6 +34,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!/app/src/lib/
 lib64/
 parts/
 sdist/
