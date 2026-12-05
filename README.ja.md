@@ -97,6 +97,8 @@ CI は `dev` への push と、`dev` / `main` をマージ先とする PR で動
 
 `.github/scripts/deployment-checks.mjs` は、展開前の設定値検証、プロビジョニング直後の Static Web App が `azd-service-name` タグで検索可能になるまでの待機、展開後の配信確認だけを行います。リソースやアプリの展開自体は AZD が行います。
 
+リソース検索用の認証トークンは、`azd auth token --output json` で JSON 出力を明示し、その `token` フィールドから取得します。AZD の既定出力は JSON ではなくトークン文字列です。出力形式が不正、またはトークンがない場合は展開を停止し、解析・検証エラーに取得した内容を含めません。
+
 非公開での CD テストは、`main` を選択した手動実行（`workflow_dispatch`）で行います。非公開の間は `main` への push でも検証までに留め、展開ジョブはスキップします。公開後は `main` への push でも展開でき、手動実行も継続できます。`main` 以外の手動実行では検証・展開を行いません。
 
 展開対象のコミット自体を共通 CI で再検証し、Environment に設定されている保護ルールを通過後、OIDC で認証して `azd provision` を実行し、タグ付き Static Web App が Azure のリソース検索に表示されるまで最大5分待ってから `azd deploy web` を実行します。同じ本番環境への同時展開を防ぎ、進行中の展開は後続 push で強制中断しません。成功時は Job Summary に URL を表示し、そのビルドの HTML・JavaScript・CSS の配信を確認します。PR プレビュー展開は行いません。
