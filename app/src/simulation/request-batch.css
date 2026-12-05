@@ -1,0 +1,47 @@
+.request-dots {
+  display: grid;
+  grid-template-columns: repeat(5, .5rem);
+  justify-content: center;
+  gap: .2rem;
+}
+.request-dots:empty { display: none; }
+.request-dot { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+.request-dot.neutral { color: var(--muted); }
+.request-batch {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  height: 3rem;
+  color: var(--control);
+  background: linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+.request-batch::after {
+  content: "";
+  position: absolute;
+  bottom: .1rem;
+  width: .38rem;
+  height: .38rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.request-batch .request-dots { visibility: hidden; position: absolute; z-index: 1; }
+.motion-enabled .request-batch .request-dots {
+  animation: request-batch-travel 680ms ease-in-out both;
+}
+.request-batch-return::after { top: .1rem; bottom: auto; transform: rotate(225deg); }
+.motion-enabled .request-batch-return .request-dots { animation-direction: reverse; }
+.motion-enabled .request-batch-stage-1 .request-dots { animation-delay: 680ms; }
+.motion-enabled .request-batch-stage-2 .request-dots { animation-delay: 1360ms; }
+.motion-enabled :is(.request-dots-settle-1, .request-dots-settle-2, .request-dots-settle-3) {
+  animation: request-batch-settle 120ms ease-out both;
+}
+.motion-enabled .request-dots-settle-1 { animation-delay: 680ms; }
+.motion-enabled .request-dots-settle-2 { animation-delay: 1360ms; }
+.motion-enabled .request-dots-settle-3 { animation-delay: 2040ms; }
+@keyframes request-batch-settle { from { opacity: 0; } to { opacity: 1; } }
+@keyframes request-batch-travel {
+  0% { top: 0; opacity: 0; visibility: visible; }
+  15%, 85% { opacity: 1; }
+  100% { top: 100%; transform: translateY(-100%); opacity: 0; visibility: hidden; }
+}

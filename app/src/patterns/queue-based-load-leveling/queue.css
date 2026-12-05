@@ -9,6 +9,14 @@
 
 .queue-demo .traffic p { flex-basis: 100%; }
 
+@media (width > 51rem) {
+  .queue-demo .comparison { row-gap: .45rem; }
+  .queue-demo .lane {
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+  }
+}
+
 .queue-demo .queue-depth-trace {
   display: grid;
   gap: .35rem;
@@ -51,3 +59,4 @@
 @media (max-width: 24rem) {
   .queue-demo .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.queue-demo .diagram .queue-worker-overloaded { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-width: 3; }

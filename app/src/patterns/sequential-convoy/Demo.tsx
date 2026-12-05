@@ -1,3 +1,8 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -35,13 +40,13 @@ export function SequentialConvoyDemo() {
     setTick(current => current + 1);
   };
   return <div className="demo convoy-demo">
-    <section className="panel specialized-controls">
-      <label>並列ワーカー数<input type="range" min="1" max="3" value={workers} onChange={e => setWorkers(+e.currentTarget.value)} /><strong>{workers}</strong></label>
-      <label>遅いセッション<select value={slow ?? ""} onChange={e => setSlow((e.currentTarget.value || null) as typeof slow)}>
-        <option value="">なし</option><option value="A">Order A</option><option value="B">Order B</option><option value="C">Order C</option>
-      </select></label>
-      <div className="button-row"><button className="primary" onClick={advance}>1ステップ処理</button><button onClick={() => { setSessions(fresh()); setTick(0); setProcessed([]); }}>リセット</button></div>
-    </section>
+    <Card as="section" className="panel specialized-controls">
+      <Label>並列ワーカー数<Input type="range" min="1" max="3" value={workers} onChange={e => setWorkers(+e.currentTarget.value)} /><strong>{workers}</strong></Label>
+      <Label>遅いセッション<NativeSelect value={slow ?? ""} onChange={e => setSlow((e.currentTarget.value || null) as typeof slow)}>
+        <NativeSelectOption value="">なし</NativeSelectOption><NativeSelectOption value="A">Order A</NativeSelectOption><NativeSelectOption value="B">Order B</NativeSelectOption><NativeSelectOption value="C">Order C</NativeSelectOption>
+      </NativeSelect></Label>
+      <div className="button-row"><Button onClick={advance}>1ステップ処理</Button><Button variant="outline" onClick={() => { setSessions(fresh()); setTick(0); setProcessed([]); }}>リセット</Button></div>
+    </Card>
     <div className="convoy-board">
       {(["A", "B", "C"] as const).map((session, laneIndex) => <section className={`convoy-lane convoy-${session} ${slow === session ? "convoy-slow" : ""}`} key={session}>
         <h3>Order {session}</h3>
@@ -53,6 +58,6 @@ export function SequentialConvoyDemo() {
         <div className="convoy-worker"><strong>Worker {Math.min(laneIndex + 1, workers)}</strong><span>{slow === session && tick === 0 ? "遅延中" : sessions[session].length ? "先頭だけ処理" : "完了"}</span></div>
       </section>)}
     </div>
-    <section className="panel observation"><h3>順序と並列性を同時に保つ</h3><p>Order B が遅れても Order A / C の先頭メッセージは進みます。一方、B-2 は B-1 が完了するまで B列から出せません。</p></section>
+    <Card as="section" className="panel observation"><h3>順序と並列性を同時に保つ</h3><p>Order B が遅れても Order A / C の先頭メッセージは進みます。一方、B-2 は B-1 が完了するまで B列から出せません。</p></Card>
   </div>;
 }

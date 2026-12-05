@@ -1,5 +1,13 @@
 export type Language = "ja" | "en";
 
+export function resolveLanguage(preferences: readonly string[]): Language {
+  for (const preference of preferences) {
+    const primary = preference.split("-", 1)[0].toLowerCase();
+    if (primary === "ja" || primary === "en") return primary;
+  }
+  return "ja";
+}
+
 export const appName = "Cloud Design Patterns Lab";
 
 export const appText = {
@@ -13,13 +21,15 @@ export const appText = {
     back: "パターン一覧",
     objectives: "このデモで学ぶこと",
     demo: "操作デモ",
-    motion: "リクエストの動きを表示",
+    reducedMotion: "端末の「動きを減らす」設定に従い、アニメーションを省略しています。",
     architecture: "Azure での構成例",
     notes: "設計上の注意と参考資料",
     legacy: "このパターンのデモと解説は現在、日本語のみです。",
     notFound: "パターンが見つかりません",
     choose: "一覧から学習するパターンを選んでください。",
-    themeLabel: "表示モード",
+    languageLabel: "言語",
+    repositoryLabel: "GitHub リポジトリを開く（新しいタブ）",
+    themeToggle: (current: string, next: string) => `表示モード：${current}。${next}に切り替え`,
     themes: { system: "端末設定", light: "ライト", dark: "ダーク" },
   },
   en: {
@@ -32,23 +42,26 @@ export const appText = {
     back: "Pattern catalog",
     objectives: "What you’ll learn",
     demo: "Interactive demo",
-    motion: "Animate requests",
+    reducedMotion: "Animations are omitted because your device is set to reduce motion.",
     architecture: "Example Azure architecture",
     notes: "Design considerations and references",
     legacy: "This pattern’s demo and explanation are currently available in Japanese only.",
     notFound: "Pattern not found",
     choose: "Choose a pattern from the catalog to get started.",
-    themeLabel: "Theme",
+    languageLabel: "Language",
+    repositoryLabel: "Open the GitHub repository (new tab)",
+    themeToggle: (current: string, next: string) => `Theme: ${current}. Switch to ${next}`,
     themes: { system: "System", light: "Light", dark: "Dark" },
   },
 } satisfies Record<Language, AppText>;
 
 type AppText = {
   [key in "heading" | "lead" | "resilience" | "search" | "back" | "objectives" |
-    "demo" | "motion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "themeLabel"]: string;
+    "demo" | "reducedMotion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel" | "repositoryLabel"]: string;
 } & {
   count: (count: number) => string;
   shown: (count: number) => string;
+  themeToggle: (current: string, next: string) => string;
   themes: Record<"system" | "light" | "dark", string>;
 };
 

@@ -1,54 +1,79 @@
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useEffect, useState } from "react";
 import type { Language } from "../../app/language";
-import { defaultThrottlingConfig, simulateThrottling, type ThrottlingConfig } from "./model";
+import { RequestBatch, RequestDots } from "../../simulation/RequestBatch";
+import { revealRequestFlow } from "../../simulation/revealRequestFlow";
+import {
+  advanceThrottling, defaultThrottlingConfig, initialThrottlingState,
+  type BackendProgress, type ThrottlingConfig, type ThrottlingState,
+} from "./model";
 import "./demo.css";
 
 const copy = {
   ja: {
-    instructions: "各レーンで、同じ件数の要求が時間窓の開始時に一斉に到着します。設定を変えると新しいバーストを送信します。同じ条件でもう一度送ることもできます。",
+    instructions: "「開始」で1秒目の要求を送ります。「1秒進めて送信」は、次の秒に同じ件数を追加します。下流は毎秒、処理能力の件数まで処理し、未処理分を次の秒へ持ち越します。「送信せず1秒進める」で、残った要求が減る様子を確認できます。球1個が要求1件です。",
     offered: "一斉に送る件数",
-    capacity: "下流の安全容量（1 窓あたりの件数）",
-    window: "時間窓の長さ",
+    capacity: "下流の処理能力（件／秒）",
     unprotected: "スロットリングなし",
     protected: "サーバーでスロットリング",
-    allForwarded: "受け付け側では制限しません。容量を超えた要求も下流に届きますが、下流の処理結果はここでは判定しません。",
+    allForwarded: "全件を下流へ転送します。毎秒の到着が処理能力を超えると、未処理要求が蓄積します。",
     protectedFlow: "受け付け側が安全容量までを下流に転送し、超過分はその場で拒否します。",
     forwarded: "下流へ転送",
-    excess: "容量を超えて下流に到着",
-    headroom: "下流の残り枠",
+    pending: "未処理要求",
+    processed: "この秒に処理",
+    totalProcessed: "累計処理件数",
+    totalRejected: "累計拒否件数",
+    arriving: "送信中",
+    processing: "処理中",
+    settled: "この秒の処理完了",
     rejected: "下流に届かず拒否",
-    replay: "同じバーストを再送",
-    burst: (number: number) => `バースト ${number}`,
+    start: "開始",
+    ready: "未開始",
+    next: "1秒進めて送信",
+    drain: "送信せず1秒進める",
+    reset: "リセット",
+    second: (number: number) => `${number} 秒目`,
     caller: "呼び出し元",
     flow: "バーストの経路",
     admission: "受け付け境界",
     passThrough: "受け付け制限なし",
-    backend: "下流 API",
+    backend: "バックエンド API",
     rejectPath: "拒否された要求",
     requests: (count: number) => `${count} 件`,
     noRejection: "容量内のため拒否なし。Retry-After も返しません。",
-    retryAfter: (seconds: number) => `次の時間窓まで ${seconds} 秒待つように案内します。再送はこのデモでは行いません。`,
-    seconds: (value: number) => `${value} 秒`,
-    budget: (value: number) => `下流の安全容量は両レーンとも 1 窓あたり ${value} 件`,
-    tradeoff: "下流の負荷と呼び出し側の待ち",
-    explanation: "下流への余分な呼び出しを防ぐ代わりに、過剰分の呼び出し元にエラーが返ります。サーバーは拒否分をキューに保持しません。時間窓が切り替わっても、再送が成功する保証はありません。",
-    status: (forwarded: number, rejected: number) => `スロットリング: ${forwarded} 件を下流へ転送、${rejected} 件を拒否。`,
+    retryAfter: (seconds: number) => `再送する場合の最短待ち時間は ${seconds} 秒です。`,
+    budget: (value: number) => `下流の処理能力は両レーンとも ${value} 件／秒`,
+    tradeoff: "超過分を拒否して、受理した処理を守る",
+    explanation: "処理能力を超える到着が続くと、スロットリングなしでは未処理要求が増え続けます。ありでは、その秒の超過分を入口で拒否し、下流に持ち越す仕事を抑えます。送信を止めても、既に下流へ届いた要求は処理されるまで残ります。",
+    status: (direct: number, guarded: number, rejected: number) =>
+      `未処理要求: スロットリングなし ${direct} 件、あり ${guarded} 件。累計拒否 ${rejected} 件。`,
   },
   en: {
-    instructions: "The same burst arrives in both lanes at the start of a time window. Changing a setting sends a new burst. You can also replay the same burst.",
+    instructions: "Start sends requests in the first second. Advance and send adds the same number in the next second. The backend processes up to its capacity each second and carries unfinished work forward. Advance without sending shows the remaining work draining. Each dot is one request.",
     offered: "Requests in the burst",
-    capacity: "Safe backend capacity (requests per window)",
-    window: "Window length",
+    capacity: "Backend processing capacity (requests per second)",
     unprotected: "Without throttling",
     protected: "Server-side throttling",
-    allForwarded: "The server passes all requests through, including any above safe capacity. This lane does not predict the backend response.",
+    allForwarded: "Forward every request. When arrivals per second exceed processing capacity, unfinished requests accumulate.",
     protectedFlow: "The server forwards up to safe capacity and rejects excess requests at the door.",
     forwarded: "Forwarded to backend",
-    excess: "Reached backend above capacity",
-    headroom: "Remaining backend slots",
+    pending: "Unfinished requests",
+    processed: "Processed this second",
+    totalProcessed: "Processed so far",
+    totalRejected: "Total rejected",
+    arriving: "Sending",
+    processing: "Processing",
+    settled: "Second completed",
     rejected: "Rejected before backend",
-    replay: "Replay burst",
-    burst: (number: number) => `Burst ${number}`,
+    start: "Start",
+    ready: "Not started",
+    next: "Advance and send",
+    drain: "Advance without sending",
+    reset: "Reset",
+    second: (number: number) => `Second ${number}`,
     caller: "Caller",
     flow: "Burst route",
     admission: "Admission boundary",
@@ -57,56 +82,63 @@ const copy = {
     rejectPath: "Rejected work",
     requests: (count: number) => `${count} requests`,
     noRejection: "Within capacity: no rejections and no Retry-After header.",
-    retryAfter: (seconds: number) => `Callers are asked to wait ${seconds} s until the next window. This demo does not resend requests.`,
-    seconds: (value: number) => `${value} s`,
-    budget: (value: number) => `Same safe backend capacity in both lanes: ${value} requests per window`,
-    tradeoff: "Backend load versus caller wait",
-    explanation: "The server avoids excess backend calls at the cost of returning errors to some callers. It does not queue rejected work. A new window does not guarantee that a retry will succeed.",
-    status: (forwarded: number, rejected: number) => `With throttling: ${forwarded} forwarded to backend, ${rejected} rejected.`,
+    retryAfter: (seconds: number) => `Minimum wait before retrying: ${seconds} s.`,
+    budget: (value: number) => `Same backend processing capacity in both lanes: ${value} requests per second`,
+    tradeoff: "Reject excess work to protect admitted requests",
+    explanation: "When arrivals keep exceeding processing capacity, unfinished requests keep growing without throttling. With throttling, admission rejects each second's excess to limit work carried forward. Stopping new sends does not remove requests already at the backend; they remain until processed.",
+    status: (direct: number, guarded: number, rejected: number) =>
+      `Unfinished requests: ${direct} without throttling, ${guarded} with throttling. Total rejected: ${rejected}.`,
   },
 } satisfies Record<Language, unknown>;
 
 const bursts = Array.from({ length: 16 }, (_, index) => index);
 const capacities = Array.from({ length: 10 }, (_, index) => index + 1);
-const windows = [1, 2, 5];
 type ThrottlingText = typeof copy[Language];
 
-function FlowTrack({ active, rejected = false }: { active: boolean; rejected?: boolean }) {
-  return (
-    <span className={`throttling-track${rejected ? " throttling-reject-track" : ""}`} aria-hidden="true">
-      {active && <i />}
-    </span>
-  );
-}
-
-function AdmissionFlow({ offered, forwarded, rejected, burst, text }: {
+function AdmissionFlow({ offered, forwarded, rejected, step, work, previousPending, arrived, settled, onArrival, text }: {
   offered: number;
   forwarded: number;
   rejected?: number;
-  burst: number;
+  step: number;
+  work: BackendProgress;
+  previousPending: number;
+  arrived: boolean;
+  settled: boolean;
+  onArrival?: () => void;
   text: ThrottlingText;
 }) {
+  const pending = !arrived ? previousPending : settled ? work.pending : previousPending + forwarded;
+  const visiblePending = Math.min(pending, 20);
   return (
-    <figure className="throttling-flow" aria-label={text.flow}>
+    <figure className="throttling-flow" aria-label={text.flow} data-request-flow={rejected !== undefined ? "primary" : "baseline"}>
       <div className="throttling-node">
         <strong>{text.caller}</strong><span>{text.requests(offered)}</span>
+        <RequestDots batches={[{ count: offered, tone: "neutral" }]} />
       </div>
-      <FlowTrack key={`arrivals-${burst}`} active={offered > 0} />
+      <RequestBatch key={`arrivals-${step}`} batches={[{ count: offered, tone: "neutral" }]} />
       <div className={`throttling-node${rejected !== undefined ? " throttling-boundary" : ""}`}>
         <strong>{rejected === undefined ? text.passThrough : text.admission}</strong>
       </div>
       <div className={`throttling-branches${rejected !== undefined ? " throttling-fork" : ""}`}>
         <div className="throttling-branch">
-          <FlowTrack key={`forwarded-${burst}`} active={forwarded > 0} />
-          <div className="throttling-node">
+          <RequestBatch key={`forwarded-${step}`} stage={1} batches={[{ count: forwarded, tone: "neutral" }]} onArrival={onArrival} />
+          <div className="throttling-node throttling-backend">
             <strong>{text.backend}</strong><span>{text.forwarded}: {forwarded}</span>
+            <strong className="throttling-pending">{text.pending}: {pending}</strong>
+            <div className="throttling-pending-dots">
+              <RequestDots batches={[{ count: visiblePending, tone: "wait" }]} />
+              <span>{pending > visiblePending && `+${text.requests(pending - visiblePending)}`}</span>
+            </div>
+            <span>{text.processing}: {arrived && !settled ? work.processed : 0}</span>
+            <span className="throttling-processed">{text.processed}: {settled ? work.processed : 0}</span>
           </div>
         </div>
         {rejected !== undefined && (
           <div className="throttling-branch">
-            <FlowTrack key={`rejected-${burst}`} active={rejected > 0} rejected />
+            <RequestBatch key={`rejected-${step}`} stage={1} batches={[{ count: rejected, tone: "bad" }]} />
             <div className="throttling-node throttling-reject">
               <strong>{text.rejectPath}</strong><span>{text.requests(rejected)}{rejected > 0 && " · 429"}</span>
+              <RequestDots key={`blocked-${step}`} settleAfter={2} batches={[{ count: rejected, tone: "bad" }]} />
             </div>
           </div>
         )}
@@ -115,79 +147,112 @@ function AdmissionFlow({ offered, forwarded, rejected, burst, text }: {
   );
 }
 
-export function ThrottlingDemo({ language }: { language: Language }) {
+export function ThrottlingDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = copy[language];
   const [config, setConfig] = useState(defaultThrottlingConfig);
-  const [burst, setBurst] = useState(1);
-  const { capacity, unprotected, protected: guarded } = simulateThrottling(config);
+  const [frames, setFrames] = useState<{ current: ThrottlingState; previous: ThrottlingState | null }>(() => ({
+    current: initialThrottlingState(defaultThrottlingConfig), previous: null,
+  }));
+  const { current, previous } = frames;
+  const { step, offered, capacity, unprotected, protected: guarded } = current;
+  const [arrivedFrame, setArrivedFrame] = useState<ThrottlingState>();
+  const [settledFrame, setSettledFrame] = useState<ThrottlingState>();
+  const started = step > 0;
+  const arrived = reducedMotion || offered === 0 || arrivedFrame === current;
+  const settled = reducedMotion || !started || settledFrame === current;
+  const busy = !settled;
   const { rejection } = guarded;
   const retryHeader = rejection && `Retry-After: ${rejection.retryAfter}`;
-  const replay = () => setBurst(current => current + 1);
+  const reset = (settings: ThrottlingConfig) => {
+    setFrames({ current: initialThrottlingState(settings), previous: null });
+  };
   const configure = (next: ThrottlingConfig) => {
     setConfig(next);
-    replay();
+    reset(next);
   };
+  const advance = (send: boolean) => setFrames(({ current: before }) => ({
+    current: advanceThrottling(before, config, send ? config.offered : 0), previous: before,
+  }));
+  const directProcessed = settled ? unprotected.totalProcessed : previous?.unprotected.totalProcessed ?? 0;
+  const guardedProcessed = settled ? guarded.totalProcessed : previous?.protected.totalProcessed ?? 0;
+
+  useEffect(() => {
+    if (!arrived || settled) return;
+    const timer = window.setTimeout(() => setSettledFrame(current), 600);
+    return () => window.clearTimeout(timer);
+  }, [arrived, settled, current]);
 
   return (
     <div className="demo throttling-learning">
-      <div className="panel settings">
+      <Card className="panel settings">
         <p>{text.instructions}</p>
         <div className="field-grid">
-          <label className="field">
+          <Label className="field">
             {text.offered}
-            <select value={config.offered} onChange={event => configure({ ...config, offered: Number(event.currentTarget.value) })}>
-              {bursts.map(count => <option key={count}>{count}</option>)}
-            </select>
-          </label>
-          <label className="field">
+            <NativeSelect value={config.offered} onChange={event => configure({ ...config, offered: Number(event.currentTarget.value) })}>
+              {bursts.map(count => <NativeSelectOption key={count}>{count}</NativeSelectOption>)}
+            </NativeSelect>
+          </Label>
+          <Label className="field">
             {text.capacity}
-            <select value={config.capacity} onChange={event => configure({ ...config, capacity: Number(event.currentTarget.value) })}>
-              {capacities.map(count => <option key={count}>{count}</option>)}
-            </select>
-          </label>
-          <label className="field">
-            {text.window}
-            <select value={config.windowSeconds} onChange={event => configure({ ...config, windowSeconds: Number(event.currentTarget.value) })}>
-              {windows.map(seconds => <option key={seconds} value={seconds}>{text.seconds(seconds)}</option>)}
-            </select>
-          </label>
+            <NativeSelect value={config.capacity} onChange={event => configure({ ...config, capacity: Number(event.currentTarget.value) })}>
+              {capacities.map(count => <NativeSelectOption key={count}>{count}</NativeSelectOption>)}
+            </NativeSelect>
+          </Label>
         </div>
         <div className="button-row">
-          <button type="button" className="primary" onClick={replay}>{text.replay}</button>
-          <strong>{text.burst(burst)}</strong>
+          <Button type="button" disabled={busy} onClick={event => {
+            revealRequestFlow(event.currentTarget);
+            advance(true);
+          }}>{started ? text.next : text.start}</Button>
+          <Button variant="outline" type="button" disabled={!started || busy} onClick={event => {
+            revealRequestFlow(event.currentTarget);
+            advance(false);
+          }}>{text.drain}</Button>
+          <Button variant="outline" type="button" onClick={() => reset(config)}>{text.reset}</Button>
+          <strong>{started ? text.second(step) : text.ready}</strong>
+          {started && <span className="throttling-phase">{settled ? text.settled : arrived ? text.processing : text.arriving}</span>}
         </div>
-        <p className="sr-only" role="status">{text.burst(burst)}. {text.status(guarded.forwarded, rejection?.count ?? 0)} {retryHeader}</p>
-      </div>
+        <p className="sr-only" role="status">
+          {started ? `${text.second(step)}. ${settled
+            ? text.status(unprotected.pending, guarded.pending, guarded.totalRejected)
+            : arrived ? text.processing : text.arriving}` : text.ready}
+        </p>
+      </Card>
       <p className="muted">{text.budget(capacity)}</p>
       <div className="comparison">
-        <section className="panel lane">
+        <Card as="section" className="panel lane throttling-lane">
           <h3>{text.unprotected}</h3>
           <p>{text.allForwarded}</p>
-          <AdmissionFlow offered={config.offered} forwarded={unprotected.forwarded} burst={burst} text={text} />
+          <AdmissionFlow offered={offered} forwarded={unprotected.forwarded} step={step} work={unprotected}
+            previousPending={previous?.unprotected.pending ?? 0} arrived={arrived} settled={settled} text={text} />
           <dl className="metrics">
             <div><dt>{text.forwarded}</dt><dd>{unprotected.forwarded}</dd></div>
-            <div><dt>{text.excess}</dt><dd>{unprotected.aboveCapacity}</dd></div>
+            <div><dt>{text.totalProcessed}</dt><dd>{directProcessed}</dd></div>
           </dl>
-        </section>
-        <section className="panel lane">
+        </Card>
+        <Card as="section" className="panel lane throttling-lane">
           <h3>{text.protected}</h3>
           <p>{text.protectedFlow}</p>
-          <AdmissionFlow offered={config.offered} forwarded={guarded.forwarded} rejected={rejection?.count ?? 0} burst={burst} text={text} />
+          <AdmissionFlow offered={offered} forwarded={guarded.forwarded} rejected={rejection?.count ?? 0} step={step} work={guarded}
+            previousPending={previous?.protected.pending ?? 0} arrived={arrived} settled={settled}
+            onArrival={() => setArrivedFrame(current)} text={text} />
           <dl className="metrics">
             <div><dt>{text.forwarded}</dt><dd>{guarded.forwarded}</dd></div>
-            <div><dt>{text.headroom}</dt><dd>{guarded.unusedCapacity}</dd></div>
+            <div><dt>{text.totalProcessed}</dt><dd>{guardedProcessed}</dd></div>
             <div><dt>{text.rejected}</dt><dd>{rejection?.count ?? 0}</dd></div>
+            <div><dt>{text.totalRejected}</dt><dd>{arrived ? guarded.totalRejected : previous?.protected.totalRejected ?? 0}</dd></div>
           </dl>
           {rejection ? (
             <p><strong className="bad">{rejection.status} Too Many Requests</strong><br />
               <code>{retryHeader}</code> — {text.retryAfter(rejection.retryAfter)}</p>
-          ) : <p>{text.noRejection}</p>}
-        </section>
+          ) : started && <p>{text.noRejection}</p>}
+        </Card>
       </div>
-      <section className="panel observation">
+      <Card as="section" className="panel observation">
         <h3>{text.tradeoff}</h3>
         <p>{text.explanation}</p>
-      </section>
+      </Card>
     </div>
   );
 }

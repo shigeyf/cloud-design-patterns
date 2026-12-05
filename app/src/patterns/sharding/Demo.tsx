@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -20,26 +24,26 @@ export function ShardingDemo() {
     setLoads([5, 4, 3, 2, 0, 0, 0, 0].map((value, index) => index === selected && hot ? 16 : index < shardCount ? value : 0));
   const route = () => setLoads(current => current.map((value, index) => index === target ? value + 1 : value));
   return <div className="demo sharding-demo">
-    <section className="panel specialized-controls">
-      <label>シャード数<input type="range" min="2" max="8" value={count} onChange={e => {
+    <Card as="section" className="panel specialized-controls">
+      <Label>シャード数<Input type="range" min="2" max="8" value={count} onChange={e => {
         const next = +e.currentTarget.value;
         setCount(next); resetLoads(skew, next, key % next);
-      }} /><strong>{count}</strong></label>
-      <label>顧客キー<input type="number" min="0" max="99" value={key} onChange={e => {
+      }} /><strong>{count}</strong></Label>
+      <Label>顧客キー<Input type="number" min="0" max="99" value={key} onChange={e => {
         const next = +e.currentTarget.value; setKey(next); if (skew) resetLoads(true, count, next % count);
-      }} /></label>
-      <label className="inline-check"><input type="checkbox" checked={skew} onChange={e => {
+      }} /></Label>
+      <Label className="inline-check"><Input type="checkbox" checked={skew} onChange={e => {
         const enabled = e.target.checked;
         setSkew(enabled);
         resetLoads(enabled);
-      }} />Hot keyを再現</label>
-      <button className="primary" onClick={route}>要求をルーティング</button>
-      <button onClick={() => { setSkew(false); const total = loads.slice(0, count).reduce((sum, value) => sum + value, 0); setLoads(Array.from({length: 8}, (_, index) => index < count ? Math.floor((total + count - index - 1) / count) : 0)); }}>均等化</button>
-    </section>
-    <div className="shard-router panel"><strong>key % {count}</strong><span>顧客キー {key} → Shard {target}</span><i className="shard-request" /></div>
-    <div className="shard-grid">{loads.slice(0, count).map((load, index) => <section className={`shard-card panel ${index === target ? "selected" : ""} ${load >= 12 ? "hot" : ""}`} key={index}>
+      }} />Hot keyを再現</Label>
+      <Button onClick={route}>要求をルーティング</Button>
+      <Button variant="outline" onClick={() => { setSkew(false); const total = loads.slice(0, count).reduce((sum, value) => sum + value, 0); setLoads(Array.from({length: 8}, (_, index) => index < count ? Math.floor((total + count - index - 1) / count) : 0)); }}>均等化</Button>
+    </Card>
+    <Card className="shard-router panel"><strong>key % {count}</strong><span>顧客キー {key} → Shard {target}</span><i className="shard-request" /></Card>
+    <div className="shard-grid">{loads.slice(0, count).map((load, index) => <Card as="section" className={`shard-card panel ${index === target ? "selected" : ""} ${load >= 12 ? "hot" : ""}`} key={index}>
       <h3>Shard {index}</h3><div className="shard-fill" style={{ "--load": `${Math.min(100, load * 6)}%` } as React.CSSProperties}><span>{load} 件</span></div><small>{load >= 12 ? "HOT" : index === target ? "今回の宛先" : "待機"}</small>
-    </section>)}</div>
-    <section className="panel observation"><h3>{skew ? "Hot shard" : "キーで直接ルーティング"}</h3><p>各要求は分割キーから1つのシャードへ届きます。シャード間検索は全シャードへ広がるため、分割キーの設計と偏りが重要です。</p></section>
+    </Card>)}</div>
+    <Card as="section" className="panel observation"><h3>{skew ? "Hot shard" : "キーで直接ルーティング"}</h3><p>各要求は分割キーから1つのシャードへ届きます。シャード間検索は全シャードへ広がるため、分割キーの設計と偏りが重要です。</p></Card>
   </div>;
 }

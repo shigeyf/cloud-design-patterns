@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { Architecture } from "./architecture";
 import type { Language } from "./language";
 
@@ -6,7 +6,7 @@ export type PatternCopy = {
   summary: string;
   objectives: readonly string[];
   architecture: Architecture;
-  notes: readonly string[];
+  notes: readonly ReactNode[];
   references: readonly { label: string; url: string }[];
 };
 
@@ -17,7 +17,7 @@ export interface Pattern extends PatternCopy {
   category: string;
   wave: number;
   model: "stepped" | "switchable";
-  Demo: ComponentType<{ language: Language }>;
+  Demo: ComponentType<{ language: Language; reducedMotion: boolean }>;
   english?: PatternCopy;
 }
 

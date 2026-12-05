@@ -5,12 +5,25 @@ type BreakerConfig = Readonly<BreakerSettings> & { retry?: boolean };
 export const defaultBreakerSettings: BreakerConfig = { threshold: 2, cooldown: 2, outage: 5 };
 export const outageStart = 4;
 
-type Circuit =
+export type Circuit =
   | { phase: "closed"; failures: number }
   | { phase: "open"; remaining: number }
   | { phase: "half-open" };
+
+export function cooldownRemaining(nextCircuit: Circuit) {
+  if (nextCircuit.phase === "open") return nextCircuit.remaining;
+  return nextCircuit.phase === "half-open" ? 0 : null;
+}
+
 export type Outcome = "success" | "failure" | "blocked";
 export type Phase = Circuit["phase"];
+
+export function circuitDuringPlayback(start: Circuit, next: Circuit, completed: readonly Outcome[]): Circuit {
+  if (completed.length === 0) return start;
+  if (start.phase === "open") return next.phase === "half-open" ? { phase: "open", remaining: 0 } : next;
+  if (start.phase === "half-open" || completed[0] === "success") return next;
+  return { phase: "closed", failures: start.failures + completed.filter(outcome => outcome === "failure").length };
+}
 
 export type Calls = {
   last: Outcome | null;
@@ -26,6 +39,7 @@ export type BreakerState = {
   protected: Calls;
   attemptedPhase: Phase | null;
   nextCircuit: Circuit;
+  blockedAfterRecovery: number;
   attempts: { direct: readonly Outcome[]; protected: readonly Outcome[] };
 };
 
@@ -57,6 +71,7 @@ export const breakerModel: StepModel<BreakerConfig, BreakerState> = {
   initial: () => ({
     step: 0, backendDown: false, direct: emptyCalls(), protected: emptyCalls(), attemptedPhase: null,
     nextCircuit: { phase: "closed", failures: 0 },
+    blockedAfterRecovery: 0,
     attempts: { direct: [], protected: [] },
   }),
   advance(previous, settings) {
@@ -85,6 +100,7 @@ export const breakerModel: StepModel<BreakerConfig, BreakerState> = {
       protected: protectedAttempts.reduce(record, previous.protected),
       attemptedPhase: circuit.phase,
       nextCircuit,
+      blockedAfterRecovery: previous.blockedAfterRecovery + Number(firstProtected === "blocked" && !backendDown),
       attempts: { direct: directAttempts, protected: protectedAttempts },
     };
   },

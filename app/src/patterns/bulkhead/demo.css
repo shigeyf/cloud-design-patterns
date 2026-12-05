@@ -1,3 +1,52 @@
+.bulkhead-learning .field { align-content: end; }
+.bulkhead-playback { display: grid; gap: .5rem; }
+.bulkhead-flow-node {
+  padding: .3rem .5rem;
+  border: 1px solid var(--control);
+  border-radius: .4rem;
+  background: var(--inset);
+  font-weight: 650;
+  text-align: center;
+}
+.bulkhead-flow-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: .3rem;
+  text-align: center;
+  font-size: .85rem;
+}
+.bulkhead-arrival-track {
+  display: grid;
+  grid-template-rows: 1fr 4rem;
+}
+.bulkhead-arrival-track > span {
+  display: grid;
+  align-content: center;
+  padding: .2rem .125rem;
+  border-block-end: 2px solid currentColor;
+  line-height: 1.3;
+}
+.bulkhead-arrival-track[aria-current="step"] > span {
+  background: var(--inset);
+}
+.bulkhead-arrival-track .request-batch { height: auto; color: inherit; }
+.bulkhead-arrival-track .request-dots { gap: .125rem; }
+.bulkhead-flow-side { grid-column: span 2; }
+.bulkhead-flow-grid .bulkhead-flow-node { display: grid; place-items: center; padding-inline: .125rem; line-height: 1.35; }
+.bulkhead-dedicated-pools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .2rem .3rem;
+}
+.bulkhead-dedicated-pools .bulkhead-flow-node { border-color: currentColor; }
+.bulkhead-dedicated-pools strong {
+  grid-column: 1 / -1;
+  border: 1px solid var(--control);
+  border-block-start: 0;
+  border-radius: 0 0 .4rem .4rem;
+  padding-inline: .125rem;
+}
+.bulkhead-arrival-result { padding-block-start: .4rem; }
 .bulkhead-learning .bulkhead-workload h4 { margin: 0; }
 .bulkhead-learning .bulkhead-workload + .bulkhead-workload {
   border-block-start: 1px solid var(--line);
@@ -25,14 +74,6 @@
 .bulkhead-learning .bulkhead-slot-idle { border-style: dashed; }
 .bulkhead-learning .bulkhead-slot-normal { border-color: var(--wait); background: var(--wait-tint); }
 .bulkhead-learning .bulkhead-slot-critical { border-color: var(--good); background: var(--good-tint); }
-.bulkhead-learning .bulkhead-waiting,
-.bulkhead-learning .bulkhead-waiting-jobs { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
-.bulkhead-learning .bulkhead-waiting-jobs i {
-  width: .65rem;
-  height: .65rem;
-  border: 2px solid var(--wait);
-  border-radius: .15rem;
-}
 .motion-enabled .bulkhead-learning .bulkhead-slot-started { animation: bulkhead-slot-start 330ms ease-out; }
 .motion-disabled .bulkhead-learning .bulkhead-slot-started { animation: none; }
 @keyframes bulkhead-slot-start {

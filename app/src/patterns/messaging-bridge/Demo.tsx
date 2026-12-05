@@ -1,3 +1,8 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -28,28 +33,28 @@ export function MessagingBridgeDemo() {
         : { ...current, dead: current.dead + 1 });
   };
   return <div className="demo bridge-demo">
-    <section className="panel specialized-controls">
-      <label>送信メッセージ<input type="range" min="1" max="8" value={count} onChange={e => {
+    <Card as="section" className="panel specialized-controls">
+      <Label>送信メッセージ<Input type="range" min="1" max="8" value={count} onChange={e => {
         setCount(+e.currentTarget.value); setSent(0); setLastId(null);
-      }} /><strong>{count} 件</strong></label>
-      <label>ブリッジの状況<select value={mode} onChange={e => setMode(e.currentTarget.value as Mode)}>
-        <option value="normal">正常変換</option><option value="conversion-failure">変換失敗</option><option value="duplicate">重複入力</option>
-      </select></label>
-      <button className="primary" type="button" disabled={sent >= count} onClick={send}>ブリッジへ送信</button>
-      <button type="button" onClick={() => { setSent(0); setLastId(null); setOutcomes({ delivered: 0, duplicate: 0, dead: 0 }); }}>リセット</button>
-    </section>
-    <div className="bridge-flow panel">
+      }} /><strong>{count} 件</strong></Label>
+      <Label>ブリッジの状況<NativeSelect value={mode} onChange={e => setMode(e.currentTarget.value as Mode)}>
+        <NativeSelectOption value="normal">正常変換</NativeSelectOption><NativeSelectOption value="conversion-failure">変換失敗</NativeSelectOption><NativeSelectOption value="duplicate">重複入力</NativeSelectOption>
+      </NativeSelect></Label>
+      <Button type="button" disabled={sent >= count} onClick={send}>ブリッジへ送信</Button>
+      <Button variant="outline" type="button" onClick={() => { setSent(0); setLastId(null); setOutcomes({ delivered: 0, duplicate: 0, dead: 0 }); }}>リセット</Button>
+    </Card>
+    <Card className="bridge-flow panel">
       <div className="bridge-broker source"><strong>Event Hubs</strong><span>JSON / protocol A</span><small>{count} 件入力</small></div>
       <i className={sent ? "bridge-motion source-motion" : ""} />
       <div className={`bridge-transform ${mode}`}><strong>Azure Functions</strong><span>変換・外部キー照合</span><small>{mode === "conversion-failure" ? "変換エラー" : mode === "duplicate" ? "既に処理済み" : `出力: ${lastId ?? "—"}`}</small></div>
       <i className={sent && mode === "normal" ? "bridge-motion target-motion" : ""} />
       <div className="bridge-broker target"><strong>Service Bus</strong><span>CloudEvents / protocol B</span><small>{outcomes.delivered} 配送 / {outcomes.duplicate} 重複抑止 / {outcomes.dead} DLQ</small></div>
-    </div>
+    </Card>
     <div className="bridge-outcomes">
       <span className={mode === "normal" ? "good" : "muted"}>✓ 正常変換</span>
       <span className={mode === "duplicate" ? "wait" : "muted"}>↺ 重複抑止</span>
       <span className={mode === "conversion-failure" ? "bad" : "muted"}>DLQ 変換失敗</span>
     </div>
-    <section className="panel observation"><h3>橋渡しの責務</h3><p>入力形式、外部ID、重複、順序、変換失敗をブリッジで一貫して扱います。失敗を次の基盤へサイレントに流しません。</p></section>
+    <Card as="section" className="panel observation"><h3>橋渡しの責務</h3><p>入力形式、外部ID、重複、順序、変換失敗をブリッジで一貫して扱います。失敗を次の基盤へサイレントに流しません。</p></Card>
   </div>;
 }

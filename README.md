@@ -12,12 +12,14 @@ Choose a resilience demo from the home page or open one of these routes directly
 
 | Route | What to compare |
 | --- | --- |
-| `/#/patterns/retry` | A direct call versus a proxy retrying on the caller's behalf |
-| `/#/patterns/circuit-breaker` | Forwarded attempts, blocked calls, and a recovery probe, with or without Retry |
-| `/#/patterns/bulkhead` | Shared and isolated capacity under load |
-| `/#/patterns/throttling` | What happens when a service rejects excess traffic |
-| `/#/patterns/rate-limiting` | What happens when the sender paces requests instead |
-| `/#/patterns/queue-based-load-leveling` | Queue depth, wait time, and rejections during burst and sustained load |
+| `/#/patterns/retry` | A direct call versus a retry proxy that honors 429 Retry-After, caps retries for 503, and does not retry 400 |
+| `/#/patterns/circuit-breaker` | Follow caller retries and the cooldown countdown; see how the first probe checks whether the API has recovered |
+| `/#/patterns/bulkhead` | Follow the same report burst and, one second later, order confirmations into shared and dedicated pools to compare wait times |
+| `/#/patterns/throttling` | Add requests each simulated second; compare accumulated unfinished work with server-side rejection, then stop sending to drain the backlog |
+| `/#/patterns/rate-limiting` | Deliver the same batch by retrying 429s in bursts or pacing calls; compare total API calls, 429s, and time to acceptance |
+| `/#/patterns/queue-based-load-leveling` | Track generated requests per step and in total; compare worker timeouts with buffering, queue waits, and rejection at intake |
+
+All six resilience demos include a bilingual Azure architecture diagram with unmodified Azure service icons from the [MS Icons source snapshot](https://github.com/DanielBradley1/msicons/tree/3d57443ed4445be9465ee2fee6a6ce6fd02cf90c/msicons/public/icons). These assets remain subject to [Microsoft's Azure icon terms](https://learn.microsoft.com/en-us/azure/architecture/icons/#icon-terms), not the app license.
 
 Applying settings stops playback and returns the simulation to step 0. Reset preserves applied settings, while Restore Defaults returns the parameters to their default values.
 
@@ -33,13 +35,25 @@ npm run dev
 
 Open the URL printed in the terminal. Pattern pages can also be opened directly at paths such as `/#/patterns/queue-based-load-leveling` and `/#/patterns/circuit-breaker`.
 
+On load, the app uses the first browser language preference it supports (Japanese or English), defaulting to Japanese if neither matches. The globe menu shows the selected language with a check mark and lets you switch until the next reload. The neighboring theme icon cycles through System → Light → Dark → System and remembers your selection.
+
+The GitHub icon beside the header controls opens this repository in a new tab. It uses the GitHub mark from [Simple Icons](https://simpleicons.org/) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/); no version, star, or fork information is shown.
+
+The header and browser tab use [A: flask inside a cloud](app/public/app-icon-cloud-flask.svg). PNG and ICO favicon fallbacks support browsers that do not use SVG favicons. [B: cloud rising from a flask](app/public/app-icon-rising-cloud.svg) is kept as an alternate asset.
+
+The catalog and all 45 demos use [shadcn/ui](https://ui.shadcn.com/) and Tailwind CSS for common controls and card surfaces. Native form semantics are retained, and simulation diagrams and animations still use their pattern-specific styles. The copied components and their license are in [`app/src/components/ui`](app/src/components/ui) and [`app/SHADCN-LICENSE.md`](app/SHADCN-LICENSE.md). In Retry, comparable diagram nodes and result cards share dimensions; at narrow widths the flow turns vertical to keep labels readable.
+
 ```sh
 npm test
 npm run build
 npm run preview
 ```
 
-Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. Open `/#/patterns/retry` on the preview URL to compare direct and proxied requests under healthy, transient, and persistent conditions. Select **Send one request** once: only the proxy makes further attempts while its caller waits for a single response. **Reset** keeps the selected scenario and retry limit. Switching languages or turning off motion does not change the result.
+Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. In `/#/patterns/retry`, select **Send one request** once: only the proxy retries 429 or 503 while its caller waits for a single response. The proxy lane's clock `t` advances during backoff and reaches the scheduled time as the retry leaves the proxy. **Reset** keeps the selected scenario and retry limit. When the request-flow diagrams do not both fit on screen, playback brings the lane that demonstrates the pattern into view. Demos respect the device’s reduced-motion preference without changing simulation results.
+
+In the resilience demos with moving request dots, playback controls bring the flow diagram into view if needed. If your device is set to reduce motion, the demo explains why the dots do not animate.
+
+In Rate Limiting, the send queue count follows the request animation. With 10 initial requests, a send limit of 4, and the initial 429 scenario enabled, 6 requests wait while 4 are in flight; the queue grows to 10 when the 4 rejected requests return. The Azure example combines durable buffering in Service Bus with pacing and downstream HTTP 429 handling implemented in the Functions worker. Service Bus does not apply a downstream API's Retry-After automatically.
 
 ## Deploy to Azure Static Web Apps
 

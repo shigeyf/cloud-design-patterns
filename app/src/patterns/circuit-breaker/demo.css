@@ -1,0 +1,33 @@
+.diagram .breaker-cooldown {
+  fill: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (width > 51rem) {
+  .breaker-demo .comparison { row-gap: .45rem; }
+  .breaker-demo .lane {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+}
+.breaker-particle { display: none; }
+.motion-enabled .breaker-particle {
+  display: block;
+  offset-rotate: 0deg;
+  animation: breaker-flight linear both;
+}
+.breaker-particle circle {
+  fill: currentColor;
+  stroke: var(--inset);
+  stroke-width: 2;
+}
+.diagram .breaker-particle text {
+  fill: var(--inset);
+  font: 800 32px ui-monospace, monospace;
+}
+.breaker-numbered circle { stroke-width: 3; }
+@keyframes breaker-flight {
+  0% { offset-distance: 0%; opacity: 0; }
+  12%, 88% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}

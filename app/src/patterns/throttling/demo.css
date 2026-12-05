@@ -1,6 +1,5 @@
 .throttling-learning .throttling-flow {
   display: grid;
-  justify-items: center;
   padding: .45rem;
   border: 1px solid var(--line);
   border-radius: .55rem;
@@ -15,6 +14,7 @@
   text-align: center;
   font-size: .79rem;
   overflow-wrap: anywhere;
+  gap: .2rem;
 }
 .throttling-learning .throttling-boundary { border: 3px double var(--control); }
 .throttling-learning .throttling-branches { display: grid; width: 100%; }
@@ -32,40 +32,39 @@
   background: linear-gradient(var(--control), var(--control)) center / 1px 100% no-repeat;
 }
 .throttling-learning .throttling-branch { display: grid; grid-template-rows: auto 1fr; }
-.throttling-learning .throttling-track {
-  position: relative;
-  justify-self: center;
-  width: 0;
-  height: 1rem;
-  border-inline-start: 2px solid var(--good);
-  color: var(--good);
-}
-.throttling-learning .throttling-track::after {
-  content: "";
-  position: absolute;
-  inset: auto auto .1rem -.28rem;
-  width: .32rem;
-  height: .32rem;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-.throttling-learning .throttling-reject-track { border-inline-start-style: dashed; color: var(--bad); border-color: currentColor; }
 .throttling-learning .throttling-reject { border-style: dashed; border-color: var(--bad); }
-.throttling-learning .throttling-track i {
-  position: absolute;
-  top: 0;
-  left: -.3rem;
-  width: .46rem;
-  height: .46rem;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0;
+.throttling-learning .field { align-content: end; }
+.throttling-pending-dots {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-height: 4rem;
 }
-.motion-enabled .throttling-learning .throttling-track i { animation: throttling-flow-send 290ms ease-in; }
-.motion-enabled .throttling-learning .throttling-branch .throttling-track i { animation-delay: 250ms; }
-.motion-disabled .throttling-learning .throttling-track i { animation: none; }
-@keyframes throttling-flow-send {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: .8; transform: translateY(.6rem); }
+.throttling-pending-dots > span:last-child { min-height: 1.2rem; }
+.throttling-pending { font-variant-numeric: tabular-nums; }
+
+@media (width > 51rem) {
+  .throttling-learning .comparison { row-gap: 0; }
+  .throttling-lane {
+    grid-row: span 10;
+    grid-template-rows: subgrid;
+    row-gap: .45rem;
+  }
+  /* The unprotected lane reserves the fork row so both API boxes line up. */
+  .throttling-lane .throttling-flow {
+    grid-row: 3 / span 6;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .throttling-lane .throttling-branches {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .throttling-lane .throttling-fork::before { grid-row: 1; }
+  .throttling-lane .throttling-branch {
+    grid-row: 2 / span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
 }

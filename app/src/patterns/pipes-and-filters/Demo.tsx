@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -33,17 +37,17 @@ export function PipesAndFiltersDemo() {
     setStep(current => current + 1);
   };
   return <div className="demo pipes-demo">
-    <section className="panel specialized-controls">
-      <label>遅延する段階<select value={delay} onChange={e => setDelay(+e.currentTarget.value)}>{names.map((name, i) => <option value={i} key={name}>{name}</option>)}</select></label>
-      <label>失敗する段階<select value={failed} onChange={e => setFailed(+e.currentTarget.value)}><option value={-1}>なし</option>{names.map((name, i) => <option value={i} key={name}>{name}</option>)}</select></label>
-      <button className="primary" onClick={advance}>1ステップ処理</button>
-      <button onClick={() => { setQueues([4, 2, 3, 1]); setStep(0); }}>リセット</button>
-    </section>
+    <Card as="section" className="panel specialized-controls">
+      <Label>遅延する段階<NativeSelect value={delay} onChange={e => setDelay(+e.currentTarget.value)}>{names.map((name, i) => <NativeSelectOption value={i} key={name}>{name}</NativeSelectOption>)}</NativeSelect></Label>
+      <Label>失敗する段階<NativeSelect value={failed} onChange={e => setFailed(+e.currentTarget.value)}><NativeSelectOption value={-1}>なし</NativeSelectOption>{names.map((name, i) => <NativeSelectOption value={i} key={name}>{name}</NativeSelectOption>)}</NativeSelect></Label>
+      <Button onClick={advance}>1ステップ処理</Button>
+      <Button variant="outline" onClick={() => { setQueues([4, 2, 3, 1]); setStep(0); }}>リセット</Button>
+    </Card>
     <div className="pipe-line">{names.map((name, index) => <div className={`filter-stage ${index === failed ? "failed" : index === delay ? "slow" : ""}`} key={name}>
       <div className="pipe-queue"><strong>{name}入力</strong><span>{queues[index]} 件</span><div>{Array.from({ length: 5 }, (_, i) => <i className={i < queues[index] ? "occupied" : ""} key={i} />)}</div></div>
       <section className="filter-node"><strong>{name}</strong><span>{index === failed ? "失敗・再試行" : index === delay ? "遅延" : "処理中"}</span></section>
       {index < names.length - 1 && <i className={step ? "pipe-flow" : ""}>→</i>}
     </div>)}</div>
-    <section className="panel observation"><h3>{failed >= 0 ? `${names[failed]} だけを再試行` : "段階ごとに観測"}</h3><p>前後の段階を巻き戻さず、失敗したフィルターだけを再試行できます。遅い段階の入力キューを見ると、どこがボトルネックかを判断できます。</p></section>
+    <Card as="section" className="panel observation"><h3>{failed >= 0 ? `${names[failed]} だけを再試行` : "段階ごとに観測"}</h3><p>前後の段階を巻き戻さず、失敗したフィルターだけを再試行できます。遅い段階の入力キューを見ると、どこがボトルネックかを判断できます。</p></Card>
   </div>;
 }

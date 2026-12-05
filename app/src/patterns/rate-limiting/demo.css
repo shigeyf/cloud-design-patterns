@@ -1,71 +1,78 @@
+.rate-limiting-lane-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+}
+.motion-disabled .rate-limiting-lane-heading button { display: none; }
 .rate-limiting-learning .rate-limiting-route {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(3.2rem, .7fr) minmax(0, 1fr);
-  align-items: center;
-  gap: .35rem;
   padding: .45rem;
   border: 1px solid var(--line);
   border-radius: .55rem;
-  font-size: .79rem;
-  overflow-wrap: anywhere;
 }
 .rate-limiting-learning .rate-limiting-node {
   display: grid;
   gap: .15rem;
-  min-width: 0;
   padding: .3rem .4rem;
   border: 1px solid var(--control);
   border-radius: .4rem;
   background: var(--inset);
-}
-.rate-limiting-learning .rate-limiting-tokens {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .2rem;
-}
-.rate-limiting-learning .rate-limiting-tokens i {
-  width: .62rem;
-  height: .62rem;
-  border: 2px solid var(--wait);
-  border-radius: .15rem;
-}
-.rate-limiting-learning .rate-limiting-release {
-  display: grid;
-  gap: .35rem;
-  padding-inline-end: .2rem;
   text-align: center;
+  font-size: .79rem;
+  overflow-wrap: anywhere;
 }
-.rate-limiting-learning .rate-limiting-track {
-  position: relative;
-  margin-block-end: .25rem;
-  border-block-start: 2px solid currentColor;
-  color: var(--good);
+.rate-limiting-queue {
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
+  margin-top: .2rem;
+  padding-top: .35rem;
+  border-top: 1px solid var(--line);
 }
-.rate-limiting-learning .rate-limiting-track::after {
-  content: "";
-  position: absolute;
-  inset: -.32rem 0 auto auto;
-  width: .38rem;
-  height: .38rem;
-  border: solid currentColor;
-  border-width: 2px 2px 0 0;
-  transform: rotate(45deg);
+.rate-limiting-queued-dots { min-height: 1.9rem; }
+.rate-limiting-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: .2rem;
+  border-top: 1px solid var(--line);
 }
-.rate-limiting-learning .rate-limiting-paused { border-block-start-style: dashed; color: var(--wait); }
-.rate-limiting-learning .rate-limiting-paused::after { display: none; }
-.rate-limiting-learning .rate-limiting-track i {
-  position: absolute;
-  top: -.32rem;
-  left: 0;
-  width: .5rem;
-  height: .5rem;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0;
+.rate-limiting-results > div {
+  display: grid;
+  align-content: start;
+  gap: .2rem;
+  padding: .3rem .125rem 0;
 }
-.motion-enabled .rate-limiting-learning .rate-limiting-track i { animation: rate-limiting-release 380ms ease-out; }
-.motion-disabled .rate-limiting-learning .rate-limiting-track i { animation: none; }
-@keyframes rate-limiting-release {
-  from { opacity: 1; left: 0; }
-  to { opacity: .8; left: calc(100% - .5rem); }
+.rate-limiting-results > div + div { border-inline-start: 1px solid var(--line); }
+.rate-limiting-link {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.rate-limiting-link .request-batch { height: auto; min-height: 3rem; }
+.rate-limiting-link .request-batch-return {
+  color: var(--bad);
+  background-image: repeating-linear-gradient(currentColor 0 4px, transparent 4px 8px);
+}
+.rate-limiting-learning .field { align-content: end; }
+
+@media (width > 51rem) {
+  /* Share the caller and API rows; the direct arrow spans the sender rows. */
+  .rate-limiting-learning .comparison { row-gap: 0; }
+  .rate-limiting-lane {
+    grid-row: span 8;
+    grid-template-rows: subgrid;
+    row-gap: .45rem;
+  }
+  .rate-limiting-lane .rate-limiting-route {
+    grid-row: 3 / span 5;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .rate-limiting-direct .rate-limiting-link { grid-row: 2 / 5; }
+  .rate-limiting-direct .rate-limiting-backend { grid-row: 5; }
+  .motion-enabled .rate-limiting-direct .rate-limiting-link .request-dots { animation-duration: 1360ms; }
+  .motion-enabled .rate-limiting-direct :is(.request-batch-stage-1 .request-dots, .request-dots-settle-1) { animation-delay: 1360ms; }
+  .motion-enabled .rate-limiting-direct .request-dots-settle-2 { animation-delay: 2720ms; }
 }

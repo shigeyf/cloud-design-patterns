@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -32,14 +36,14 @@ export function PriorityQueueDemo() {
     setRounds(current => current + 1);
   };
   return <div className="demo priority-demo">
-    <section className="panel specialized-controls">
-      <label className="inline-check"><input type="checkbox" checked={aging} onChange={e => setAging(e.currentTarget.checked)} />低優先度も3回ごとに1件処理</label>
+    <Card as="section" className="panel specialized-controls">
+      <Label className="inline-check"><Input type="checkbox" checked={aging} onChange={e => setAging(e.currentTarget.checked)} />低優先度も3回ごとに1件処理</Label>
       <div className="button-row">
-        <button className="primary" disabled={total === 0} type="button" onClick={process}>次を処理</button>
-        <button type="button" onClick={() => setQueues(current => ({ ...current, 高: [...current.高, (current.高.at(-1) ?? 0) + 1] }))}>高優先度を追加</button>
-        <button type="button" onClick={() => { setQueues(fresh()); setRounds(0); setLast(null); }}>リセット</button>
+        <Button disabled={total === 0} type="button" onClick={process}>次を処理</Button>
+        <Button variant="outline" type="button" onClick={() => setQueues(current => ({ ...current, 高: [...current.高, (current.高.at(-1) ?? 0) + 1] }))}>高優先度を追加</Button>
+        <Button variant="outline" type="button" onClick={() => { setQueues(fresh()); setRounds(0); setLast(null); }}>リセット</Button>
       </div>
-    </section>
+    </Card>
     <div className="priority-board">
       <div className="priority-queues">
         {(["高", "中", "低"] as const).map(priority => (
@@ -57,6 +61,6 @@ export function PriorityQueueDemo() {
         <div className="worker-card working"><span>Worker</span><strong>{last ? `${last.priority}${last.id} を処理` : "待機"}</strong>{last && <i className="worker-request" key={rounds} />}</div>
       </div>
     </div>
-    <section className="panel observation"><h3>優先キューの落とし穴</h3><p>厳密に高優先度だけを選ぶと低優先度が永久に待つことがあります。Agingをオンにすると、一定回数ごとに低優先度を1件進めます。</p></section>
+    <Card as="section" className="panel observation"><h3>優先キューの落とし穴</h3><p>厳密に高優先度だけを選ぶと低優先度が永久に待つことがあります。Agingをオンにすると、一定回数ごとに低優先度を1件進めます。</p></Card>
   </div>;
 }

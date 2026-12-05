@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import type { Language } from "../app/language";
@@ -77,38 +81,40 @@ export function SettingsForm<Key extends string>({
   }
 
   return (
-    <form className="settings panel" onSubmit={apply} noValidate aria-label={text.title}>
+    <Card as="form" className="settings panel" onSubmit={apply} noValidate aria-label={text.title}>
       <h3>{text.title}</h3>
       <p className="muted" id={`${id}-help`}>{text.help}</p>
-      <div className="field-grid" aria-describedby={`${id}-help`}>
+      <div className="field-grid experiment-fields" aria-describedby={`${id}-help`}>
         {fields.map(({ key, label, min, max }) => (
           <div className="field" key={key}>
-            <label htmlFor={`${id}-${key}`}>{label}</label>
-            <input id={`${id}-${key}`} type="number" inputMode="numeric" min={min} max={max} step="1" required
-              value={draft[key] ?? applied[key]}
-              aria-invalid={Boolean(errors[key])}
-              aria-describedby={errors[key] ? `${id}-${key}-error` : undefined}
-              onChange={event => {
-                const { value } = event.currentTarget;
-                setDraft(current => ({ ...current, [key]: value }));
-                setErrors(current => ({ ...current, [key]: undefined }));
-                setNotice(null);
-              }} />
-            {errors[key] && <span className="error" id={`${id}-${key}-error`}>{text.validation(min, max)}</span>}
+            <Label htmlFor={`${id}-${key}`}>{label}</Label>
+            <div className="grid min-w-0 content-start gap-1">
+              <Input id={`${id}-${key}`} type="number" inputMode="numeric" min={min} max={max} step="1" required
+                value={draft[key] ?? applied[key]}
+                aria-invalid={Boolean(errors[key])}
+                aria-describedby={errors[key] ? `${id}-${key}-error` : undefined}
+                onChange={event => {
+                  const { value } = event.currentTarget;
+                  setDraft(current => ({ ...current, [key]: value }));
+                  setErrors(current => ({ ...current, [key]: undefined }));
+                  setNotice(null);
+                }} />
+              {errors[key] && <span className="error" id={`${id}-${key}-error`}>{text.validation(min, max)}</span>}
+            </div>
           </div>
         ))}
       </div>
       <div className="button-row">
-        <button type="submit">{text.apply}</button>
-        <button type="button" onClick={() => {
+        <Button type="submit">{text.apply}</Button>
+        <Button variant="outline" type="button" onClick={() => {
           setDraft({});
           setErrors({});
           onApply({ ...defaults });
           setNotice("restored");
-        }}>{text.restore}</button>
+        }}>{text.restore}</Button>
       </div>
       {Object.values(errors).some(Boolean) && <p className="error" role="alert">{text.error}</p>}
       <span className="sr-only" role="status">{notice && text.notices[notice]}</span>
-    </form>
+    </Card>
   );
 }

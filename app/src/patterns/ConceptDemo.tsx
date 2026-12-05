@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useMemo, useState } from "react";
 export type ConceptScenario = {
   control: string;
@@ -31,21 +35,21 @@ export function ConceptDemo({ scenario, model }: { scenario: ConceptScenario; mo
 
   return (
     <div className="demo concept-demo">
-      <div className="panel concept-controls">
-        <label>
+      <Card className="panel concept-controls">
+        <Label>
           負荷・障害・変更の強さ
-          <input type="range" min="1" max="10" value={load} onChange={event => setLoad(Number(event.currentTarget.value))} />
+          <Input type="range" min="1" max="10" value={load} onChange={event => setLoad(Number(event.currentTarget.value))} />
           <strong>{load}</strong>
-        </label>
+        </Label>
         <p className="muted">このページの観察点：{scenario.control}</p>
         <div className="button-row">
-          <button type="button" onClick={action}>{state.event ? "基準状態へ戻す" : "変更を試す"}</button>
-          <button type="button" onClick={() => setState({ elapsed: 0, event: false, history: [] })}>リセット</button>
+          <Button variant="outline" type="button" onClick={action}>{state.event ? "基準状態へ戻す" : "変更を試す"}</Button>
+          <Button variant="outline" type="button" onClick={() => setState({ elapsed: 0, event: false, history: [] })}>リセット</Button>
         </div>
-      </div>
+      </Card>
       <div className="comparison">
         {[{ title: "パターンなし", explanation: scenario.without, key: "before" as const }, { title: "パターンあり", explanation: scenario.withPattern, key: "after" as const }].map((side) => (
-          <section className="panel lane" key={side.key} aria-label={side.title}>
+          <Card as="section" className="panel lane" key={side.key} aria-label={side.title}>
             <h3>{side.title}</h3>
             <p className="muted">{side.explanation}</p>
             <div className={`concept-route ${state.event ? "is-active" : ""}`}>
@@ -63,16 +67,16 @@ export function ConceptDemo({ scenario, model }: { scenario: ConceptScenario; mo
                 </div>
               ))}
             </dl>
-          </section>
+          </Card>
         ))}
       </div>
-      <section className="panel observation">
+      <Card as="section" className="panel observation">
         <h3>何が変わったか</h3>
         <p>{state.event
           ? result.observation
           : "「変更を試す」を選ぶと、同じ入力でパターンあり・なしを比べられます。"}</p>
         <ol className="history" aria-label="操作履歴">{state.history.map(item => <li key={item}>{item}</li>)}</ol>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useEffect, useRef, useState } from "react";
 import type { ConceptModel } from "../ConceptDemo";
 
@@ -32,16 +34,16 @@ export function MaterializedViewDemo() {
     setOrders(3); setViewOrders(3); setViewPrice(9000); setRefreshing(false);
   };
   return <div className="demo materialized-demo">
-    <section className="panel specialized-controls">
-      <button className="primary" onClick={add}>注文を1件追加</button>
-      <button onClick={refresh} disabled={!stale || refreshing}>{refreshing ? "再計算中" : "ビューを再計算"}</button>
-      <button onClick={reset}>リセット</button>
-    </section>
+    <Card as="section" className="panel specialized-controls">
+      <Button onClick={add}>注文を1件追加</Button>
+      <Button variant="outline" onClick={refresh} disabled={!stale || refreshing}>{refreshing ? "再計算中" : "ビューを再計算"}</Button>
+      <Button variant="outline" onClick={reset}>リセット</Button>
+    </Card>
     <div className="materialized-board">
-      <section className="source-stores panel"><h3>基底データ</h3><div><strong>Orders</strong><span>{orders} 件</span></div><div><strong>Products</strong><span>単価 ¥3,000</span></div></section>
+      <Card as="section" className="source-stores panel"><h3>基底データ</h3><div><strong>Orders</strong><span>{orders} 件</span></div><div><strong>Products</strong><span>単価 ¥3,000</span></div></Card>
       <section className={`refresh-pipe ${refreshing ? "refreshing" : ""}`}><strong>{refreshing ? "JOIN + GROUP" : stale ? "更新待ち" : "Fresh"}</strong><i /></section>
-      <section className={`materialized-card panel ${stale ? "stale" : ""}`}><h3>Materialized View</h3><strong>売上 ¥{viewPrice.toLocaleString()}</strong><span>{viewOrders} 件</span><small>{stale ? "STALE" : "FRESH"}</small></section>
+      <Card as="section" className={`materialized-card panel ${stale ? "stale" : ""}`}><h3>Materialized View</h3><strong>売上 ¥{viewPrice.toLocaleString()}</strong><span>{viewOrders} 件</span><small>{stale ? "STALE" : "FRESH"}</small></Card>
     </div>
-    <section className="panel observation"><h3>{stale ? "読取りは速いが古い可能性" : "準備済みを読取り"}</h3><p>通常の検索はビューだけを読みます。基底データの更新後、再計算が完了するまで鮮度の遅延があります。</p></section>
+    <Card as="section" className="panel observation"><h3>{stale ? "読取りは速いが古い可能性" : "準備済みを読取り"}</h3><p>通常の検索はビューだけを読みます。基底データの更新後、再計算が完了するまで鮮度の遅延があります。</p></Card>
   </div>;
 }
