@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backendCapacity, defaultRateLimitingConfig, simulateRateLimiting } from "./model";
+import { backendCapacity, defaultRateLimitingConfig, rateQueueDuringPlayback, simulateRateLimiting } from "./model";
 
 describe("rate limiting", () => {
   it("delivers the same burst at the same time with fewer API calls when pacing matches capacity", () => {
@@ -50,5 +50,25 @@ describe("rate limiting", () => {
     const [frame] = simulateRateLimiting({ offered: 0, pace: 1, imposeCooldown: true });
     expect(frame.paced).toMatchObject({ sent: 0, backlog: 0, rejection: null, resumeAt: null });
     expect(frame.direct).toMatchObject({ sent: 0, delivered: 0, rejection: null });
+  });
+
+  it("counts six unsent requests before adding four returned 429 requests to the queue", () => {
+    const [frame, paused] = simulateRateLimiting({ ...defaultRateLimitingConfig, imposeCooldown: true });
+    expect(rateQueueDuringPlayback(frame.paced, false, false)).toEqual({ unsent: 0, retrying: 0, queued: 0 });
+    expect(rateQueueDuringPlayback(frame.paced, true, false)).toEqual({ unsent: 6, retrying: 0, queued: 6 });
+    expect(rateQueueDuringPlayback(frame.paced, true, true)).toEqual({ unsent: 6, retrying: 4, queued: 10 });
+    expect(rateQueueDuringPlayback(paused.paced, true, false)).toEqual({ unsent: 6, retrying: 4, queued: 10 });
+    const frames = simulateRateLimiting({ ...defaultRateLimitingConfig, imposeCooldown: true });
+    expect(frames.slice(2).map(frame => rateQueueDuringPlayback(frame.paced, true, true))).toEqual([
+      { unsent: 2, retrying: 4, queued: 6 },
+      { unsent: 0, retrying: 2, queued: 2 },
+      { unsent: 0, retrying: 0, queued: 0 },
+    ]);
+  });
+
+  it("removes accepted requests from the queue without adding them back on arrival", () => {
+    const [frame] = simulateRateLimiting(defaultRateLimitingConfig);
+    expect(rateQueueDuringPlayback(frame.paced, true, false)).toEqual({ unsent: 6, retrying: 0, queued: 6 });
+    expect(rateQueueDuringPlayback(frame.paced, true, true)).toEqual({ unsent: 6, retrying: 0, queued: 6 });
   });
 });

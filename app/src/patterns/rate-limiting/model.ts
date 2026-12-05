@@ -25,6 +25,7 @@ function send(count: number, capacity: number, retryAfter: number) {
 
 type SenderProgress = {
   backlog: number;
+  unsent: number;
   delivered: number;
   totalSent: number;
   totalRejected: number;
@@ -40,6 +41,7 @@ function advanceSender(previous: SenderProgress, limit: number, capacity: number
   return {
     ...response,
     backlog,
+    unsent: Math.max(0, previous.unsent - response.sent),
     delivered: previous.delivered + response.accepted,
     totalSent: previous.totalSent + response.sent,
     totalRejected: previous.totalRejected + (response.rejection?.count ?? 0),
@@ -52,7 +54,7 @@ function advanceSender(previous: SenderProgress, limit: number, capacity: number
 export function simulateRateLimiting(config: RateLimitingConfig) {
   const cooldown = config.imposeCooldown ? imposedRetryAfter : 0;
   const initial: SenderProgress = {
-    backlog: config.offered, delivered: 0, totalSent: 0, totalRejected: 0,
+    backlog: config.offered, unsent: config.offered, delivered: 0, totalSent: 0, totalRejected: 0,
     resumeAt: null, completedAt: null, queueWait: 0,
   };
   const frames = [];
@@ -76,3 +78,10 @@ export function simulateRateLimiting(config: RateLimitingConfig) {
 }
 
 export type RateSnapshot = ReturnType<typeof simulateRateLimiting>[number];
+
+export function rateQueueDuringPlayback(sender: RateSnapshot["paced"], received: boolean, responseReturned: boolean) {
+  const rejected = sender.rejection?.count ?? 0;
+  const unsent = received ? sender.unsent : 0;
+  const retrying = received ? sender.backlog - sender.unsent - (responseReturned ? 0 : rejected) : 0;
+  return { unsent, retrying, queued: unsent + retrying };
+}

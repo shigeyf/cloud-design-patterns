@@ -8,7 +8,7 @@ import type { Language } from "../../app/language";
 import { RequestBatch, RequestDots } from "../../simulation/RequestBatch";
 import { revealRequestFlow } from "../../simulation/revealRequestFlow";
 import {
-  backendCapacity, defaultRateLimitingConfig, imposedRetryAfter, pacingRates, simulateRateLimiting,
+  backendCapacity, defaultRateLimitingConfig, imposedRetryAfter, pacingRates, rateQueueDuringPlayback, simulateRateLimiting,
   type RateLimitingConfig, type RateSnapshot,
 } from "./model";
 import "./demo.css";
@@ -31,11 +31,14 @@ const copy = {
     route: "要求の経路",
     sender: "送信ワーカー（レート制限）",
     queue: "送信待ちキュー",
+    unsent: "未送信",
+    retryQueue: "429 からの再送待ち",
+    inFlight: "API 応答待ち",
     ingress: "呼び出し元から受け付け",
     received: "この秒に到着",
     backend: "バックエンド API",
     directFlow: "最初に全件を API に直送します。429 が返るたび、呼び出し元が拒否された分をまとめて再送します。",
-    pacedFlow: "送信側のキューに預け、毎秒の上限内で API を呼び出します。429 が返った分もキューに残して再送します。",
+    pacedFlow: "送信側のキューに預け、毎秒の上限内で API を呼び出します。送信した分は送信待ちから外れ、429 応答が戻った分を再送待ちに加えます。",
     sent: "この秒に送信",
     resent: "この秒に再送",
     accepted: "この秒に受理",
@@ -80,11 +83,14 @@ const copy = {
     route: "Request route",
     sender: "Sender worker (rate limiter)",
     queue: "Send queue",
+    unsent: "Not yet sent",
+    retryQueue: "Waiting after 429",
+    inFlight: "Awaiting API response",
     ingress: "Received from caller",
     received: "Arrived this second",
     backend: "Backend API",
     directFlow: "Send all requests directly to the API. After a 429, the caller resends the rejected requests in another burst.",
-    pacedFlow: "Queue requests upstream and call the API within the per-second limit. Keep rejected requests in the queue for retry.",
+    pacedFlow: "Queue requests upstream and call the API within the per-second limit. Dispatched requests leave the send queue; add them back for retry when their 429 responses return.",
     sent: "Sent this second",
     resent: "Retried this second",
     accepted: "Accepted this second",
@@ -117,23 +123,29 @@ const copy = {
 const bursts = Array.from({ length: 12 }, (_, index) => index + 1);
 type RateText = typeof copy[Language];
 const idleSender: RateSnapshot["direct"] = {
-  sent: 0, accepted: 0, delivered: 0, rejection: null, backlog: 0,
+  sent: 0, accepted: 0, delivered: 0, rejection: null, backlog: 0, unsent: 0,
   resumeAt: null, totalSent: 0, totalRejected: 0, completedAt: null, queueWait: 0,
 };
 
-function RateLane({ kind, snapshot, run, offered, pace, text }: {
-  kind: "direct" | "paced"; snapshot: RateSnapshot | null; run: number; offered: number; pace: number; text: RateText;
+function RateLane({ kind, snapshot, run, offered, pace, reducedMotion, text }: {
+  kind: "direct" | "paced"; snapshot: RateSnapshot | null; run: number; offered: number; pace: number; reducedMotion: boolean; text: RateText;
 }) {
   const route = useRef<HTMLElement>(null);
   const [replay, setReplay] = useState(0);
-  const { sent, accepted, delivered, rejection, backlog, resumeAt, totalSent, totalRejected, completedAt, queueWait } = snapshot?.[kind] ?? idleSender;
+  const [received, setReceived] = useState(false);
+  const [returned, setReturned] = useState(false);
+  const sender = snapshot?.[kind] ?? idleSender;
+  const { sent, accepted, delivered, rejection, backlog, resumeAt, totalSent, totalRejected, completedAt, queueWait } = sender;
   const paced = kind === "paced";
   const incoming = snapshot?.time === 0 ? offered : 0;
   const rejected = rejection?.count ?? 0;
   const batchKey = `${run}-${snapshot?.time ?? "idle"}-${replay}`;
   const sendStage = paced && incoming ? 1 : 0;
   const responseStage = sendStage === 0 ? 1 : 2;
-  const returnSettled = sendStage === 0 ? 2 : 3;
+  const hasReceived = reducedMotion || incoming === 0 || received;
+  const hasReturned = reducedMotion || returned;
+  const queue = rateQueueDuringPlayback(sender, hasReceived, hasReturned);
+  const retryWaiting = rejection && !hasReturned ? 0 : backlog;
 
   return (
     <Card as="section" aria-label={text[kind]} className={`panel lane rate-limiting-lane rate-limiting-${kind}`}>
@@ -145,6 +157,8 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
             const { top, bottom } = diagram.getBoundingClientRect();
             if (top < 8 || bottom > window.innerHeight - 8) diagram.scrollIntoView({ block: "start", behavior: "instant" });
           }
+          setReceived(false);
+          setReturned(false);
           setReplay(current => current + 1);
         }}>{text.replay}</Button>}
       </div>
@@ -154,32 +168,36 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
           <strong>{text.caller}</strong>
           <span>{!paced && snapshot && snapshot.time > 0 ? text.resent : text.sent}: {paced ? incoming : sent}</span>
           {paced ? <RequestDots batches={[{ count: incoming, tone: "neutral" }]} /> : <>
-            <span>{text.retrying}: {backlog}</span>
-            <RequestDots key={`retry-${batchKey}`} settleAfter={rejection ? returnSettled : undefined}
-              batches={[{ count: backlog, tone: "wait" }]} />
+            <span>{text.retrying}: {retryWaiting}</span>
+            <RequestDots batches={[{ count: retryWaiting, tone: "wait" }]} />
             {resumeAt !== null && <span>{text.pause(text.second(resumeAt))}</span>}
           </>}
         </div>
         {paced && <>
-          <RequestBatch key={`in-${batchKey}`} batches={[{ count: incoming, tone: "neutral" }]} />
+          <RequestBatch key={`in-${batchKey}`} batches={[{ count: incoming, tone: "neutral" }]}
+            onArrival={() => setReceived(true)} />
           <div className="rate-limiting-node rate-limiting-sender">
             <strong>{text.sender}</strong>
             <span>{text.ingress}: {incoming}</span>
             <span>{text.pace}: {pace}</span>
             <span>{text.sent}: {sent}</span>
+            <span className="rate-limiting-in-flight">{text.inFlight}: {hasReceived && !hasReturned ? sent : 0}</span>
             <div className="rate-limiting-queue">
-              <strong>{text.queue}: {backlog}</strong>
-              <RequestDots key={`queued-${batchKey}`} settleAfter={incoming ? 1 : undefined}
-                batches={[{ count: backlog - rejected, tone: "wait" }]} />
-              {rejection && <RequestDots key={`retry-${batchKey}`} settleAfter={returnSettled}
-                batches={[{ count: rejected, tone: "wait" }]} />}
+              <strong className="rate-limiting-queue-count">{text.queue}: {queue.queued}</strong>
+              <span className="rate-limiting-unsent">{text.unsent}: {queue.unsent}</span>
+              <span className="rate-limiting-retry-queue">{text.retryQueue}: {queue.retrying}</span>
+              <div className="rate-limiting-queued-dots">
+                <RequestDots batches={[{ count: queue.queued, tone: "wait" }]} />
+              </div>
             </div>
             {resumeAt !== null && <span>{text.pause(text.second(resumeAt))}</span>}
           </div>
         </>}
         <div className="rate-limiting-link">
-          <RequestBatch key={`send-${batchKey}`} stage={sendStage} batches={[{ count: sent, tone: "neutral" }]} />
-          {rejection && <RequestBatch key={`return-${batchKey}`} stage={responseStage} returning batches={[{ count: rejected, tone: "bad" }]} />}
+          <RequestBatch key={`send-${batchKey}`} stage={sendStage} batches={[{ count: sent, tone: "neutral" }]}
+            onArrival={rejection ? undefined : () => setReturned(true)} />
+          {rejection && <RequestBatch key={`return-${batchKey}`} stage={responseStage} returning
+            batches={[{ count: rejected, tone: "bad" }]} onArrival={() => setReturned(true)} />}
         </div>
         <div className="rate-limiting-node rate-limiting-backend">
           <strong>{text.backend}</strong>
@@ -209,7 +227,7 @@ function RateLane({ kind, snapshot, run, offered, pace, text }: {
   );
 }
 
-export function RateLimitingDemo({ language }: { language: Language }) {
+export function RateLimitingDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = copy[language];
   const [config, setConfig] = useState(defaultRateLimitingConfig);
   const [frame, setFrame] = useState<number | null>(null);
@@ -267,8 +285,10 @@ export function RateLimitingDemo({ language }: { language: Language }) {
       </Card>
       <p className="muted">{snapshot ? text.budget(snapshot.capacity) : text.readyBudget}</p>
       <div className="comparison">
-        <RateLane kind="direct" snapshot={snapshot} run={run} offered={config.offered} pace={config.pace} text={text} />
-        <RateLane kind="paced" snapshot={snapshot} run={run} offered={config.offered} pace={config.pace} text={text} />
+        <RateLane key={`direct-${run}-${frame ?? "idle"}`} kind="direct" snapshot={snapshot} run={run}
+          offered={config.offered} pace={config.pace} reducedMotion={reducedMotion} text={text} />
+        <RateLane key={`paced-${run}-${frame ?? "idle"}`} kind="paced" snapshot={snapshot} run={run}
+          offered={config.offered} pace={config.pace} reducedMotion={reducedMotion} text={text} />
       </div>
       <Card as="section" className="panel observation">
         <h3>{text.tradeoff}</h3>

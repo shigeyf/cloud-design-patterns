@@ -12,13 +12,15 @@ export function RequestDots({ batches, settleAfter }: { batches: readonly Batch[
   );
 }
 
-export function RequestBatch({ batches, stage = 0, returning = false }: {
+export function RequestBatch({ batches, stage = 0, returning = false, onArrival }: {
   batches: readonly Batch[];
   stage?: 0 | 1 | 2;
   returning?: boolean;
+  onArrival?: () => void;
 }) {
   return (
-    <div className={`request-batch request-batch-stage-${stage}${returning ? " request-batch-return" : ""}`} aria-hidden="true">
+    <div className={`request-batch request-batch-stage-${stage}${returning ? " request-batch-return" : ""}`} aria-hidden="true"
+      onAnimationEnd={onArrival}>
       {batches.some(({ count }) => count > 0) && <RequestDots batches={batches} />}
     </div>
   );

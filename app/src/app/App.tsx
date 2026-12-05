@@ -115,7 +115,7 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
       <AzureArchitecture architecture={content.architecture} heading={text.architecture} language={contentLanguage} />
       <section className="detail-section" aria-labelledby="notes-heading">
         <h2 id="notes-heading">{text.notes}</h2>
-        <ul lang={contentLanguage}>{content.notes.map(note => <li key={note}>{note}</li>)}</ul>
+        <ul lang={contentLanguage}>{content.notes.map((note, index) => <li key={index}>{note}</li>)}</ul>
         <ul className="references" lang={contentLanguage}>
           {content.references.map(({ label, url }) => <li key={url}><a href={url}>{label}</a></li>)}
         </ul>

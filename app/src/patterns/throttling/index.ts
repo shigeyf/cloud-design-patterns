@@ -8,11 +8,12 @@ export const throttlingPattern = {
   englishTitle: "Throttling",
   category: "Load & Messaging",
   wave: 1,
-  model: "switchable",
+  model: "stepped",
   Demo: ThrottlingDemo,
   summary: "受け付け側で過剰な要求を拒否し、下流への負荷を安全な範囲に抑えます。",
   objectives: [
     "同じバーストと下流容量で、全件を転送する場合と、サーバー側で超過分を拒否する場合を比較する。",
+    "毎秒の到着が処理能力を超える場合の未処理要求の蓄積と、送信を止めた後に残った処理が減る様子を確認する。",
     "受付境界が超過分を 429 で拒否し、Retry-After で再送する場合の最短待ち時間を伝えることを確認する。",
   ],
   architecture: {
@@ -27,7 +28,9 @@ export const throttlingPattern = {
   notes: [
     "安全容量は処理の重さや下流の状態によって変わります。実測に基づいて上限を設定し、複数インスタンスが容量を共有する場合は受け付け量を調整します。",
     "このデモは過剰分の拒否を扱います。システムによっては、優先度の低い機能を一時的に停止したり、軽量な応答に切り替えたりして負荷を下げる方法もあります。",
-    "このデモは、1秒の受付枠に届く1回の一斉送信を比較します。Retry-After は1秒です。容量と応答はデモ用の設定です。",
+    "1ステップは仮想の1秒です。送信を続ける操作は毎秒同じ件数を追加し、送信しない操作は既存の要求だけを処理します。リセットや設定変更で未処理要求と累計を初期化します。",
+    "デモでは下流が未処理要求を保持でき、毎秒一定件数を処理するものと仮定しています。タイムアウトや過負荷による処理能力の低下は再現しません。未処理要求の球は最大20個を表示し、残りは「+件数」で示します。",
+    "スロットリングは1秒ごとの受付上限を適用し、超過分に Retry-After: 1 を返します。拒否された要求はこのデモでは再送しません。容量と応答はデモ用の設定です。",
   ],
   references: [
     { label: "Microsoft Learn: スロットリング パターン", url: "https://learn.microsoft.com/ja-jp/azure/architecture/patterns/throttling" },
@@ -37,6 +40,7 @@ export const throttlingPattern = {
     summary: "Reject excess requests at the server to keep load on the backend within safe capacity.",
     objectives: [
       "With the same burst and backend capacity, compare forwarding everything with rejecting excess work at the server.",
+      "Observe unfinished requests accumulating when arrivals per second exceed processing capacity, then draining after new sends stop.",
       "See how the admission boundary rejects excess requests with 429 and uses Retry-After to indicate the minimum wait before retrying.",
     ],
     architecture: {
@@ -51,7 +55,9 @@ export const throttlingPattern = {
     notes: [
       "Safe capacity depends on request cost and backend health. Set limits from measurements and coordinate admission if several instances share that capacity.",
       "This demo rejects excess work. Some systems can instead reduce load by temporarily disabling low-priority features or returning cheaper responses.",
-      "The demo compares one burst in a one-second admission window and returns Retry-After: 1. The capacity and responses are chosen for the demonstration.",
+      "Each step is one simulated second. Advancing with a send adds the same number each second; advancing without sending processes only existing requests. Reset or a settings change clears unfinished work and totals.",
+      "The demo assumes the backend can retain unfinished requests and processes a fixed number each second. It does not simulate timeouts or capacity degradation under overload. Up to 20 unfinished-request dots are shown; additional requests appear as a +count.",
+      "Throttling applies a per-second admission limit and returns Retry-After: 1 for excess requests. This demo does not retry rejected requests. Capacity and responses are demonstration settings.",
     ],
     references: [
       { label: "Microsoft Learn: Throttling pattern", url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling" },

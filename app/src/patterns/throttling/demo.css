@@ -34,6 +34,14 @@
 .throttling-learning .throttling-branch { display: grid; grid-template-rows: auto 1fr; }
 .throttling-learning .throttling-reject { border-style: dashed; border-color: var(--bad); }
 .throttling-learning .field { align-content: end; }
+.throttling-pending-dots {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-height: 4rem;
+}
+.throttling-pending-dots > span:last-child { min-height: 1.2rem; }
+.throttling-pending { font-variant-numeric: tabular-nums; }
 
 @media (width > 51rem) {
   .throttling-learning .comparison { row-gap: 0; }

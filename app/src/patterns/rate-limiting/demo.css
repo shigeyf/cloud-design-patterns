@@ -31,6 +31,7 @@
   padding-top: .35rem;
   border-top: 1px solid var(--line);
 }
+.rate-limiting-queued-dots { min-height: 1.9rem; }
 .rate-limiting-results {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

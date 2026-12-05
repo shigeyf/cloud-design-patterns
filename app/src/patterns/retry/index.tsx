@@ -29,7 +29,7 @@ export const retryPattern = {
     "呼び出し元とプロキシの両方で独立に再試行すると、依存先への負荷が増幅します。",
     "同じ操作を繰り返しても副作用が増えない場合に限り、安全に再試行できます。タイムアウトは、処理されなかったことを保証しません。",
     "同期要求では、個々の試行と待機の合計が呼び出し元のタイムアウト内に収まるように設定します。",
-    "回復が見込めないと分かっているエラーは再試行の対象外にします。一時的と見込んだ障害が長引いた場合も、上限で打ち切ります。複数の要求で失敗が続く場合はサーキットブレーカーによる遮断も検討します。",
+    <>回復が見込めないと分かっているエラーは再試行の対象外にします。一時的と見込んだ障害が長引いた場合も、上限で打ち切ります。複数の要求で失敗が続く場合は<a href="#/patterns/circuit-breaker">サーキットブレーカー</a>による遮断も検討します。</>,
     "デモの待機時間は仮想秒です。通信や処理の時間は含まず、Azure サービスの既定値を示すものではありません。",
   ],
   references: [
@@ -56,7 +56,7 @@ export const retryPattern = {
       "Independent retries in both the caller and the proxy can amplify backend load.",
       "Only retry operations that can safely be repeated without extra side effects. A timeout does not prove that the operation was never performed.",
       "For synchronous requests, keep the combined time spent on attempts and backoff within the caller’s timeout.",
-      "Do not retry errors known to be permanent. Even failures expected to be temporary can persist, so cap retries. If failures continue across multiple requests, consider a circuit breaker.",
+      <>Do not retry errors known to be permanent. Even failures expected to be temporary can persist, so cap retries. If failures continue across multiple requests, consider a <a href="#/patterns/circuit-breaker">circuit breaker</a>.</>,
       "The demo uses simulated seconds. It excludes network and processing time and does not represent Azure service defaults.",
     ],
     references: [

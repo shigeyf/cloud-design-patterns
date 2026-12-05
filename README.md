@@ -15,7 +15,7 @@ Choose a resilience demo from the home page or open one of these routes directly
 | `/#/patterns/retry` | A direct call versus a retry proxy that honors 429 Retry-After, caps retries for 503, and does not retry 400 |
 | `/#/patterns/circuit-breaker` | Follow caller retries and the cooldown countdown; see how the first probe checks whether the API has recovered |
 | `/#/patterns/bulkhead` | Follow the same report burst and, one second later, order confirmations into shared and dedicated pools to compare wait times |
-| `/#/patterns/throttling` | Compare burst size and safe backend capacity in a one-second admission window |
+| `/#/patterns/throttling` | Add requests each simulated second; compare accumulated unfinished work with server-side rejection, then stop sending to drain the backlog |
 | `/#/patterns/rate-limiting` | Deliver the same batch by retrying 429s in bursts or pacing calls; compare total API calls, 429s, and time to acceptance |
 | `/#/patterns/queue-based-load-leveling` | Track generated requests per step and in total; compare worker timeouts with buffering, queue waits, and rejection at intake |
 
@@ -50,6 +50,8 @@ npm run preview
 Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. In `/#/patterns/retry`, select **Send one request** once: only the proxy retries 429 or 503 while its caller waits for a single response. The proxy lane's clock `t` advances during backoff and reaches the scheduled time as the retry leaves the proxy. **Reset** keeps the selected scenario and retry limit. When the request-flow diagrams do not both fit on screen, playback brings the lane that demonstrates the pattern into view. Demos respect the device’s reduced-motion preference without changing simulation results.
 
 In the resilience demos with moving request dots, playback controls bring the flow diagram into view if needed. If your device is set to reduce motion, the demo explains why the dots do not animate.
+
+In Rate Limiting, the send queue count follows the request animation. With 10 initial requests, a send limit of 4, and the initial 429 scenario enabled, 6 requests wait while 4 are in flight; the queue grows to 10 when the 4 rejected requests return. The Azure example combines durable buffering in Service Bus with pacing and downstream HTTP 429 handling implemented in the Functions worker. Service Bus does not apply a downstream API's Retry-After automatically.
 
 ## Deploy to Azure Static Web Apps
 
