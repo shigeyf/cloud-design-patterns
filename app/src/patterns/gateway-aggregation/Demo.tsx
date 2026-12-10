@@ -1,51 +1,158 @@
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useEffect, useRef, useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import type { CSSProperties } from "react";
+import type { Language } from "../../app/language";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { useSimulation } from "../../simulation/useSimulation";
+import { aggregationCopy } from "./copy";
+import type { AggregationCopy } from "./copy";
+import { aggregationModel, defaultAggregationConfig, directView, gatewayView, planAggregation, services } from "./model";
+import type { Call, ClientStyle, Condition, GatewayPlan, LaneView, Plan, Policy, Segment } from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["1 Client", "Gateway", "複数API"] as const,
-  metrics: [
-    { label: "クライアント呼出", unit: "回", before: control, after: 1 },
-    { label: "応答集約", unit: "件", before: 0, after: changed ? control : 0 },
-  ],
-  observation: "1要求を複数バックエンドへ並列送信し、結果を1つへ集約します。",
-});
+const conditions: readonly Condition[] = ["healthy", "slow", "failing"];
+const policies: readonly Policy[] = ["partial", "strict"];
+const styles: readonly ClientStyle[] = ["sequential", "parallel"];
+const legendKinds = ["slow", "fast", "work", "wait"] as const;
 
-export function GatewayAggregationDemo() {
-  const [failed, setFailed] = useState<number | null>(null);
-  const [slow, setSlow] = useState(1);
-  const [run, setRun] = useState(0);
-  const [phase, setPhase] = useState<"idle" | "running" | "complete">("idle");
-  const timer = useRef<number | null>(null);
-  useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
-  const names = ["Catalog", "Inventory", "Review"];
-  const complete = phase === "complete";
-  const send = () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    setRun(current => current + 1);
-    setPhase("running");
-    timer.current = window.setTimeout(() => { setPhase("complete"); timer.current = null; }, 1050);
-  };
-  return <div className="demo aggregation-demo">
-    <Card as="section" className="panel specialized-controls">
-      <Label>遅いバックエンド<NativeSelect value={slow} onChange={e => setSlow(+e.currentTarget.value)}>{names.map((name, i) => <NativeSelectOption value={i} key={name}>{name}</NativeSelectOption>)}</NativeSelect></Label>
-      <Label>部分失敗<NativeSelect value={failed ?? -1} onChange={e => setFailed(+e.currentTarget.value < 0 ? null : +e.currentTarget.value)}>
-        <NativeSelectOption value={-1}>なし</NativeSelectOption>{names.map((name, i) => <NativeSelectOption value={i} key={name}>{name}</NativeSelectOption>)}
-      </NativeSelect></Label>
-      <Button onClick={send}>1要求を送信</Button>
+type Row = { key: string; label: string; segments: readonly Segment[]; end: number; outcome?: Call["outcome"]; slowest?: boolean };
+type Tile = { id: string; label: string; state: keyof AggregationCopy["tile"] };
+
+function Bars({ segments, horizon, clock }: { segments: readonly Segment[]; horizon: number; clock: number }) {
+  return (
+    <>
+      {segments.map(({ kind, from, to }) => {
+        const visible = Math.min(to, clock) - from;
+        return visible > 0 && (
+          <span key={`${kind}-${from}`} className={`gateway-aggregation-seg gateway-aggregation-${kind}`}
+            style={{ left: `${from / horizon * 100}%`, width: `${visible / horizon * 100}%` }} />
+        );
+      })}
+    </>
+  );
+}
+
+function Lane({ kind, plan, clock, text }: { kind: "direct" | "gateway"; plan: Plan; clock: number; text: AggregationCopy }) {
+  const viaGateway = kind === "gateway";
+  const gateway: GatewayPlan = plan.gateway;
+  const view: LaneView = viaGateway ? gatewayView(gateway, clock) : directView(plan.direct, clock);
+  const calls = viaGateway ? gateway.calls : plan.direct.calls;
+  const callRows: Row[] = calls.map(call => ({
+    key: call.id,
+    label: (viaGateway ? text.gatewayRow : text.directRow)(text.services[call.id]),
+    segments: call.segments, end: call.end, outcome: call.outcome, slowest: viaGateway && call.id === gateway.slowest,
+  }));
+  const rows: Row[] = viaGateway
+    ? [{ key: "request", label: text.rowRequest, segments: gateway.request.segments, end: gateway.settled }, ...callRows]
+    : callRows;
+  const tiles: Tile[] = services.map(id => {
+    const call = calls.find(item => item.id === id);
+    const done = viaGateway ? view.settled !== null : call !== undefined && clock >= call.end;
+    const state = !done ? "pending"
+      : call?.outcome !== "ok" ? "missing"
+      : viaGateway && gateway.response === "error" ? "error" : "shown";
+    return { id, label: text.services[id], state };
+  });
+  const title = viaGateway ? text.gateway : text.direct;
+  const result = view.settled === null ? null : viaGateway ? text.responses[gateway.response] : text.directResult(view.parts);
+
+  return (
+    <Card as="section" aria-label={title} className="panel lane gateway-aggregation-lane">
+      <h3>{title}</h3>
+      <div className="gateway-aggregation-chart" data-request-flow={viaGateway ? "primary" : "baseline"}
+        style={{ "--now": clock / plan.horizon * 100 } as CSSProperties}>
+        <ul className="gateway-aggregation-rows">
+          {rows.map(row => (
+            <li key={row.key} className={`gateway-aggregation-row${row.key === "request" ? " gateway-aggregation-request" : ""}`}>
+              <span className="gateway-aggregation-label">{row.label}</span>
+              <span className="gateway-aggregation-track" aria-hidden="true">
+                <Bars segments={row.segments} horizon={plan.horizon} clock={clock} />
+              </span>
+              <span className="gateway-aggregation-tag">
+                {row.outcome && clock >= row.end && <span className={row.outcome === "ok" ? "good" : "bad"}>{text.outcomes[row.outcome]}</span>}
+                {row.slowest && view.settled !== null && <small className="wait">{text.slowest}</small>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="gateway-aggregation-screen">
+        <p className="gateway-aggregation-caption">{text.tilesTitle}</p>
+        <ul>
+          {tiles.map(tile => (
+            <li key={tile.id} className={`gateway-aggregation-tile gateway-aggregation-tile-${tile.state}`}>
+              <strong>{tile.label}</strong>
+              <span>{text.tile[tile.state]}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="gateway-aggregation-result">{result ?? <span className="muted">{"\u00a0"}</span>}</p>
+      <dl className="metrics">
+        <div><dt>{text.slowRequests}</dt><dd>{view.sent}</dd></div>
+        <div><dt>{text.settled}</dt><dd>{view.settled === null ? text.notYet : text.ms(view.settled)}</dd></div>
+        <div><dt>{text.parts}</dt><dd>{view.parts} / 3</dd></div>
+      </dl>
     </Card>
-    <div className="aggregation-board">
-      <div className="client-request-box"><strong>Client</strong><span>商品詳細を1回要求</span></div>
-      <div className="aggregation-gateway"><strong>API Management</strong><span>{phase === "running" ? "応答を集約中" : complete ? "集約完了" : "並列 Fan-out"}</span></div>
-      <div className="backend-branches">{names.map((name, i) => <section className={`backend-branch ${failed === i && complete ? "failed" : slow === i && complete ? "slow" : complete ? "success" : ""}`} key={name}>
-        <strong>{name}</strong><span>{failed === i && complete ? "503 失敗" : slow === i && complete ? "900 ms" : complete ? "120 ms" : "待機"}</span>
-        {phase === "running" && <i key={`${run}-${i}`} className="backend-request-particle" style={{ animationDelay: `${slow === i ? 500 : i * 80}ms` }} />}
-      </section>)}</div>
-      <div className={`aggregate-result ${failed !== null && complete ? "partial" : complete ? "complete" : ""}`}><strong>集約応答</strong><span>{phase === "idle" ? "未実行" : phase === "running" ? "最遅応答を待つ" : failed !== null ? "2件 + 欠損を示す" : "3件を1レスポンス"}</span></div>
+  );
+}
+
+function Choice<Value extends string>({ id, label, hint, value, options, labels, onChange }: {
+  id: string; label: string; hint?: string; value: Value; options: readonly Value[]; labels: Record<Value, string>; onChange(value: Value): void;
+}) {
+  return (
+    <div className="gateway-aggregation-field">
+      <Label htmlFor={id}>{label}</Label>
+      <NativeSelect id={id} value={value} onChange={event => {
+        const next = options.find(option => option === event.currentTarget.value);
+        if (next) onChange(next);
+      }}>
+        {options.map(option => <NativeSelectOption key={option} value={option}>{labels[option]}</NativeSelectOption>)}
+      </NativeSelect>
+      {hint && <small className="muted">{hint}</small>}
     </div>
-    <Card as="section" className="panel observation"><h3>遅い1本が全体を決める</h3><p>並列でもClientの応答は最後に返ったバックエンドまで待つ場合があります。部分失敗では欠損を含む応答、全失敗、既定値のどれにするかを事前に決めます。</p></Card>
-  </div>;
+  );
+}
+
+export function GatewayAggregationDemo({ language }: { language: Language }) {
+  const text = aggregationCopy[language];
+  const { config, current, configure, controls } = useSimulation(aggregationModel, defaultAggregationConfig, 700);
+  const plan = planAggregation(config);
+  const { clock, complete, step } = current;
+  const observation = step === 0 ? text.ready : complete ? text.result(config, plan) : text.watch[config.condition];
+  const names = (values: readonly Condition[]) => Object.fromEntries(values.map(value => [value, text.conditions[value][0]])) as Record<Condition, string>;
+
+  return (
+    <div className="demo gateway-aggregation-demo">
+      <Card className="panel gateway-aggregation-settings">
+        <div className="gateway-aggregation-fields">
+          <Choice id="gateway-aggregation-condition" label={text.conditionLabel} value={config.condition} options={conditions}
+            labels={names(conditions)} onChange={condition => configure({ ...config, condition })} />
+          <Choice id="gateway-aggregation-policy" label={text.policyLabel} hint={text.policyHint} value={config.policy} options={policies}
+            labels={text.policies} onChange={policy => configure({ ...config, policy })} />
+          <Choice id="gateway-aggregation-style" label={text.styleLabel} hint={text.styleHint} value={config.clientStyle} options={styles}
+            labels={text.styles} onChange={clientStyle => configure({ ...config, clientStyle })} />
+        </div>
+        <p className="muted">{text.conditions[config.condition][1]}</p>
+        <p className="muted">{text.purpose}</p>
+        <p className="muted">{text.assumptions}</p>
+        <PlaybackControls {...controls} language={language}
+          summary={text.summary(clock, directView(plan.direct, clock), gatewayView(plan.gateway, clock))} />
+      </Card>
+      <div className="gateway-aggregation-clock" aria-hidden="true">
+        <span className="step-badge">{text.clock}: {text.ms(clock)}</span>
+        <ul className="gateway-aggregation-legend">
+          {legendKinds.map(kind => <li key={kind}><i className={`gateway-aggregation-swatch gateway-aggregation-${kind}`} />{text.legend[kind]}</li>)}
+        </ul>
+      </div>
+      <div className="comparison">
+        <Lane kind="direct" plan={plan} clock={clock} text={text} />
+        <Lane kind="gateway" plan={plan} clock={clock} text={text} />
+      </div>
+      <Card as="section" aria-label={text.observation} className="panel observation">
+        <p>{observation}</p>
+      </Card>
+    </div>
+  );
 }

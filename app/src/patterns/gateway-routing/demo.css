@@ -1,0 +1,58 @@
+.gateway-routing-demo { container-type: inline-size; }
+.gateway-routing-settings { display: grid; gap: .75rem; }
+.gateway-routing-field { display: grid; max-width: 28rem; gap: .5rem; }
+
+.gateway-routing-script ol { display: grid; margin: .5rem 0 0; padding: 0; gap: .35rem; list-style: none; }
+.gateway-routing-script li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; padding: .35rem .5rem; border-left: 3px solid var(--line); border-radius: .25rem; font-size: .88rem; opacity: .65; }
+.gateway-routing-script li:is(.gateway-routing-done, [aria-current]) { opacity: 1; }
+.gateway-routing-script li[aria-current] { border-left-color: var(--good); background: var(--good-tint); }
+.gateway-routing-kind { min-width: 5.5rem; color: var(--muted); font-weight: 700; }
+.gateway-routing-kind-change { color: var(--wait); }
+
+.gateway-routing-lane { min-width: 0; }
+@media (width > 51rem) {
+  .gateway-routing-lane { grid-row: span 4; grid-template-rows: subgrid; }
+  .gateway-routing-demo .comparison { row-gap: .5rem; }
+}
+.gateway-routing-flow { display: grid; align-content: start; gap: 0; padding: .5rem; border-radius: .45rem; background: var(--inset); min-width: 0; }
+.gateway-routing-node {
+  display: grid; justify-items: center; gap: .2rem; min-width: 0; padding: .5rem;
+  border: 1px solid var(--control); border-radius: .4rem; background: var(--surface); text-align: center;
+}
+.gateway-routing-node small { color: var(--muted); font-size: .8rem; }
+.gateway-routing-node code, .gateway-routing-card code { max-width: 100%; overflow-wrap: anywhere; font-size: .78rem; }
+.gateway-routing-rules { display: grid; justify-items: stretch; gap: .25rem; width: 100%; margin-top: .25rem; text-align: left; }
+.gateway-routing-caption { color: var(--muted); font-size: .78rem; font-weight: 700; }
+.gateway-routing-rules ol { display: grid; margin: 0; padding: 0; gap: .25rem; list-style: none; }
+.gateway-routing-rules li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .4rem; padding: .2rem .4rem; border: 1px dashed var(--control); border-radius: .3rem; font-size: .8rem; }
+.gateway-routing-rules li strong { margin-inline-start: auto; font-size: .75rem; }
+.gateway-routing-rules .gateway-routing-edited { border: 1px solid var(--good); background: var(--good-tint); }
+.gateway-routing-rules .gateway-routing-outdated { border: 1px solid var(--bad); }
+
+.gateway-routing-link, .gateway-routing-connector { position: relative; display: block; width: 3px; height: 1.5rem; margin-inline: auto; background: var(--control); }
+.gateway-routing-backends { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.gateway-routing-backend { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.gateway-routing-card {
+  display: grid; align-content: start; justify-items: center; gap: .15rem; padding: .4rem .25rem;
+  border: 2px solid var(--control); border-radius: .4rem; background: var(--surface); font-size: .8rem; text-align: center;
+}
+.gateway-routing-card small { color: var(--muted); }
+.gateway-routing-pending .gateway-routing-card { border-style: dashed; opacity: .75; }
+.gateway-routing-retired .gateway-routing-card { border-style: dotted; border-color: var(--bad); opacity: .75; }
+.gateway-routing-hit-ok .gateway-routing-card { border-color: var(--good); background: var(--good-tint); }
+.gateway-routing-hit-stale .gateway-routing-card { border-color: var(--wait); background: var(--wait-tint); }
+:is(.gateway-routing-hit-notFound, .gateway-routing-hit-unreachable) .gateway-routing-card { border-color: var(--bad); }
+.gateway-routing-result { min-height: 3.2em; }
+
+.gateway-routing-dot { display: none; }
+.motion-enabled .gateway-routing-dot {
+  display: block; position: absolute; left: 50%; top: 0; z-index: 1; width: .75rem; height: .75rem; translate: -50% -50%;
+  border: 2px solid var(--inset); border-radius: 50%; background: var(--text); opacity: 0;
+  animation: gateway-routing-drop 520ms linear both;
+}
+.motion-enabled .gateway-routing-second { animation-delay: 520ms; }
+@keyframes gateway-routing-drop {
+  0% { opacity: 0; top: 0; }
+  15%, 80% { opacity: 1; }
+  100% { opacity: 0; top: 100%; }
+}
