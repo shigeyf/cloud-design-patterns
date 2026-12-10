@@ -1,0 +1,16 @@
+.sas-scenario { display: grid; gap: .5rem; }
+.sas-scenario .field { max-width: 32rem; }
+.sas-diagram .diagram-caption { font-size: 14px; }
+.sas-diagram .sas-strong { font-weight: 700; }
+.sas-diagram .sas-done { fill: var(--good-tint); stroke: var(--good); stroke-width: 3; }
+.sas-diagram .sas-running { fill: var(--wait-tint); stroke: var(--wait); stroke-width: 3; }
+.sas-diagram .sas-failing { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-width: 3; }
+.sas-diagram .sas-undone { stroke-dasharray: 6 4; }
+.sas-diagram .sas-supervisor { stroke-width: 3; }
+.sas-diagram .sas-route-idle { stroke-dasharray: 3 6; opacity: .45; }
+.sas-steps { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; line-height: 1.45; }
+.sas-steps li { padding: .35rem .5rem; border-radius: .35rem; background: var(--inset); overflow-wrap: anywhere; }
+.sas-log { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; font-size: .8rem; line-height: 1.4; }
+.sas-log li { padding: .2rem .5rem; border-left: 3px solid var(--line); background: var(--inset); overflow-wrap: anywhere; }
+.sas-log .sas-log-wait { border-left-color: var(--wait); }
+.sas-log .sas-log-bad { border-left-color: var(--bad); }
