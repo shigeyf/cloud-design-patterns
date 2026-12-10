@@ -53,7 +53,7 @@ These checks use synthetic settings and mocked HTTP responses; they do not sign 
 
 Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. In `/#/patterns/retry`, select **Send one request** once: only the proxy retries 429 or 503 while its caller waits for a single response. The proxy lane's clock `t` advances during backoff and reaches the scheduled time as the retry leaves the proxy. **Reset** keeps the selected scenario and retry limit. When the request-flow diagrams do not both fit on screen, playback brings the lane that demonstrates the pattern into view. Demos respect the device’s reduced-motion preference without changing simulation results.
 
-In the resilience demos with moving request dots, playback controls bring the flow diagram into view if needed. If your device is set to reduce motion, the demo explains why the dots do not animate.
+In the demos with moving request dots, playback controls bring the flow diagram into view if needed. If your device is set to reduce motion, the demo explains why the dots do not animate.
 
 In Rate Limiting, the send queue count follows the request animation. With 10 initial requests, a send limit of 4, and the initial 429 scenario enabled, 6 requests wait while 4 are in flight; the queue grows to 10 when the 4 rejected requests return. The Azure example combines durable buffering in Service Bus with pacing and downstream HTTP 429 handling implemented in the Functions worker. Service Bus does not apply a downstream API's Retry-After automatically.
 
@@ -236,7 +236,7 @@ The Circuit Breaker folder at `app/src/patterns/circuit-breaker/` is a represent
 1. Create `app/src/patterns/<id>/`. IDs must be unique, lowercase kebab-case values. Keep the demo, pattern-specific explanation, and architecture in this folder.
 2. Keep the model used by the demo in `model.ts` and verify behavior and boundaries in `model.test.ts`. For stepped playback, implement `StepModel<Config, State>.initial` and `advance`. Include `step` in state and keep updates immutable and independent of wall-clock time, the DOM, and rendering.
 3. Use `useSimulation` and `PlaybackControls` for stepped playback and `SettingsForm` for integer settings. In bilingual demos, use the `language` prop for labels and pass it to the shared controls. Keep the model independent of language.
-4. Export a `Pattern` definition from `index.ts`, including the demo, title, objectives, Azure architecture, caveats, and references. Put English content in `english` and register the pattern once in `app/src/patterns/index.ts`.
+4. Export a `Pattern` definition from `index.ts`, including the demo, title, objectives, Azure architecture, caveats, and references. Put English content in `english` and register the pattern once in `app/src/patterns/index.ts`. The home page lists it in the group whose category matches the pattern's `category`.
 
 When adding a new catalog entry, update the expected catalog in `catalog.test.ts`. That test verifies stable IDs, English/Japanese names, references, Azure architecture, and per-wave counts.
 

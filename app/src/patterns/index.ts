@@ -102,17 +102,22 @@ const byEnglishTitle = (left: Pattern, right: Pattern) => left.englishTitle.loca
 export type HomeGroupId = "resilience" | "messaging" | "data" | "gateway" | "reliability" | "configuration";
 export type HomeGroup = { id: HomeGroupId; patterns: readonly Pattern[] };
 
-const categoryGroup = (id: HomeGroupId, category: string, enabled: boolean): HomeGroup => ({
+const resilienceIds = new Set<string>(resiliencePatterns.map(({ id }) => id));
+
+const categoryGroup = (id: HomeGroupId, category: string): HomeGroup => ({
   id,
-  patterns: enabled ? patterns.filter(pattern => pattern.category === category).sort(byEnglishTitle) : [],
+  patterns: patterns
+    .filter(pattern => pattern.category === category && !resilienceIds.has(pattern.id))
+    .sort(byEnglishTitle),
 });
 
-// A group appears on the home page once its demos are reviewed; set its flag to true to publish it.
-export const homeGroups: readonly HomeGroup[] = ([
+const allGroups: readonly HomeGroup[] = [
   { id: "resilience", patterns: resiliencePatterns },
-  categoryGroup("messaging", "Asynchronous Processing", false),
-  categoryGroup("data", "Data & Consistency", false),
-  categoryGroup("gateway", "API & Integration", false),
-  categoryGroup("reliability", "Reliability & Placement", false),
-  categoryGroup("configuration", "Configuration & Access", false),
-] satisfies HomeGroup[]).filter(group => group.patterns.length > 0);
+  categoryGroup("messaging", "Asynchronous Processing"),
+  categoryGroup("data", "Data & Consistency"),
+  categoryGroup("gateway", "API & Integration"),
+  categoryGroup("reliability", "Reliability & Placement"),
+  categoryGroup("configuration", "Configuration & Access"),
+];
+
+export const homeGroups = allGroups.filter(group => group.patterns.length > 0);
