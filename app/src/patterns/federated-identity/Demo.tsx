@@ -1,37 +1,133 @@
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import { useMemo } from "react";
+import type { Language } from "../../app/language";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { useSimulation } from "../../simulation/useSimulation";
+import { caption, copy, eventName, type FederatedCopy } from "./copy";
+import { appCounts, defaultSettings, federatedModel, replay, scenarios } from "./model";
+import type { FederatedEvent, FederatedState, Lane, Outcome } from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["User", "IdP token", "API validation"] as const,
-  metrics: [
-    { label: "401 / 403", unit: "件", before: changed ? control : 0, after: 0 },
-    { label: "認可された要求", unit: "件", before: 0, after: changed ? 1 : 0 },
-  ],
-  observation: "外部IdPのトークンを発行者・対象・期限・権限で検証します。",
-});
+type Tone = "good" | "bad" | "wait";
+type LaneName = "without" | "with";
 
-type TokenCase = "valid" | "expired" | "issuer" | "scope";
-export function FederatedIdentityDemo() {
-  const [tokenCase, setTokenCase] = useState<TokenCase>("valid");
-  const [result, setResult] = useState<string | null>(null);
-  const check = () => setResult(tokenCase === "valid" ? "200 Authorized" : tokenCase === "scope" ? "403 Forbidden" : "401 Unauthorized");
-  const checkState = (name: string) => tokenCase === "valid" || !(name === "exp" && tokenCase === "expired") && !(name === "iss" && tokenCase === "issuer") && !(name === "scope" && tokenCase === "scope");
-  return <div className="demo federated-demo">
-    <Card as="section" className="panel specialized-controls">
-      <Label>トークン<NativeSelect value={tokenCase} onChange={e => { setTokenCase(e.currentTarget.value as TokenCase); setResult(null); }}>
-        <NativeSelectOption value="valid">署名・期限・権限が有効</NativeSelectOption><NativeSelectOption value="expired">期限切れ</NativeSelectOption><NativeSelectOption value="issuer">発行者が不一致</NativeSelectOption><NativeSelectOption value="scope">scope不足</NativeSelectOption>
-      </NativeSelect></Label>
-      <Button onClick={check}>トークンをAPIへ送る</Button>
+const outcomeTone: Record<Outcome, Tone | undefined> = { prompt: "good", silent: "good", allowed: "bad", denied: "wait", disabled: "wait", idle: undefined };
+
+function Hop({ tone, step }: { tone?: Tone; step: number }) {
+  return (
+    <span className={`fi-hop${tone ? ` active ${tone}` : ""}`} aria-hidden="true">
+      {tone && <i key={step} className={`fi-chip ${tone}`} />}
+    </span>
+  );
+}
+
+const targetApp = (event: FederatedEvent | null) => event && (event.kind === "open" || event.kind === "return") ? event.app : null;
+
+/** Without an identity provider the user talks to each app. With one, only a still-valid token (or a fresh sign-in) reaches the apps. */
+function hopTones(event: FederatedEvent | null, outcome: Outcome | null): [Tone | undefined, Tone | undefined] {
+  if (!event || !outcome || !outcomeTone[outcome] || targetApp(event) === null) return [undefined, undefined];
+  return [outcomeTone[outcome], outcome === "denied" ? undefined : outcomeTone[outcome]];
+}
+
+function LaneCard({ name, title, hint, states, step, text }: {
+  name: LaneName; title: string; hint: string; states: readonly FederatedState[]; step: number; text: FederatedCopy;
+}) {
+  const { last, ...lanes } = states[step];
+  const lane: Lane = lanes[name];
+  const federated = name === "with";
+  const [front, inner] = hopTones(last, lane.outcome);
+  const target = targetApp(last);
+  const sessionText = text.sessions[name];
+  return (
+    <Card as="section" className="panel lane fi-lane" aria-label={title}>
+      <h3>{title}</h3>
+      <p>{hint}</p>
+      <div className="fi-flow" data-request-flow={federated ? "primary" : "baseline"}>
+        <div className="fi-node">
+          <strong>{text.user}</strong>
+          <small>{text.userRole}</small>
+        </div>
+        <Hop tone={front} step={step} />
+        {federated && <>
+          <div className="fi-node fi-idp">
+            <strong>{text.idp}</strong>
+            <small>{text.idpRole}</small>
+            <span>{text.userState}: <b className={lane.userEnabled ? "good" : "bad"}>{lane.userEnabled ? text.userEnabled : text.userDisabled}</b></span>
+            <span>{text.ssoState}: <b>{lane.sso ? text.yes : text.no}</b></span>
+          </div>
+          <Hop tone={inner} step={step} />
+        </>}
+        <ul className="fi-apps" aria-label={title}>
+          {lane.sessions.map((session, app) => (
+            <li key={app} className={`fi-node fi-app${target === app ? " target" : ""}`}>
+              <strong>{text.appName(app)}</strong>
+              <span>{text.passwordStore}: <b>{federated ? text.storeNone : text.storeHere}</b></span>
+              {!federated && <span>{text.accountLabel}: <b className={lane.accounts[app] ? undefined : "good"}>{lane.accounts[app] ? text.accountOn : text.accountOff}</b></span>}
+              <span>{text.sessionLabel[name]}: <b>{sessionText[session]}</b></span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="fi-caption">
+        {last && lane.outcome ? <>
+          <span className="fi-request">{text.lastEvent}: {eventName(text, last)}</span>
+          <b className={outcomeTone[lane.outcome]}>{text.outcomes[lane.outcome]}</b>
+          {" "}{caption(text, last, name, lane)}
+        </> : text.ready}
+      </p>
+      <dl className="metrics">
+        <div><dt>{text.metrics.signIns}</dt><dd>{lane.signIns}</dd></div>
+        <div><dt>{text.metrics.disabled}</dt><dd>{lane.disabled === null ? text.none : `${lane.disabled} / ${lane.needed}`}</dd></div>
+        <div><dt>{text.metrics.reach}</dt><dd>{lane.reach === null ? text.none : lane.reach}</dd></div>
+      </dl>
+      {step > 0 && <ol className="fi-log" aria-label={text.stepLog}>
+        {states.slice(1, step + 1).flatMap((entry, index) => entry.last
+          ? [<li key={index}>{eventName(text, entry.last)}: {caption(text, entry.last, name, entry[name])}</li>]
+          : [])}
+      </ol>}
     </Card>
-    <div className="identity-flow">
-      <div className="id-node"><strong>User</strong><span>Microsoft sign-in</span></div><i>→</i><div className="id-node idp"><strong>Microsoft Entra ID</strong><span>access tokenを発行</span></div><i>→</i>
-      <div className="token-node"><strong>Bearer token</strong><div className={`claim ${checkState("iss") ? "valid" : "invalid"}`}><span>iss</span><small>{checkState("iss") ? "trusted" : "unknown"}</small></div><div className="claim valid"><span>aud</span><small>orders-api</small></div><div className={`claim ${checkState("exp") ? "valid" : "invalid"}`}><span>exp</span><small>{checkState("exp") ? "future" : "expired"}</small></div><div className={`claim ${checkState("scope") ? "valid" : "invalid"}`}><span>scope</span><small>{checkState("scope") ? "orders.read" : "missing"}</small></div></div><i>→</i>
-      <div className={`id-node api-node ${result === "200 Authorized" ? "allowed" : result ? "denied" : ""}`}><strong>API Management</strong><span>{result ?? "validate"}</span></div>
+  );
+}
+
+export function FederatedIdentityDemo({ language }: { language: Language; reducedMotion: boolean }) {
+  const text = copy[language];
+  const { config, current, configure, controls } = useSimulation(federatedModel, defaultSettings, 1600);
+  const states = useMemo(() => replay(config, current.step), [config, current.step]);
+  const done = federatedModel.isComplete?.(current) ?? false;
+  const summary = current.last && current.with.outcome ? caption(text, current.last, "with", current.with) : text.ready;
+  return (
+    <div className="demo fi-demo">
+      <Card className="panel settings">
+        <p>{text.intro}</p>
+        <div className="field-grid">
+          <div className="field">
+            <Label htmlFor="fi-scenario">{text.scenarioLabel}</Label>
+            <NativeSelect id="fi-scenario" value={config.scenario}
+              onChange={event => configure({ ...config, scenario: scenarios.find(value => value === event.currentTarget.value) ?? config.scenario })}>
+              {scenarios.map(scenario => <NativeSelectOption key={scenario} value={scenario}>{text.scenarios[scenario][0]}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+          <div className="field">
+            <Label htmlFor="fi-apps">{text.appsLabel}</Label>
+            <NativeSelect id="fi-apps" value={String(config.apps)}
+              onChange={event => configure({ ...config, apps: appCounts.find(value => String(value) === event.currentTarget.value) ?? config.apps })}>
+              {appCounts.map(count => <NativeSelectOption key={count} value={String(count)}>{text.appCount(count)}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+        </div>
+        <p className="muted">{text.scenarios[config.scenario][1]}</p>
+      </Card>
+      <PlaybackControls {...controls} language={language} summary={summary} />
+      <div className="comparison">
+        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} text={text} />
+        <LaneCard name="with" title={text.withPattern} hint={text.withHint} states={states} step={current.step} text={text} />
+      </div>
+      <Card as="section" className="panel observation">
+        <h3>{text.observationTitle}</h3>
+        <p>{current.step === 0 ? text.observationReady : done ? text.observation(config.scenario, config.apps, current.without.signIns, current.with.signIns) : text.keyPoint}</p>
+      </Card>
     </div>
-    <Card as="section" className="panel observation"><h3>{result ?? "認証と認可は別"}</h3><p>401は期限・署名・発行者など認証の失敗、403は有効な主体でも必要なscopeやroleがない認可の失敗です。</p></Card>
-  </div>;
+  );
 }

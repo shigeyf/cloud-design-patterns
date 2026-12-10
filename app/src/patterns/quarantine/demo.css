@@ -1,0 +1,55 @@
+.qr-lane { container-type: inline-size; }
+.qr-flow { display: grid; justify-items: stretch; padding: .6rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--inset); }
+.qr-node {
+  display: grid;
+  align-content: start;
+  gap: .2rem;
+  min-width: 0;
+  padding: .5rem .6rem;
+  border: 1px solid var(--control);
+  border-radius: .45rem;
+  background: var(--surface);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.qr-node small { color: var(--muted); font-size: .76rem; }
+.qr-quarantine { border: 2px dashed var(--wait); background: var(--wait-tint); }
+.qr-trusted { border: 2px solid var(--good); background: var(--good-tint); }
+.qr-stores { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+.qr-contents { display: grid; gap: .1rem; margin: 0; padding: 0; list-style: none; font-size: .8rem; }
+.qr-caption { min-height: 6.5em; }
+.qr-request { display: block; color: var(--muted); font-size: .8rem; }
+.qr-log { margin: 0; padding-inline-start: 1.2rem; color: var(--muted); font-size: .8rem; }
+
+.qr-hop { --tone: var(--control); position: relative; display: block; height: 2rem; }
+.qr-hop.good { --tone: var(--good); }
+.qr-hop.bad { --tone: var(--bad); }
+.qr-hop.wait { --tone: var(--wait); }
+.qr-hop::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 2px; translate: -50% 0; background: var(--tone); }
+.qr-hop::after {
+  content: "";
+  position: absolute;
+  inset: auto auto 0 50%;
+  translate: -50% 0;
+  border: .4rem solid transparent;
+  border-block-end: 0;
+  border-block-start-color: var(--tone);
+}
+.qr-chip {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  width: .9rem;
+  height: .9rem;
+  margin-inline-start: -.45rem;
+  border-radius: 50%;
+  animation: qr-move 900ms ease-in-out both;
+}
+.qr-chip.good { background: var(--good); }
+.qr-chip.bad { background: var(--bad); }
+.qr-chip.wait { background: var(--wait); }
+.motion-disabled .qr-chip { display: none; animation: none; }
+@keyframes qr-move {
+  from { top: 0; opacity: 0; }
+  15%, 85% { opacity: 1; }
+  to { top: calc(100% - .9rem); opacity: 0; }
+}

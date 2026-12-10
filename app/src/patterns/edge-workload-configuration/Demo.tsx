@@ -1,52 +1,116 @@
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useMemo } from "react";
+import type { Language } from "../../app/language";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { useSimulation } from "../../simulation/useSimulation";
+import { caption, copy, type EdgeCopy } from "./copy";
+import { defaultSettings, edgeModel, outages, replay, scenarios } from "./model";
+import type { EdgeEvent, EdgeState, Lane } from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["Cloud desired", "IoT Hub", "Edge applied"] as const,
-  metrics: [
-    { label: "切断中の保留", unit: "件", before: changed ? control : 0, after: 0 },
-    { label: "同期完了", unit: "件", before: 0, after: changed ? control : 0 },
-  ],
-  observation: "クラウドを正本にし、切断中はEdgeのローカル設定で動作を続けます。",
-});
+type Tone = "good" | "bad" | "wait";
+type LaneName = "without" | "with";
 
-export function EdgeWorkloadConfigurationDemo() {
-  const [desired, setDesired] = useState(12);
-  const [reported, setReported] = useState(12);
-  const [online, setOnline] = useState(true);
-  const [drift, setDrift] = useState(false);
-  const [phase, setPhase] = useState("in sync");
-  const publish = () => {
-    const next = desired + 1;
-    setDesired(next);
-    if (online) {
-      if (drift) setPhase("partial apply: rollback needed");
-      else { setReported(next); setPhase("online: applied"); }
-    } else setPhase("offline: desired pending");
-  };
-  const connect = () => {
-    setOnline(true);
-    if (drift) { setPhase("rollback required"); setReported(current => current); }
-    else { setReported(desired); setPhase("reconciled"); }
-  };
-  return <div className="demo edge-config-demo">
-    <Card as="section" className="panel specialized-controls">
-      <Button onClick={publish}>Cloud構成v{desired + 1}を公開</Button>
-      <Button variant="outline" onClick={() => { setOnline(false); setPhase("offline: local v" + reported); }}>接続を切断</Button>
-      <Button variant="outline" onClick={connect} disabled={online}>再接続・調整</Button>
-      <Label className="inline-check"><Input type="checkbox" checked={drift} onChange={e => setDrift(e.target.checked)} />一部更新が失敗</Label>
-      <Button variant="outline" disabled={!online || !drift} onClick={() => { setDrift(false); setReported(desired); setPhase("reconciled"); }}>ローカル状態を修復</Button>
+/** The hop is only used when the device actually talks to the cloud (or tries to). */
+function hopTone(event: EdgeEvent | null, name: LaneName): Tone | undefined {
+  switch (event) {
+    case "online": case "up": case "sync": return "good";
+    case "down": return "bad";
+    case "reboot": case "work": return name === "without" ? "bad" : undefined;
+    default: return undefined;
+  }
+}
+
+function Hop({ tone, down, step }: { tone?: Tone; down: boolean; step: number }) {
+  return (
+    <span className={`ewc-hop${down ? " down" : ""}${tone ? ` active ${tone}` : ""}`} aria-hidden="true">
+      {tone && <i key={step} className={`ewc-chip ${tone}`} />}
+    </span>
+  );
+}
+
+function LaneCard({ name, title, hint, states, step, text }: {
+  name: LaneName; title: string; hint: string; states: readonly EdgeState[]; step: number; text: EdgeCopy;
+}) {
+  const { last, ...lanes } = states[step];
+  const lane: Lane = lanes[name];
+  const staleConfig = lane.applied !== null && lane.applied !== lane.cloud;
+  const status = lane.running ? text.running : step === 0 ? text.idle : text.stopped;
+  return (
+    <Card as="section" className="panel lane ewc-lane" aria-label={title}>
+      <h3>{title}</h3>
+      <p>{hint}</p>
+      <div className="ewc-flow" data-request-flow={name === "with" ? "primary" : "baseline"}>
+        <div className="ewc-node">
+          <strong>{text.cloud}</strong>
+          <small>{text.cloudRole}</small>
+          <span>{text.desired}: <code>{text.config(lane.cloud)}</code></span>
+          {name === "with" && <span>{text.reportedLabel}: <code>{lane.reported === null ? text.none : `v${lane.reported}`}</code></span>}
+        </div>
+        <Hop tone={hopTone(last, name)} down={!lane.link} step={step} />
+        <div className={`ewc-node ewc-edge ewc-${name}`}>
+          <strong>{text.edge}</strong>
+          <small>{text.edgeRole}</small>
+          <span>{text.linkLabel}: <b className={lane.link ? "good" : "bad"}>{lane.link ? text.linkUp : text.linkDown}</b></span>
+          <span>{text.workload}: <b className={lane.running ? "good" : "bad"}>{status}</b></span>
+          <span>{text.inUse}: <code>{lane.applied === null ? text.none : text.config(lane.applied)}</code></span>
+          {staleConfig && <small className="wait">{text.stale}</small>}
+          {name === "with" && <span>{text.localCopy}: <b>{lane.localCopy ? text.localCopyYes : text.localCopyNo}</b></span>}
+        </div>
+      </div>
+      <p className="ewc-caption">{last ? caption(text, last, name, lane) : text.ready}</p>
+      <dl className="metrics">
+        <div><dt>{text.metrics.done}</dt><dd>{lane.done}</dd></div>
+        <div><dt>{text.metrics.missed}</dt><dd>{lane.missed}</dd></div>
+        <div><dt>{text.metrics.restarts}</dt><dd>{lane.restarts}</dd></div>
+      </dl>
+      {step > 0 && <ol className="ewc-log" aria-label={text.stepLog}>
+        {states.slice(1, step + 1).flatMap((entry, index) => entry.last
+          ? [<li key={index}>{caption(text, entry.last, name, entry[name])}</li>] : [])}
+      </ol>}
     </Card>
-    <div className="edge-board">
-      <Card as="section" className="cloud-state panel"><h3>Cloud desired</h3><strong>v{desired}</strong><span>Cosmos DB</span></Card>
-      <div className={`edge-link ${online ? "online" : "offline"}`}><strong>{online ? "IoT Hub online" : "切断"}</strong><i /></div>
-      <Card as="section" className={`edge-state panel ${reported < desired ? "pending" : ""}`}><h3>Edge reported / applied</h3><strong>v{reported}</strong><span>{online ? "sync可能" : "ローカル設定で継続"}</span></Card>
+  );
+}
+
+export function EdgeConfigDemo({ language }: { language: Language; reducedMotion: boolean }) {
+  const text = copy[language];
+  const { config, current, configure, controls } = useSimulation(edgeModel, defaultSettings, 1600);
+  const states = useMemo(() => replay(config, current.step), [config, current.step]);
+  const done = edgeModel.isComplete?.(current) ?? false;
+  const summary = current.last ? caption(text, current.last, "with", current.with) : text.ready;
+  return (
+    <div className="demo ewc-demo">
+      <Card className="panel settings">
+        <p>{text.intro}</p>
+        <div className="field-grid">
+          <div className="field">
+            <Label htmlFor="ewc-scenario">{text.scenarioLabel}</Label>
+            <NativeSelect id="ewc-scenario" value={config.scenario}
+              onChange={event => configure({ ...config, scenario: scenarios.find(value => value === event.currentTarget.value) ?? config.scenario })}>
+              {scenarios.map(scenario => <NativeSelectOption key={scenario} value={scenario}>{text.scenarios[scenario][0]}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+          <div className="field">
+            <Label htmlFor="ewc-outage">{text.outageLabel}</Label>
+            <NativeSelect id="ewc-outage" value={config.outage}
+              onChange={event => configure({ ...config, outage: Number(event.currentTarget.value) })}>
+              {outages.map(count => <NativeSelectOption key={count} value={count}>{text.cycles(count)}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+        </div>
+        <p className="muted">{text.scenarios[config.scenario][1]}</p>
+      </Card>
+      <PlaybackControls {...controls} language={language} summary={summary} />
+      <div className="comparison">
+        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} text={text} />
+        <LaneCard name="with" title={text.withPattern} hint={text.withHint} states={states} step={current.step} text={text} />
+      </div>
+      <Card as="section" className="panel observation">
+        <h3>{text.observationTitle}</h3>
+        <p>{current.step === 0 ? text.observationReady : done ? text.observation(config.scenario, current.without.missed, current.with.missed) : text.keyPoint}</p>
+      </Card>
     </div>
-    <dl className="metrics"><div><dt>desired</dt><dd>v{desired}</dd></div><div><dt>reported</dt><dd className={reported < desired ? "wait" : "good"}>v{reported}</dd></div><div><dt>接続</dt><dd className={online ? "good" : "bad"}>{online ? "online" : "offline"}</dd></div><div><dt>状態</dt><dd>{phase}</dd></div></dl>
-    <Card as="section" className="panel observation"><h3>{online ? reported === desired ? "一致" : "再調整待ち" : "Edgeは停止しない"}</h3><p>接続中ならdesiredとreportedを比較し、接続後に差分を再適用します。部分失敗時はreportedを上げず、ロールバックまたは再適用できます。</p></Card>
-  </div>;
+  );
 }
