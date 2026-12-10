@@ -1,0 +1,38 @@
+.bridge-demo .diagram text { font-size: 13px; }
+.bridge-demo .diagram .diagram-caption { font-size: 12px; }
+
+.bridge-demo .diagram .bridge-box {
+  fill: var(--good-tint);
+  stroke: var(--good);
+  stroke-width: 3;
+}
+
+.bridge-demo .diagram .bridge-down {
+  fill: color-mix(in srgb, var(--bad) 22%, var(--surface));
+  stroke: var(--bad);
+  stroke-width: 3;
+}
+
+.bridge-demo .diagram .bridge-dlq {
+  fill: transparent;
+  stroke: var(--bad);
+  stroke-dasharray: 6 4;
+}
+
+.bridge-demo .diagram .bridge-bad-text { fill: var(--bad); }
+.bridge-demo .diagram .bridge-wait-text { fill: var(--wait); }
+
+.bridge-demo .metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-wrap: anywhere;
+}
+
+.bridge-demo .traffic p { flex-basis: 100%; }
+
+@media (width > 51rem) {
+  .bridge-demo .comparison { row-gap: .45rem; }
+  .bridge-demo .lane {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+}

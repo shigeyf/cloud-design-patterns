@@ -1,0 +1,28 @@
+.claim-demo .metrics {
+  grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr));
+  overflow-wrap: anywhere;
+}
+
+.claim-demo .traffic p { flex-basis: 100%; }
+
+@media (width > 51rem) {
+  .claim-demo .comparison { row-gap: .45rem; }
+  .claim-demo .lane {
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+  }
+}
+
+.claim-demo .diagram .claim-over { fill: var(--bad); }
+
+.claim-demo .diagram .claim-crashed {
+  fill: color-mix(in srgb, var(--bad) 18%, var(--surface));
+  stroke: var(--bad);
+  stroke-width: 3;
+}
+
+.claim-demo .diagram .claim-orphans {
+  stroke: var(--bad);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}

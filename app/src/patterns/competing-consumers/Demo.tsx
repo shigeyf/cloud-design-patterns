@@ -1,100 +1,149 @@
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useId } from "react";
+import type { Language } from "../../app/language";
+import { FlowParticles } from "../../simulation/FlowParticles";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { SettingsForm } from "../../simulation/SettingsForm";
+import type { NumberField } from "../../simulation/SettingsForm";
+import { useSimulation } from "../../simulation/useSimulation";
+import { consumerCopy } from "./copy";
+import type { ConsumerText } from "./copy";
+import { arrivalWindow, consumerModel, defaultConsumerSettings, inFlight, remaining } from "./model";
+import type { ConsumerConfig, ConsumerScenario, ConsumerSettings, ConsumerState, Lane } from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["Service Bus", "並列ワーカー", "SQL"] as const,
-  metrics: [
-    { label: "処理能力", unit: "件/step", before: changed ? 1 : 0, after: changed ? control : 0 },
-    { label: "未処理待ち", unit: "件", before: changed ? 8 : 10, after: changed ? Math.max(0, 10 - control) : 10 },
-  ],
-  observation: "1件のメッセージは1つのワーカーだけが引き取り、空きワーカーが別メッセージを並列に処理します。",
-});
+const fields = [
+  { key: "consumers", min: 1, max: 6 },
+  { key: "arrivals", min: 1, max: 6 },
+  { key: "work", min: 1, max: 4 },
+] as const satisfies readonly Omit<NumberField<keyof ConsumerSettings>, "label">[];
 
-type LaneState = { queue: number; processed: number };
-const initial = (backlog: number): LaneState => ({ queue: backlog, processed: 0 });
+const defaults: ConsumerConfig = { scenario: "scale", settings: defaultConsumerSettings };
+const rowPitch = 34;
+const squareSize = 18;
+const squareGap = 4;
+const perRow = 5;
 
-function WorkerLane({ title, workers, capacity, arrivals, state, lastProcessed }: {
-  title: string; workers: number; capacity: number; arrivals: number; state: LaneState; lastProcessed: number;
-}) {
-  const effective = Math.min(workers, capacity);
+type DiagramProps = { lane: Lane; previous: Lane | null; step: number; rows: number; text: ConsumerText };
+
+function ConsumerDiagram({ lane, previous, step, rows, text }: DiagramProps) {
+  const height = Math.max(150, 24 + rows * rowPitch);
+  const middle = height / 2;
+  const top = middle - (lane.consumers.length * rowPitch - 6) / 2;
+  const rowCenter = (index: number) => top + index * rowPitch + 14;
+  const maxSquares = Math.floor((height - 20 - 46 - 26) / (squareSize + squareGap)) * perRow;
+  const shown = lane.queue.slice(0, maxSquares);
+  const hidden = lane.queue.length - shown.length;
+  const bus = lane.consumers.length > 1 ? `M306 ${rowCenter(0)} V${rowCenter(lane.consumers.length - 1)}` : "";
   return (
-    <Card as="section" className="panel consumer-lane" aria-label={title}>
+    <svg className="diagram" viewBox={`0 0 500 ${height}`} aria-hidden="true" data-request-flow={rows > 1 || lane.consumers.length > 1 ? "primary" : "baseline"}>
+      <path className="route" d={`M94 ${middle} H124 M276 ${middle} H306 ${bus} ${lane.consumers.map((_, index) => `M306 ${rowCenter(index)} H320`).join(" ")}`} />
+      <rect className="diagram-node" x="10" y={middle - 34} width="84" height="68" rx="8" />
+      <text x="52" y={middle - 6} textAnchor="middle">{text.producer}</text>
+      <text className="diagram-caption" x="52" y={middle + 18} textAnchor="middle">+{lane.arrived}</text>
+      <rect className="diagram-queue" x="126" y="10" width="150" height={height - 20} rx="8" />
+      <text x="201" y="34" textAnchor="middle">{text.queue}</text>
+      {shown.map((message, index) => (
+        <rect key={message.id} className={`cc-message${message.deliveries > 0 ? " cc-retry" : ""}`}
+          x={146 + (index % perRow) * (squareSize + squareGap)} y={46 + Math.floor(index / perRow) * (squareSize + squareGap)}
+          width={squareSize} height={squareSize} rx="3" />
+      ))}
+      <text className="diagram-caption" x="201" y={height - 18} textAnchor="middle">{lane.queue.length}{hidden > 0 ? ` (+${hidden})` : ""}</text>
+      {lane.consumers.map((consumer, index) => (
+        <g key={index}>
+          <rect className={`diagram-node cc-consumer cc-${consumer.status}`} x="320" y={top + index * rowPitch} width="150" height="28" rx="6" />
+          <text className="diagram-caption" x="328" y={rowCenter(index) + 5}>
+            C{index + 1} · {consumer.status === "busy" && consumer.message ? text.busy(consumer.message.id) : consumer.status === "down" ? text.down : text.idle}
+          </text>
+        </g>
+      ))}
+      {previous && <g key={step}>
+        <FlowParticles count={lane.arrived} points={[[94, middle], [124, middle], [170, middle]]} tone="wait" />
+        {lane.claimed.map(index => (
+          <FlowParticles key={`claim-${index}`} tone="wait" points={[[276, middle], [306, middle], [306, rowCenter(index)], [320, rowCenter(index)]]} />
+        ))}
+        {lane.finished.map(({ consumer }) => (
+          <FlowParticles key={`done-${consumer}`} tone="good" points={[[400, rowCenter(consumer)], [470, rowCenter(consumer)], [494, rowCenter(consumer)]]} />
+        ))}
+        {lane.returned > 0 && <FlowParticles tone="bad" points={[[320, rowCenter(0)], [306, rowCenter(0)], [276, middle], [201, middle]]} />}
+      </g>}
+    </svg>
+  );
+}
+
+function LaneCard({ title, description, lane, previous, step, rows, text }: DiagramProps & { title: string; description: string }) {
+  return (
+    <Card as="section" className="panel lane" aria-label={title}>
       <h3>{title}</h3>
-      <p className="muted">空きワーカー {effective} / {workers} 件。下流は最大 {capacity} 件/step。</p>
-      <div className="consumer-flow">
-        <div className="message-queue" aria-label={`待ち ${state.queue} 件`}>
-          <strong>共有キュー</strong>
-          <span>{state.queue} 件</span>
-          <div className="queue-slots">
-            {Array.from({ length: 10 }, (_, index) => <i key={index} className={index < state.queue ? "occupied" : ""} />)}
-          </div>
-        </div>
-        <div className="worker-grid" aria-label={`ワーカー ${workers} 件`}>
-          {Array.from({ length: workers }, (_, index) => (
-            <div className={`worker-card ${index < lastProcessed ? "working" : index >= capacity ? "limited" : ""}`} key={index}>
-              <span>Worker {index + 1}</span>
-              <strong>{index < lastProcessed ? "処理中" : index >= capacity ? "下流待ち" : "待機"}</strong>
-              {index < lastProcessed && <i className="worker-request" />}
-            </div>
-          ))}
-        </div>
-        <div className="downstream-capacity">
-          <strong>SQL</strong>
-          <span>{Math.min(capacity, workers)} 接続枠</span>
-        </div>
-      </div>
+      <p className="muted">{description}</p>
+      <ConsumerDiagram lane={lane} previous={previous} step={step} rows={rows} text={text} />
+      <p>{text.thisStep}: <span className="good">{text.laneStep(lane)}</span></p>
       <dl className="metrics">
-        <div><dt>今回処理</dt><dd className="good">{lastProcessed} 件</dd></div>
-        <div><dt>累計処理</dt><dd>{state.processed} 件</dd></div>
-        <div><dt>未処理</dt><dd className={state.queue > 0 ? "wait" : "good"}>{state.queue} 件</dd></div>
-        <div><dt>新規到着</dt><dd>{arrivals} 件/step</dd></div>
+        <div><dt>{text.totalCompleted}</dt><dd className="good">{lane.completed}</dd></div>
+        <div><dt>{text.waiting}</dt><dd className="wait">{lane.queue.length}</dd></div>
+        <div><dt>{text.inFlight}</dt><dd className="wait">{inFlight(lane)}</dd></div>
+        <div><dt>{text.redelivered}</dt><dd className={lane.redelivered > 0 ? "bad" : undefined}>{lane.redelivered}</dd></div>
+        <div className="cc-handled"><dt>{text.handled}</dt><dd>{text.handledList(lane.handled)}</dd></div>
       </dl>
+      <p className="particle-legend" aria-hidden="true">
+        <span className="wait">● {text.legendWait}</span>
+        <span className="good">● {text.legendDone}</span>
+        <span className="bad">● {text.legendRetry}</span>
+      </p>
     </Card>
   );
 }
 
-export function CompetingConsumersDemo() {
-  const [workers, setWorkers] = useState(3);
-  const [capacity, setCapacity] = useState(2);
-  const [arrivals, setArrivals] = useState(2);
-  const [backlog, setBacklog] = useState(10);
-  const [single, setSingle] = useState(initial(10));
-  const [parallel, setParallel] = useState(initial(10));
-  const [last, setLast] = useState({ single: 0, parallel: 0 });
-  const reset = () => {
-    setSingle(initial(backlog)); setParallel(initial(backlog)); setLast({ single: 0, parallel: 0 });
-  };
-  const advanceLane = (state: LaneState, concurrency: number) => {
-    const processed = Math.min(state.queue, concurrency, capacity);
-    return { next: { queue: Math.max(0, state.queue - processed) + arrivals, processed: state.processed + processed }, processed };
-  };
+function observation(current: ConsumerState, scenario: ConsumerScenario): keyof ConsumerText["observations"] {
+  const { step, single, group } = current;
+  if (step === 0) return "idle";
+  if (single.crashedNow || group.crashedNow) return "crash";
+  if (group.returned > 0 || single.returned > 0) return "returned";
+  if (scenario === "crash" && group.consumers[0].status === "down" && group.consumers[0].message) return "lockWait";
+  if (remaining(group) === 0 && remaining(single) === 0 && step >= arrivalWindow) return "bothDone";
+  if (remaining(group) === 0 && step >= arrivalWindow) return "groupDone";
+  return step <= arrivalWindow ? "arriving" : "draining";
+}
 
+export function CompetingConsumersDemo({ language }: { language: Language }) {
+  const text = consumerCopy[language];
+  const scenarioId = useId();
+  const { config, current, previous, configure, controls } = useSimulation(consumerModel, defaults);
+  const { scenario, settings } = config;
+  const { step, single, group } = current;
+  const arrivals = Math.min(step, arrivalWindow) * settings.arrivals;
   return (
-    <div className="demo competing-demo">
-      <Card as="section" className="panel specialized-controls">
-        <Label>並列ワーカー数<Input type="range" min="1" max="6" value={workers} onChange={event => { setWorkers(+event.currentTarget.value); reset(); }} /><strong>{workers}</strong></Label>
-        <Label>下流の安全な接続数<Input type="range" min="1" max="6" value={capacity} onChange={event => { setCapacity(+event.currentTarget.value); reset(); }} /><strong>{capacity}</strong></Label>
-        <Label>毎回の新規到着<Input type="range" min="0" max="6" value={arrivals} onChange={event => { setArrivals(+event.currentTarget.value); reset(); }} /><strong>{arrivals} 件</strong></Label>
-        <Label>開始時の滞留<Input type="range" min="0" max="20" value={backlog} onChange={event => { const next = +event.currentTarget.value; setBacklog(next); setSingle(initial(next)); setParallel(initial(next)); setLast({ single: 0, parallel: 0 }); }} /><strong>{backlog} 件</strong></Label>
-        <div className="button-row">
-          <Button type="button" onClick={() => {
-            const a = advanceLane(single, 1); const b = advanceLane(parallel, workers);
-            setSingle(a.next); setParallel(b.next); setLast({ single: a.processed, parallel: b.processed });
-          }}>1ステップ処理</Button>
-          <Button variant="outline" type="button" onClick={reset}>リセット</Button>
+    <div className="demo cc-demo">
+      <Card className="panel settings">
+        <p>{text.purpose}</p>
+        <div className="field">
+          <Label htmlFor={scenarioId}>{text.scenario}</Label>
+          <NativeSelect id={scenarioId} value={scenario}
+            onChange={event => configure({ ...config, scenario: event.currentTarget.value === "crash" ? "crash" : "scale" })}>
+            <NativeSelectOption value="scale">{text.scenarios.scale}</NativeSelectOption>
+            <NativeSelectOption value="crash">{text.scenarios.crash}</NativeSelectOption>
+          </NativeSelect>
         </div>
       </Card>
+      <SettingsForm language={language} fields={fields.map(field => ({ ...field, label: text.fields[field.key] }))}
+        applied={settings} defaults={defaultConsumerSettings} onApply={values => configure({ scenario, settings: values })} />
+      <PlaybackControls {...controls} language={language} summary={text.summary(current)} />
+      <Card className="panel traffic">
+        <strong>{text.arrivals(step === 0 ? 0 : step <= arrivalWindow ? settings.arrivals : 0, arrivals)}</strong>
+        <span className="muted">{text.profile(scenario, settings)}</span>
+        <p className="muted">{text.assumption}</p>
+      </Card>
       <div className="comparison">
-        <WorkerLane title="1ワーカー" workers={1} capacity={capacity} arrivals={arrivals} state={single} lastProcessed={last.single} />
-        <WorkerLane title={`${workers} ワーカー`} workers={workers} capacity={capacity} arrivals={arrivals} state={parallel} lastProcessed={last.parallel} />
+        <LaneCard text={text} title={text.single} description={text.singleDescription} lane={single}
+          previous={previous?.single ?? null} step={step} rows={settings.consumers} />
+        <LaneCard text={text} title={text.group(settings.consumers)} description={text.groupDescription(settings.consumers)} lane={group}
+          previous={previous?.group ?? null} step={step} rows={settings.consumers} />
       </div>
-      <Card as="section" className="panel observation">
-        <h3>ワーカーを増やせば必ず速くなるわけではありません</h3>
-        <p>各メッセージは1人だけが引き取ります。ワーカー数が下流の安全な接続数を超えると、余ったワーカーは処理できず待機します。</p>
+      <Card className="panel observation">
+        <h3>{text.observationTitle}</h3>
+        <p>{text.observations[observation(current, scenario)]}</p>
       </Card>
     </div>
   );
