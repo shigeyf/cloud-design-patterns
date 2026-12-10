@@ -96,3 +96,23 @@ export const patterns: readonly Pattern[] = [
   quarantinePattern,
   valetKeyPattern,
 ];
+
+const byEnglishTitle = (left: Pattern, right: Pattern) => left.englishTitle.localeCompare(right.englishTitle, "en");
+
+export type HomeGroupId = "resilience" | "messaging" | "data" | "gateway" | "reliability" | "configuration";
+export type HomeGroup = { id: HomeGroupId; patterns: readonly Pattern[] };
+
+const categoryGroup = (id: HomeGroupId, category: string, enabled: boolean): HomeGroup => ({
+  id,
+  patterns: enabled ? patterns.filter(pattern => pattern.category === category).sort(byEnglishTitle) : [],
+});
+
+// A group appears on the home page once its demos are reviewed; set its flag to true to publish it.
+export const homeGroups: readonly HomeGroup[] = ([
+  { id: "resilience", patterns: resiliencePatterns },
+  categoryGroup("messaging", "Asynchronous Processing", false),
+  categoryGroup("data", "Data & Consistency", false),
+  categoryGroup("gateway", "API & Integration", false),
+  categoryGroup("reliability", "Reliability & Placement", false),
+  categoryGroup("configuration", "Configuration & Access", false),
+] satisfies HomeGroup[]).filter(group => group.patterns.length > 0);

@@ -14,7 +14,14 @@ export const appText = {
   ja: {
     heading: "クラウドデザインパターン",
     lead: "リクエストの流れを動かしながら、パターンが解く課題と Azure での構成を学べます。",
-    resilience: "レジリエンス",
+    groups: {
+      resilience: "レジリエンス",
+      messaging: "メッセージングと非同期処理",
+      data: "データと整合性",
+      gateway: "ゲートウェイ・統合・移行",
+      reliability: "信頼性と配置",
+      configuration: "構成とアクセス制御",
+    },
     search: "パターンを検索",
     count: (count: number) => `全 ${count} 件`,
     shown: (count: number) => `${count} 件を表示`,
@@ -35,7 +42,14 @@ export const appText = {
   en: {
     heading: "Cloud design patterns",
     lead: "Follow requests through an interactive demo to learn what each pattern solves and how it can be implemented on Azure.",
-    resilience: "Resilience",
+    groups: {
+      resilience: "Resilience",
+      messaging: "Messaging & Asynchronous Processing",
+      data: "Data & Consistency",
+      gateway: "Gateway, Integration & Migration",
+      reliability: "Reliability & Placement",
+      configuration: "Configuration & Access Control",
+    },
     search: "Search patterns",
     count: (count: number) => `${count} patterns`,
     shown: (count: number) => `Showing ${count}`,
@@ -56,13 +70,14 @@ export const appText = {
 } satisfies Record<Language, AppText>;
 
 type AppText = {
-  [key in "heading" | "lead" | "resilience" | "search" | "back" | "objectives" |
+  [key in "heading" | "lead" | "search" | "back" | "objectives" |
     "demo" | "reducedMotion" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel" | "repositoryLabel"]: string;
 } & {
   count: (count: number) => string;
   shown: (count: number) => string;
   themeToggle: (current: string, next: string) => string;
   themes: Record<"system" | "light" | "dark", string>;
+  groups: Record<"resilience" | "messaging" | "data" | "gateway" | "reliability" | "configuration", string>;
 };
 
 const japaneseCategories = new Map([

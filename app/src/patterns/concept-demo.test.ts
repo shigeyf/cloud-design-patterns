@@ -2,14 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { ConceptModel } from "./ConceptDemo";
 
 describe("pattern-owned concept models", () => {
-  const modules = import.meta.glob<{ model: ConceptModel }>([
-    "./*/Demo.tsx",
-    "!./{bulkhead,rate-limiting,retry,throttling}/Demo.tsx",
-  ], { eager: true });
-
-  it("provides one model for each of the 39 remaining generated pattern folders", () => {
-    expect(Object.keys(modules)).toHaveLength(39);
-  });
+  // Patterns that have a dedicated demo no longer export a concept model.
+  const allModules = import.meta.glob<{ model?: ConceptModel }>("./*/Demo.tsx", { eager: true });
+  const modules = Object.fromEntries(
+    Object.entries(allModules).filter((entry): entry is [string, { model: ConceptModel }] => entry[1].model !== undefined),
+  );
 
   it("keeps each pattern's counts finite, integral, and reactive", () => {
     const inertEvents: string[] = [];
