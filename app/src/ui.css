@@ -64,3 +64,8 @@
 @media (prefers-reduced-motion: reduce) {
   .catalog-accordion [data-slot="accordion-content"] { animation: none; }
 }
+
+.animation-toggle { margin-top: 1rem; }
+.animation-toggle [data-slot="label"] { min-height: 2.75rem; }
+.animation-toggle p { margin: .25rem 0 0; font-size: .85rem; }
+.animation-toggle p:empty { display: none; }

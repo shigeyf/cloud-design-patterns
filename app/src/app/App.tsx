@@ -7,6 +7,7 @@ import { homeGroups, patterns } from "../patterns";
 import { AzureArchitecture } from "./architecture";
 import { LanguagePicker } from "./LanguagePicker";
 import type { Pattern } from "./pattern";
+import { setAnimationEnabled, useAnimationPreference } from "./motion";
 import { ThemePicker } from "./ThemePicker";
 import { appName, appText, categoryLabel, resolveLanguage, type Language } from "./language";
 
@@ -16,14 +17,6 @@ const currentHash = () => window.location.hash;
 function subscribe(notify: () => void) {
   window.addEventListener("hashchange", notify);
   return () => window.removeEventListener("hashchange", notify);
-}
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)");
-const readReducedMotion = () => reducedMotion().matches;
-function subscribeMotion(notify: () => void) {
-  const preference = reducedMotion();
-  preference.addEventListener("change", notify);
-  return () => preference.removeEventListener("change", notify);
 }
 
 function Catalog({ language }: { language: Language }) {
@@ -95,7 +88,7 @@ function Catalog({ language }: { language: Language }) {
 
 function Detail({ pattern, language }: { pattern: Pattern; language: Language }) {
   const { Demo } = pattern;
-  const prefersReducedMotion = useSyncExternalStore(subscribeMotion, readReducedMotion);
+  const animation = useAnimationPreference();
   const text = appText[language];
   const english = language === "en";
   const translation = english ? pattern.english : undefined;
@@ -116,9 +109,18 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
       </section>
       <section className="detail-section" aria-labelledby="demo-heading">
         <h2 id="demo-heading">{text.demo}</h2>
-        {prefersReducedMotion && <p className="muted mb-2">{text.reducedMotion}</p>}
-        <div className={prefersReducedMotion ? "motion-disabled" : "motion-enabled"} lang={contentLanguage}>
-          <Demo language={contentLanguage} reducedMotion={prefersReducedMotion} />
+        <div className={animation.enabled ? "motion-enabled" : "motion-disabled"} lang={contentLanguage}>
+          <Demo language={contentLanguage} reducedMotion={!animation.enabled} />
+        </div>
+        <div className="animation-toggle">
+          <Label>
+            <Input type="checkbox" checked={animation.enabled} aria-describedby="animation-toggle-help"
+              onChange={event => setAnimationEnabled(event.currentTarget.checked)} />
+            {text.animationToggle}
+          </Label>
+          <p id="animation-toggle-help" className="muted" role="status">
+            {animation.followingOs ? text.animationFollowing : animation.overridingOs ? text.animationOverriding : ""}
+          </p>
         </div>
       </section>
       <AzureArchitecture architecture={content.architecture} heading={text.architecture} language={contentLanguage} />
