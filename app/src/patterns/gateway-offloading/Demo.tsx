@@ -1,38 +1,136 @@
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import type { Language } from "../../app/language";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { RequestBatch } from "../../simulation/RequestBatch";
+import { useSimulation } from "../../simulation/useSimulation";
+import { offloadCopy } from "./copy";
+import type { OffloadCopy } from "./copy";
+import { defaultOffloadConfig, gapService, offloadModel, scenarios, serviceCounts } from "./model";
+import type { OffloadConfig, OffloadState, RequestKind } from "./model";
+import { laneStatus, metricValues, observation, serviceBadge } from "./status";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["要求", "Gateway", "業務"] as const,
-  metrics: [
-    { label: "サービスの共通処理", unit: "件", before: changed ? control : 0, after: 0 },
-    { label: "Gatewayの共通処理", unit: "件", before: 0, after: changed ? control : 0 },
-  ],
-  observation: "TLS・認証・レート制限をGatewayで一度に処理します。",
-});
+const kinds = ["valid", "unauthenticated", "overLimit"] as const satisfies readonly RequestKind[];
+const kindTone = { valid: "good", unauthenticated: "bad", overLimit: "wait" } as const;
 
-const checks = ["TLS終端", "認証", "レート制限"];
-export function GatewayOffloadingDemo() {
-  const [failed, setFailed] = useState<string | null>(null);
-  const [run, setRun] = useState(0);
-  const failureIndex = failed === null ? checks.length : checks.indexOf(failed);
-  return <div className="demo offload-demo">
-    <Card as="section" className="panel specialized-controls">
-      <Label>Gatewayで失敗させる処理<NativeSelect value={failed ?? ""} onChange={e => setFailed(e.currentTarget.value || null)}>
-        <NativeSelectOption value="">なし</NativeSelectOption>{checks.map(check => <NativeSelectOption key={check}>{check}</NativeSelectOption>)}
-      </NativeSelect></Label>
-      <Button onClick={() => setRun(current => current + 1)}>要求を送信</Button>
+function hopBatches(state: OffloadState, config: OffloadConfig, offloaded: boolean, hop: 1 | 2) {
+  if (config.scenario === "certificate") {
+    const working = offloaded ? state.step === 1 && hop === 1 : state.step > 0;
+    return [{ count: Number(working), tone: "wait" as const }];
+  }
+  return kinds
+    .filter(kind => !(offloaded && hop === 2 && kind !== "valid"))
+    .map(kind => ({ count: state.requests.filter(request => request.kind === kind).length, tone: kindTone[kind] }));
+}
+
+function Concerns({ text, gap }: { text: OffloadCopy; gap?: boolean }) {
+  const { tls, auth, limit } = text.concerns;
+  return (
+    <ul className="gateway-offloading-chips" role="list">
+      <li>✓ {tls}</li>
+      {gap ? <li className="bad">{text.missing}</li> : <li>✓ {auth}</li>}
+      <li>✓ {limit}</li>
+    </ul>
+  );
+}
+
+function Lane({ offloaded, state, config, text }: {
+  offloaded: boolean; state: OffloadState; config: OffloadConfig; text: OffloadCopy;
+}) {
+  const lane = offloaded ? state.offloaded : state.without;
+  const scenario = text.scenarios[config.scenario];
+  const metrics = metricValues(config, state, offloaded);
+  const certificate = config.scenario === "certificate";
+  const gatewayBadge = certificate
+    ? lane.edgeCertificateUpdated ? text.gatewayStatus.newCertificate : text.gatewayStatus.oldCertificate
+    : text.gatewayStatus.rejected(lane.edgeRejected);
+  return (
+    <Card as="section" className="panel lane gateway-offloading-lane" aria-label={offloaded ? text.offloaded : text.without}>
+      <h3>{offloaded ? text.offloaded : text.without}</h3>
+      <p className="muted">{offloaded ? text.offloadedHint : text.withoutHint}</p>
+      <div className="gateway-offloading-node gateway-offloading-source" data-request-flow={offloaded ? "primary" : "baseline"}>
+        {scenario.source}
+      </div>
+      <RequestBatch key={`in-${state.step}`} batches={hopBatches(state, config, offloaded, 1)} />
+      {offloaded
+        ? <div className="gateway-offloading-node gateway-offloading-gateway">
+            <strong>{text.gateway}</strong>
+            <span className="muted">{text.gatewayHint}</span>
+            <Concerns text={text} />
+            <span className={certificate && !lane.edgeCertificateUpdated ? "wait" : "good"}>
+              {state.step > 0 || certificate ? gatewayBadge : "—"}
+            </span>
+          </div>
+        : <div className="gateway-offloading-node gateway-offloading-none">{text.noGateway}</div>}
+      <RequestBatch key={`out-${state.step}`} stage={1} batches={hopBatches(state, config, offloaded, 2)} />
+      <ul className="gateway-offloading-services" role="list" aria-label={text.serviceList}>
+        {lane.services.map((service, index) => {
+          const badge = serviceBadge(service, config, offloaded, text);
+          const touched = state.requests.some(request => request.service === index) || (certificate && state.step === index + 1);
+          return (
+            <li key={index} className="gateway-offloading-service" data-touched={touched || undefined}>
+              <strong>{text.serviceNames[index]}</strong>
+              {offloaded
+                ? <ul className="gateway-offloading-chips" role="list"><li>{text.businessOnly}</li></ul>
+                : <Concerns text={text} gap={config.scenario === "auth-gap" && index === gapService} />}
+              <span className={badge.tone}>{badge.text}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted">{laneStatus(state, config, offloaded, text)}</p>
+      <dl className="metrics">
+        {scenario.metrics.map((label, index) => (
+          <div key={label}><dt>{label}</dt><dd className={metrics[index].value > 0 ? metrics[index].tone : undefined}>{metrics[index].value}</dd></div>
+        ))}
+      </dl>
     </Card>
-    <div className="offload-board">
-      <section className="responsibility-panel before"><h3>パターンなし</h3><div className="service-responsibility"><strong>Container Apps</strong>{checks.map(check => <span key={check}>{check}</span>)}<small>業務処理も担当</small></div></section>
-      <section className="responsibility-panel after"><h3>Gateway Offloading</h3><div className="gateway-checks"><strong>API Management</strong>{checks.map((check, i) => {
-        const state = !run ? "" : i < failureIndex ? "check-passed" : i === failureIndex ? "check-failed" : "check-not-run";
-        return <span className={state} key={check}>{state === "check-passed" ? "✓" : state === "check-failed" ? "✕" : state === "check-not-run" ? "—" : ""} {check}<small>{i + 1}</small></span>;
-      })}</div><i className={run && !failed ? "offload-pass" : ""} /><div className={`business-service ${run && failed ? "blocked" : run ? "reached" : ""}`}><strong>Container Apps</strong><span>{run && failed ? "到達しない" : "業務処理だけ"}</span></div></section>
+  );
+}
+
+export function GatewayOffloadingDemo({ language }: { language: Language; reducedMotion: boolean }) {
+  const text = offloadCopy[language];
+  const { config, current, configure, controls } = useSimulation(offloadModel, defaultOffloadConfig);
+  const scenario = text.scenarios[config.scenario];
+  const summary = [laneStatus(current, config, false, text), laneStatus(current, config, true, text)].join(" ");
+
+  return (
+    <div className="demo gateway-offloading-demo">
+      <Card className="panel gateway-offloading-settings">
+        <div className="field-grid">
+          <div className="field">
+            <Label htmlFor="gateway-offloading-scenario">{text.scenario}</Label>
+            <NativeSelect id="gateway-offloading-scenario" value={config.scenario} onChange={event => {
+              const next = scenarios.find(value => value === event.currentTarget.value);
+              if (next) configure({ ...config, scenario: next });
+            }}>
+              {scenarios.map(value => <NativeSelectOption key={value} value={value}>{text.scenarios[value].name}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+          <div className="field">
+            <Label htmlFor="gateway-offloading-services">{text.services}</Label>
+            <NativeSelect id="gateway-offloading-services" value={config.services} onChange={event => configure({ ...config, services: Number(event.currentTarget.value) })}>
+              {serviceCounts.map(count => <NativeSelectOption key={count} value={count}>{text.serviceCount(count)}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+        </div>
+        <p>{scenario.description}</p>
+        <p className="muted gateway-offloading-legend">
+          <span>{text.legend}:</span>
+          {scenario.legend.map(([tone, label]) => <span key={tone}><span className={tone} aria-hidden="true">●</span> {label}</span>)}
+        </p>
+      </Card>
+      <PlaybackControls {...controls} language={language} summary={summary} />
+      <div className="comparison">
+        <Lane offloaded={false} state={current} config={config} text={text} />
+        <Lane offloaded state={current} config={config} text={text} />
+      </div>
+      <Card className="panel observation">
+        <h3>{text.observation}</h3>
+        <p>{observation(current, config, text)}</p>
+      </Card>
     </div>
-    <Card as="section" className="panel observation"><h3>{failed && run ? "Gatewayで即時停止" : "共通責務を中央化"}</h3><p>{failed && run ? `${failed}で拒否され、Container Appsへ転送しません。` : "各サービスからTLS・認証・制限コードを外し、Gatewayに一度だけ実装します。Gatewayの可用性と直接アクセス防止は別途必要です。"}</p></Card>
-  </div>;
+  );
 }

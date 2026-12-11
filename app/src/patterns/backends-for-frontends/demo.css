@@ -1,0 +1,58 @@
+.backends-for-frontends-settings { display: grid; gap: .5rem; }
+.backends-for-frontends-legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .85rem; }
+.backends-for-frontends-lane { min-width: 0; }
+.backends-for-frontends-lane .metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
+.backends-for-frontends-lane .metrics div { min-width: 0; }
+.backends-for-frontends-lane .metrics dt { overflow-wrap: anywhere; }
+.backends-for-frontends-node {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .3rem;
+  min-width: 0;
+  padding: .5rem;
+  border: 1px solid var(--control);
+  border-radius: .5rem;
+  background: var(--inset);
+  font-size: .85rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.backends-for-frontends-clients,
+.backends-for-frontends-backends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.backends-for-frontends-client { align-content: start; background: var(--surface); }
+.backends-for-frontends-client[data-active] { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.backends-for-frontends-backend { border-width: 2px; border-color: var(--good); background: var(--good-tint); }
+.backends-for-frontends-downstream { border-style: dashed; }
+.backends-for-frontends-chip {
+  padding: .05rem .4rem;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: .75rem;
+  overflow-wrap: normal;
+}
+.backends-for-frontends-meter { display: flex; flex-wrap: wrap; justify-content: center; gap: .15rem; }
+.backends-for-frontends-meter i {
+  width: .6rem;
+  height: .6rem;
+  border-radius: .1rem;
+  border: 1px solid currentcolor;
+  background: currentcolor;
+}
+.backends-for-frontends-meter i.bad { background: transparent; }
+@media (width > 51rem) {
+  .backends-for-frontends-demo .comparison { row-gap: .45rem; }
+  .backends-for-frontends-lane {
+    /* Share heading, flow, status and metrics rows across both lanes. */
+    grid-row: span 9;
+    grid-template-rows: subgrid;
+  }
+}

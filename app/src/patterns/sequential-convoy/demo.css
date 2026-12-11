@@ -1,0 +1,49 @@
+.convoy-demo {
+  --g0: oklch(0.6 0.17 255);
+  --g1: oklch(0.62 0.17 150);
+  --g2: oklch(0.68 0.16 75);
+  --g3: oklch(0.58 0.2 320);
+  --g4: oklch(0.6 0.14 200);
+}
+
+.convoy-demo .traffic p { flex-basis: 100%; }
+
+.convoy-demo .diagram {
+  max-width: 22rem;
+  margin-inline: auto;
+}
+
+.convoy-demo .diagram text { font-size: 14px; }
+.convoy-demo .diagram .diagram-caption { font-size: 13px; }
+.convoy-demo .diagram .lock { fill: var(--good); font-weight: 700; }
+.convoy-demo .diagram .diagram-caption.bad { fill: var(--bad); font-weight: 700; }
+
+.convoy-demo .g0 { --tone: var(--g0); }
+.convoy-demo .g1 { --tone: var(--g1); }
+.convoy-demo .g2 { --tone: var(--g2); }
+.convoy-demo .g3 { --tone: var(--g3); }
+.convoy-demo .g4 { --tone: var(--g4); }
+
+.convoy-demo .diagram .chip rect { fill: color-mix(in srgb, var(--tone) 32%, var(--surface)); stroke: var(--tone); stroke-width: 2; }
+.convoy-demo .diagram .chip text { font-weight: 700; }
+.convoy-demo .diagram .chip.late rect { stroke: var(--bad); stroke-width: 4; }
+.convoy-demo .diagram .chip.held rect { stroke: var(--bad); stroke-dasharray: 4 3; }
+
+.convoy-demo .diagram .consumer-active { fill: var(--good-tint); stroke: var(--good); stroke-width: 3; }
+.convoy-demo .diagram .consumer-down { fill: color-mix(in srgb, var(--bad) 14%, var(--surface)); stroke: var(--bad); stroke-width: 3; }
+
+.convoy-demo .diagram .result > text { fill: var(--tone); font-weight: 700; }
+.convoy-demo .diagram .result-slot rect { fill: var(--surface); stroke: var(--control); stroke-dasharray: 4 3; }
+.convoy-demo .diagram .result-slot.running rect { stroke: var(--tone); stroke-dasharray: none; stroke-width: 3; }
+.convoy-demo .diagram .result-slot.done rect { fill: color-mix(in srgb, var(--tone) 32%, var(--surface)); stroke: var(--tone); stroke-dasharray: none; stroke-width: 2; }
+.convoy-demo .diagram .result-slot.late rect { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-dasharray: none; stroke-width: 3; }
+
+.convoy-demo .metrics { overflow-wrap: anywhere; }
+
+@media (width > 51rem) {
+  .convoy-demo .comparison { row-gap: .45rem; }
+  .convoy-demo .lane {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+}

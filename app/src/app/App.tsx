@@ -3,10 +3,11 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { patterns, resiliencePatterns } from "../patterns";
+import { homeGroups, patterns } from "../patterns";
 import { AzureArchitecture } from "./architecture";
 import { LanguagePicker } from "./LanguagePicker";
 import type { Pattern } from "./pattern";
+import { setAnimationEnabled, useAnimationPreference } from "./motion";
 import { ThemePicker } from "./ThemePicker";
 import { appName, appText, categoryLabel, resolveLanguage, type Language } from "./language";
 
@@ -18,66 +19,67 @@ function subscribe(notify: () => void) {
   return () => window.removeEventListener("hashchange", notify);
 }
 
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)");
-const readReducedMotion = () => reducedMotion().matches;
-function subscribeMotion(notify: () => void) {
-  const preference = reducedMotion();
-  preference.addEventListener("change", notify);
-  return () => preference.removeEventListener("change", notify);
-}
-
 function Catalog({ language }: { language: Language }) {
   const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState(true);
-  const [searchExpanded, setSearchExpanded] = useState(true);
+  const [collapsed, setCollapsed] = useState<readonly string[]>([]);
+  const [searchCollapsed, setSearchCollapsed] = useState<readonly string[]>([]);
   const text = appText[language];
   const englishView = language === "en";
   const normalized = query.trim().toLocaleLowerCase();
   const searching = normalized.length > 0;
-  const filtered = resiliencePatterns.filter(pattern =>
-    `${pattern.title} ${pattern.englishTitle} ${pattern.summary} ${pattern.english.summary}`
-      .toLocaleLowerCase().includes(normalized));
+  const groups = homeGroups
+    .map(group => ({
+      ...group,
+      shown: group.patterns.filter(pattern =>
+        `${pattern.title} ${pattern.englishTitle} ${pattern.summary} ${pattern.english?.summary ?? ""}`
+          .toLocaleLowerCase().includes(normalized)),
+    }))
+    .filter(group => group.shown.length > 0);
+  const total = homeGroups.reduce((sum, group) => sum + group.patterns.length, 0);
+  const shownCount = groups.reduce((sum, group) => sum + group.shown.length, 0);
+  const hidden = searching ? searchCollapsed : collapsed;
+  const open = groups.map(({ id }) => id).filter(id => !hidden.includes(id));
   return (
     <>
       <h1>{text.heading}</h1>
       <p className="lead lead-wide">{text.lead}</p>
-      <section className="catalog-group" aria-labelledby="resilience-heading">
+      <section className="catalog-group" aria-label={text.heading}>
         <Card className="catalog-tools p-4">
           <div className="grid min-w-0 gap-2">
             <Label htmlFor="catalog-search">{text.search}</Label>
             <Input id="catalog-search" type="search" value={query} onChange={event => {
               setQuery(event.currentTarget.value);
-              setSearchExpanded(true);
+              setSearchCollapsed([]);
             }} />
           </div>
-          <span className="coverage">{text.count(resiliencePatterns.length)}</span>
+          <span className="coverage">{text.count(total)}</span>
         </Card>
-        <p className={searching ? "muted" : "sr-only"} role="status">{searching ? text.shown(filtered.length) : ""}</p>
-        <Accordion type="single" collapsible className="catalog-accordion overflow-hidden rounded-xl border border-border bg-card"
-          value={(searching ? searchExpanded : expanded) ? "resilience" : ""} onValueChange={value => {
-            if (searching) setSearchExpanded(value !== "");
-            else setExpanded(value !== "");
-          }}>
-          <AccordionItem value="resilience">
-            <AccordionTrigger headingId="resilience-heading" className="min-h-12 items-center px-4 py-2 text-lg font-bold">
-              {text.resilience}
-            </AccordionTrigger>
-            <AccordionContent className="px-4 pb-4 text-base">
-              {filtered.length > 0 && (
+        <p className={searching ? "muted" : "sr-only"} role="status">{searching ? text.shown(shownCount) : ""}</p>
+        <Accordion type="multiple" className="catalog-accordion grid gap-4" value={open} onValueChange={value => {
+          const closed = groups.map(({ id }) => id).filter(id => !value.includes(id));
+          if (searching) setSearchCollapsed(closed);
+          else setCollapsed(closed);
+        }}>
+          {groups.map(({ id: groupId, shown }) => (
+            <AccordionItem key={groupId} value={groupId} className="overflow-hidden rounded-xl border border-border bg-card">
+              <AccordionTrigger headingId={`${groupId}-heading`} className="min-h-12 items-center px-4 py-2 text-lg font-bold">
+                {text.groups[groupId]}
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4 text-base">
                 <ul className="catalog" role="list">
-                  {filtered.map(({ id, title, englishTitle, summary, english }) => (
+                  {shown.map(({ id, title, englishTitle, summary, english }) => (
                     <li className="min-w-0" key={id}>
                       <Card className="grid h-full content-start gap-2 p-4">
                         <h3><a href={patternLink(id)}>{englishView ? englishTitle : title}</a></h3>
-                        <p className="english-title" lang={englishView ? "ja" : "en"}>{englishView ? title : englishTitle}</p>
-                        <p className="muted">{englishView ? english.summary : summary}</p>
+                        {!englishView && <p className="english-title" lang="en">{englishTitle}</p>}
+                        <p className="muted">{englishView && english ? english.summary : summary}</p>
                       </Card>
                     </li>
                   ))}
                 </ul>
-              )}
-            </AccordionContent>
-          </AccordionItem>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
         </Accordion>
       </section>
     </>
@@ -86,7 +88,7 @@ function Catalog({ language }: { language: Language }) {
 
 function Detail({ pattern, language }: { pattern: Pattern; language: Language }) {
   const { Demo } = pattern;
-  const prefersReducedMotion = useSyncExternalStore(subscribeMotion, readReducedMotion);
+  const animation = useAnimationPreference();
   const text = appText[language];
   const english = language === "en";
   const translation = english ? pattern.english : undefined;
@@ -97,7 +99,7 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
       <a className="back" href={home}>← {text.back}</a>
       <h1>{english ? pattern.englishTitle : pattern.title}</h1>
       <p className="english-title">
-        <span lang={english ? "ja" : "en"}>{english ? pattern.title : pattern.englishTitle}</span> · {categoryLabel(pattern.category, language)}
+        {english ? categoryLabel(pattern.category, language) : <><span lang="en">{pattern.englishTitle}</span> · {categoryLabel(pattern.category, language)}</>}
       </p>
       {english && !pattern.english && <p className="lead">{text.legacy}</p>}
       <p className="lead lead-wide" lang={contentLanguage}>{content.summary}</p>
@@ -107,9 +109,18 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
       </section>
       <section className="detail-section" aria-labelledby="demo-heading">
         <h2 id="demo-heading">{text.demo}</h2>
-        {prefersReducedMotion && <p className="muted mb-2">{text.reducedMotion}</p>}
-        <div className={prefersReducedMotion ? "motion-disabled" : "motion-enabled"} lang={contentLanguage}>
-          <Demo language={contentLanguage} reducedMotion={prefersReducedMotion} />
+        <div className={animation.enabled ? "motion-enabled" : "motion-disabled"} lang={contentLanguage}>
+          <Demo language={contentLanguage} reducedMotion={!animation.enabled} />
+        </div>
+        <div className="animation-toggle">
+          <Label>
+            <Input type="checkbox" checked={animation.enabled} aria-describedby="animation-toggle-help"
+              onChange={event => setAnimationEnabled(event.currentTarget.checked)} />
+            {text.animationToggle}
+          </Label>
+          <p id="animation-toggle-help" className="muted" role="status">
+            {animation.followingOs ? text.animationFollowing : animation.overridingOs ? text.animationOverriding : ""}
+          </p>
         </div>
       </section>
       <AzureArchitecture architecture={content.architecture} heading={text.architecture} language={contentLanguage} />

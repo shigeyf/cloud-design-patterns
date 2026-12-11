@@ -1,0 +1,25 @@
+.pipes-demo .traffic p { flex-basis: 100%; }
+
+.pipes-demo .diagram {
+  max-width: 22rem;
+  margin-inline: auto;
+}
+
+.pipes-demo .diagram text { font-size: 15px; }
+.pipes-demo .diagram .diagram-caption { font-size: 13px; }
+
+.pipes-demo .diagram .filter-active { fill: var(--good-tint); stroke: var(--good); stroke-width: 3; }
+.pipes-demo .diagram .pipe-backlog { fill: color-mix(in srgb, var(--bad) 18%, var(--surface)); stroke: var(--bad); stroke-width: 3; }
+.pipes-demo .diagram .monolith-box { fill: none; stroke: var(--control); stroke-dasharray: 6 4; }
+.pipes-demo .diagram .instance { fill: var(--surface); stroke: var(--control); stroke-width: 2; }
+.pipes-demo .diagram .instance.busy { fill: var(--good); stroke: var(--good); }
+
+.pipes-demo .metrics { overflow-wrap: anywhere; }
+
+@media (width > 51rem) {
+  .pipes-demo .comparison { row-gap: .45rem; }
+  .pipes-demo .lane {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+}

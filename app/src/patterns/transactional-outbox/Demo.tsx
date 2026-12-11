@@ -1,61 +1,193 @@
-import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useEffect, useRef, useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import type { Language } from "../../app/language";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { RequestBatch } from "../../simulation/RequestBatch";
+import { useSimulation } from "../../simulation/useSimulation";
+import { outboxCopy, type OutboxText } from "./copy";
+import { defaultOutboxConfig, downstreamOrders, duplicateEffects, lostEvents, outboxModel, scripts } from "./model";
+import type { Consumer, Lane, OutboxConfig, OutboxState, Scenario } from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["DB transaction", "Change Feed", "Service Bus"] as const,
-  metrics: [
-    { label: "失われたイベント", unit: "件", before: changed ? control : 0, after: 0 },
-    { label: "配送試行", unit: "件", before: 0, after: changed ? control : 0 },
-  ],
-  observation: "業務状態とOutboxイベントを同じDBトランザクションへ原子的に保存します。",
-});
+const scenarios = Object.keys(scripts) as Scenario[];
+const consumers: readonly Consumer[] = ["plain", "idempotent"];
 
-type Phase = "idle" | "committed" | "relaying" | "sent" | "crashed" | "delivered" | "duplicate";
-export function TransactionalOutboxDemo() {
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [crashAfterSend, setCrashAfterSend] = useState(true);
-  const [attempts, setAttempts] = useState(0);
-  const [duplicateCount, setDuplicateCount] = useState(0);
-  const timer = useRef<number | null>(null);
-  useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
-  const begin = () => setPhase("committed");
-  const relay = () => { setPhase("relaying"); timer.current = window.setTimeout(() => {
-    setAttempts(current => current + 1);
-    if (crashAfterSend && attempts === 0) setPhase("crashed");
-    else setPhase("sent");
-    timer.current = null;
-  }, 350); };
-  const ack = () => setPhase(attempts > 1 ? "duplicate" : "delivered");
-  const retry = () => { setAttempts(current => current + 1); setDuplicateCount(current => current + 1); setPhase("sent"); };
-  return <div className="demo outbox-demo">
-    <Card as="section" className="panel specialized-controls">
-      <Label className="inline-check"><Input type="checkbox" checked={crashAfterSend} onChange={e => setCrashAfterSend(e.target.checked)} />Broker送信後・ACK前に障害</Label>
-      <Button disabled={phase !== "idle"} onClick={begin}>注文を保存</Button>
-      <Button variant="outline" disabled={phase !== "committed"} onClick={relay}>Change Feedで中継</Button>
-      <Button variant="outline" disabled={phase !== "sent"} onClick={ack}>消費完了を記録</Button>
-      <Button variant="outline" disabled={phase !== "crashed"} onClick={retry}>Outboxを再試行</Button>
-      <Button variant="outline" onClick={() => { if (timer.current !== null) window.clearTimeout(timer.current); timer.current = null; setPhase("idle"); setAttempts(0); setDuplicateCount(0); }}>リセット</Button>
-    </Card>
-    <div className="outbox-flow">
-      <section className={`transaction-boundary ${phase === "idle" ? "" : "committed"}`}>
-        <small>1つのDBトランザクション</small>
-        <div className="db-record"><strong>Orders</strong><span>{phase === "idle" ? "未保存" : "order #42"}</span></div>
-        <div className="outbox-record"><strong>Outbox</strong><span>{phase === "idle" ? "未作成" : phase === "delivered" || phase === "duplicate" ? "送信済み" : "OrderCreated pending"}</span></div>
-      </section>
-      <i className={phase === "relaying" ? "outbox-motion" : ""}>→ Change Feed</i>
-      <section className={`relay-node ${phase === "relaying" ? "active" : phase === "crashed" ? "failed" : ""}`}><strong>Relay</strong><span>{phase === "crashed" ? "送信後に停止" : phase === "relaying" ? "Brokerへ送信" : "待機"}</span></section>
-      <i className={phase === "relaying" || phase === "sent" ? "outbox-motion" : ""}>→</i>
-      <section className={`broker-event ${phase === "sent" || phase === "duplicate" || phase === "delivered" ? "delivered" : ""}`}><strong>Service Bus</strong><span>{phase === "idle" || phase === "committed" ? "未着" : `配送試行 ${attempts}`}</span><small>event #42</small></section>
+type Tone = "good" | "bad" | "wait";
+type Dots = { count: number; tone: Tone };
+
+function chips(orders: readonly number[]) {
+  const counts = new Map<number, number>();
+  for (const order of orders) counts.set(order, (counts.get(order) ?? 0) + 1);
+  return [...counts].map(([order, count]) => count > 1 ? `#${order}×${count}` : `#${order}`);
+}
+
+function Node({ name, role, state = "", badge, children }: {
+  name: string; role: string; state?: "touched" | "bad" | ""; badge?: string; children?: ReactNode;
+}) {
+  return (
+    <div className={`ot-node${state ? ` ot-${state}` : ""}`}>
+      <strong>{name}</strong>
+      <span>{role}</span>
+      {children}
+      {badge && <em className="ot-badge">▲ {badge}</em>}
     </div>
+  );
+}
+
+function Link({ label, batches, stage, failed = false, step, id }: {
+  label: string; batches: readonly Dots[]; stage: 0 | 1 | 2; failed?: boolean; step: number; id: string;
+}) {
+  return (
+    <div className="ot-link">
+      <RequestBatch key={`${id}-${step}`} stage={stage} batches={batches} />
+      <small className={failed ? "bad" : undefined}>{label}</small>
+    </div>
+  );
+}
+
+function Metrics({ lane, text }: { lane: Lane; text: OutboxText }) {
+  return (
     <dl className="metrics">
-      <div><dt>配送試行</dt><dd>{attempts}</dd></div><div><dt>重複配送</dt><dd className={duplicateCount ? "wait" : ""}>{duplicateCount}</dd></div>
-      <div><dt>Outbox状態</dt><dd>{phase === "delivered" || phase === "duplicate" ? "送信済み" : phase === "idle" ? "なし" : "pending"}</dd></div>
-      <div><dt>一貫性</dt><dd className="good">{phase === "idle" ? "未開始" : "イベントはDBに残る"}</dd></div>
+      <div><dt>{text.inDatabase}</dt><dd>{lane.committed.length}</dd></div>
+      <div><dt>{text.downstream}</dt><dd className="good">{downstreamOrders(lane)}</dd></div>
+      <div><dt>{text.lost}</dt><dd className="bad">{lostEvents(lane)}</dd></div>
+      <div><dt>{text.duplicates}</dt><dd className="wait">{duplicateEffects(lane)}</dd></div>
     </dl>
-    <Card as="section" className="panel observation"><h3>{phase === "crashed" ? "状態とイベントは失われない" : phase === "duplicate" ? "少なくとも1回の配送" : phase === "delivered" ? "回収済み" : "トランザクション境界"}</h3><p>{phase === "crashed" ? "Brokerには到着済みでもACKがないためOutboxはpendingのまま。再試行で同じイベントが再送されるため消費側は冪等である必要があります。" : "OrdersとOutboxは一緒にcommitされるため、DB保存成功後にイベントが完全に失われる経路はありません。"}</p></Card>
-  </div>;
+  );
+}
+
+function LaneCard({ title, hint, lane, text, children }: {
+  title: string; hint: string; lane: Lane; text: OutboxText; children: ReactNode;
+}) {
+  return (
+    <Card as="section" className="panel lane ot-lane" aria-label={title}>
+      <h3>{title}</h3>
+      <p className="muted">{hint}</p>
+      <div className="ot-flow">{children}</div>
+      <Metrics lane={lane} text={text} />
+    </Card>
+  );
+}
+
+function DualLane({ state, config, text }: { state: OutboxState; config: OutboxConfig; text: OutboxText }) {
+  const { step, last, dual } = state;
+  const fault = last?.step.fault;
+  const sent = last?.dual === "sent";
+  const [toDatabase, publish, deliver] = text.dualLinks(last);
+  return (
+    <LaneCard title={text.dualTitle} hint={text.dualHint} lane={dual} text={text}>
+      <Node name={text.app} role={text.appRole} state={fault === "app-crash" ? "bad" : ""} badge={fault === "app-crash" ? text.crashed : undefined} />
+      <Link id="d1" step={step} stage={0} label={toDatabase} batches={[{ count: last?.step.order == null ? 0 : 1, tone: "good" }]} />
+      <Node name={text.database} role={text.databaseRole} state={last?.step.order == null ? "" : "touched"}>
+        <ul><li>{text.orders(chips(dual.committed))}</li></ul>
+      </Node>
+      <Link id="d2" step={step} stage={1} label={publish} failed={last?.dual === "crashed" || last?.dual === "failed"}
+        batches={[{ count: sent || last?.dual === "failed" ? 1 : 0, tone: sent ? "good" : "bad" }]} />
+      <Node name={text.broker} role={text.brokerRole} state={fault === "broker-down" ? "bad" : sent ? "touched" : ""}
+        badge={fault === "broker-down" ? text.unavailable : undefined}>
+        <ul><li>{text.messages(chips(dual.broker))}</li></ul>
+      </Node>
+      <Link id="d3" step={step} stage={2} label={deliver} batches={[{ count: sent ? 1 : 0, tone: "good" }]} />
+      <Node name={text.consumerNode} role={text.consumerRole(config.consumer)} state={sent ? "touched" : ""}>
+        <ul><li>{text.processed(chips(dual.processed))}</li></ul>
+      </Node>
+    </LaneCard>
+  );
+}
+
+function OutboxLane({ state, config, text }: { state: OutboxState; config: OutboxConfig; text: OutboxText }) {
+  const { step, last, outbox } = state;
+  const fault = last?.step.fault;
+  const relay = last?.outbox.relay ?? "idle";
+  const sent = last?.outbox.sent ?? [];
+  const redelivered = last?.outbox.redelivered.length ?? 0;
+  const [toDatabase, read, publish, deliver] = text.outboxLinks(last, outbox.pending);
+  const arrivals: Dots[] = [
+    { count: sent.length - redelivered, tone: "good" },
+    { count: redelivered, tone: "wait" },
+  ];
+  const readCount = relay === "blocked" ? outbox.pending.length : sent.length;
+  return (
+    <LaneCard title={text.outboxTitle} hint={text.outboxHint} lane={outbox} text={text}>
+      <Node name={text.app} role={text.appRole} state={fault === "app-crash" ? "bad" : ""} badge={fault === "app-crash" ? text.crashed : undefined} />
+      <Link id="o1" step={step} stage={0} label={toDatabase} batches={[{ count: last?.step.order == null ? 0 : 1, tone: "good" }]} />
+      <Node name={text.database} role={text.databaseRole} state={last?.step.order == null ? "" : "touched"}>
+        <ul className="ot-tx" aria-label={text.sameTransaction}>
+          <li>{text.orders(chips(outbox.committed))}</li>
+          <li>{text.outboxRow(chips(outbox.pending))}</li>
+        </ul>
+        <small className="ot-tx-label">{text.sameTransaction}</small>
+      </Node>
+      <Link id="o2" step={step} stage={1} label={read} batches={[{ count: readCount, tone: "wait" }]} />
+      <Node name={text.relay} role={text.relayRole} state={fault === "relay-crash" && relay === "unmarked" ? "bad" : relay === "idle" ? "" : "touched"}
+        badge={fault === "relay-crash" && relay === "unmarked" ? text.crashed : undefined} />
+      <Link id="o3" step={step} stage={2} label={publish} failed={relay === "blocked" || relay === "unmarked"}
+        batches={relay === "blocked" ? [{ count: outbox.pending.length, tone: "bad" }] : arrivals} />
+      <Node name={text.broker} role={text.brokerRole} state={fault === "broker-down" ? "bad" : sent.length > 0 ? "touched" : ""}
+        badge={fault === "broker-down" ? text.unavailable : undefined}>
+        <ul><li>{text.messages(chips(outbox.broker))}</li></ul>
+      </Node>
+      <Link id="o4" step={step} stage={2} label={deliver} batches={arrivals} />
+      <Node name={text.consumerNode} role={text.consumerRole(config.consumer)} state={sent.length > 0 ? "touched" : ""}>
+        <ul><li>{text.processed(chips(outbox.processed))}</li></ul>
+      </Node>
+    </LaneCard>
+  );
+}
+
+export function TransactionalOutboxDemo({ language }: { language: Language; reducedMotion: boolean }) {
+  const text = outboxCopy[language];
+  const { config, current, configure, controls } = useSimulation(outboxModel, defaultOutboxConfig, 2600);
+
+  return (
+    <div className="demo ot-demo">
+      <Card className="panel ot-intro">
+        <p className="ot-key-point">{text.keyPoint}</p>
+        <div className="ot-selects">
+          <div className="ot-select">
+            <Label htmlFor="ot-scenario">{text.scenario}</Label>
+            <NativeSelect id="ot-scenario" value={config.scenario} onChange={event => {
+              const scenario = scenarios.find(value => value === event.currentTarget.value);
+              if (scenario) configure({ ...config, scenario });
+            }}>
+              {scenarios.map(scenario => <NativeSelectOption key={scenario} value={scenario}>{text.scenarios[scenario][0]}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+          <div className="ot-select">
+            <Label htmlFor="ot-consumer">{text.consumer}</Label>
+            <NativeSelect id="ot-consumer" value={config.consumer} onChange={event => {
+              const consumer = consumers.find(value => value === event.currentTarget.value);
+              if (consumer) configure({ ...config, consumer });
+            }}>
+              {consumers.map(consumer => <NativeSelectOption key={consumer} value={consumer}>{text.consumers[consumer]}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+        </div>
+        <p className="muted">{text.scenarios[config.scenario][1]}</p>
+      </Card>
+      <PlaybackControls {...controls} language={language} summary={text.summary(current)} />
+      <Card className="panel">
+        <h3>{text.scriptTitle}</h3>
+        <p className="muted">{text.scriptHelp}</p>
+        <ol className="ot-script">
+          {scripts[config.scenario].map((step, index) => (
+            <li key={index} aria-current={index + 1 === current.step ? "step" : undefined}
+              className={index < current.step ? "ot-done" : undefined}>
+              <span>{index + 1}</span> {text.event(step)}
+            </li>
+          ))}
+        </ol>
+      </Card>
+      <div className="comparison">
+        <DualLane state={current} config={config} text={text} />
+        <OutboxLane state={current} config={config} text={text} />
+      </div>
+      <Card className="panel observation">
+        <h3>{text.observationTitle}</h3>
+        <p>{text.observation(current, config)}</p>
+      </Card>
+    </div>
+  );
 }

@@ -1,48 +1,136 @@
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import type { Language } from "../../app/language";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { RequestBatch } from "../../simulation/RequestBatch";
+import { SettingsForm } from "../../simulation/SettingsForm";
+import { useSimulation } from "../../simulation/useSimulation";
+import { compensationCopy, type CompensationText } from "./copy";
+import { compensationModel, defaultCompensationConfig, leftovers, scriptFor, steps, totals, verdict } from "./model";
+import type { CompensationConfig, CompensationState, FailAt, Fault, Lane, StepId, Status } from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["受注", "在庫", "決済"] as const,
-  metrics: [
-    { label: "完了操作", unit: "件", before: changed ? 2 : 0, after: changed ? Math.min(control, 3) : 0 },
-    { label: "補償完了", unit: "件", before: 0, after: changed ? 2 : 0 },
-  ],
-  observation: "完了済みの操作を逆順に打ち消し、部分成功を整合した状態へ戻します。",
-});
+const failAts: readonly FailAt[] = ["hotel", "car"];
+const faults: readonly Fault[] = ["rejected", "lost"];
+const fields = [{ key: "failures", min: 0, max: 3 }, { key: "retryLimit", min: 1, max: 5 }] as const;
+const marks: Record<Status, string> = { idle: "–", booked: "●", failed: "✕", cancelled: "↩", corrected: "✎" };
+const verdictTone = { running: "wait", settled: "good", unresolved: "bad" } as const;
 
-type Status = "pending" | "committed" | "failed" | "compensating" | "compensated";
-const labels = ["注文を保存", "在庫を確保", "決済"];
-export function CompensatingTransactionDemo() {
-  const [failAt, setFailAt] = useState(2);
-  const [position, setPosition] = useState(0);
-  const [compensated, setCompensated] = useState(0);
-  const forward = () => setPosition(current => Math.min(current + 1, 3));
-  const compensate = () => setCompensated(current => Math.min(current + 1, Math.max(0, failAt)));
-  const status = (index: number): Status => {
-    if (index >= Math.max(0, failAt - compensated) && index < failAt && compensated > 0) return "compensated";
-    if (index > position - 1) return "pending";
-    return index === failAt ? "failed" : index < failAt ? "committed" : "pending";
-  };
-  const hasFailed = position > failAt;
-  const remainingCompensation = Math.max(0, failAt - compensated);
-  return <div className="demo compensation-demo">
-    <Card as="section" className="panel specialized-controls">
-      <Label>失敗させる操作<NativeSelect value={failAt} onChange={e => { setFailAt(+e.currentTarget.value); setPosition(0); setCompensated(0); }}>{labels.map((label, i) => <NativeSelectOption value={i} key={label}>{label}</NativeSelectOption>)}</NativeSelect></Label>
-      <Button disabled={hasFailed || position >= 3} onClick={forward}>次の操作</Button>
-      <Button variant="outline" disabled={!hasFailed || remainingCompensation === 0} onClick={compensate}>逆順に1件補償</Button>
-      <Button variant="outline" onClick={() => { setPosition(0); setCompensated(0); }}>リセット</Button>
+function Column({ step, lane, state, config, text }: {
+  step: StepId; lane: Lane; state: CompensationState; config: CompensationConfig; text: CompensationText;
+}) {
+  const action = state[lane].last;
+  const active = action !== null && action.kind !== "idle" && action.step === step ? action : null;
+  const [down, up] = active ? text.wire(lane, active, config.retryLimit) : ["", ""];
+  const succeeded = active !== null && (active.kind === "forward" ? active.ok : active.result === "done");
+  const item = state[lane].items[step];
+  return (
+    <li className="ct-column">
+      <div className="ct-wires">
+        <RequestBatch key={`down-${state.step}`} stage={0} batches={[{ count: Number(active !== null), tone: "wait" }]} />
+        <RequestBatch key={`up-${state.step}`} stage={1} returning batches={[{ count: Number(active !== null), tone: succeeded ? "good" : "bad" }]} />
+      </div>
+      <small className="ct-call"><span>{active ? `↓ ${down}` : "\u00a0"}</span><span>{active ? `↑ ${up}` : "\u00a0"}</span></small>
+      <div className={`ct-node ct-step${active ? " ct-touched" : ""}`}>
+        <strong>{text.stepName[step]}</strong>
+        <span>{text.stepService[step]}</span>
+        <b className={`ct-status ct-${item.status}`}>{marks[item.status]} {text.status(step, item.status)}</b>
+        <small>{item.calls > 0 ? text.calls(item.calls, item.effects) : "\u00a0"}</small>
+      </div>
+    </li>
+  );
+}
+
+function LaneView({ lane, state, config, text }: {
+  lane: Lane; state: CompensationState; config: CompensationConfig; text: CompensationText;
+}) {
+  const data = state[lane];
+  const [driverName, driverRole] = text.driver[lane];
+  const result = verdict(data, state.step >= scriptFor(lane, config).length);
+  const { calls, effects } = totals(data);
+  const title = lane === "naive" ? text.naive : text.safe;
+  return (
+    <Card as="section" className="panel lane ct-lane" aria-label={title}>
+      <h3>{title}</h3>
+      <p className="muted">{lane === "naive" ? text.naiveHint : text.safeHint}</p>
+      <div className="ct-flow" data-request-flow={lane === "safe" ? "primary" : "baseline"}>
+        <div className="ct-node ct-driver">
+          <strong>{driverName}</strong>
+          <span>{driverRole}</span>
+        </div>
+        <ol className="ct-steps">
+          {steps.map(step => <Column key={step} step={step} lane={lane} state={state} config={config} text={text} />)}
+        </ol>
+      </div>
+      <p className="ct-message">{text.message(lane, data.last, config, data)}</p>
+      <dl className="metrics">
+        <div><dt>{text.leftovers}</dt><dd className={result === "unresolved" ? "bad" : undefined}>{leftovers(data).length}</dd></div>
+        <div><dt>{text.callsMetric}</dt><dd className="wait">{calls}</dd></div>
+        <div><dt>{text.effectsMetric}</dt><dd>{effects}</dd></div>
+      </dl>
+      <p className={verdictTone[result]}><strong>{text.verdict(result, data)}</strong></p>
     </Card>
-    <div className="transaction-board">{labels.map((label, index) => <section className={`transaction-step ${status(index)}`} key={label}>
-      <span>{index + 1}</span><strong>{label}</strong><small>{status(index) === "committed" ? "完了" : status(index) === "failed" ? "失敗" : status(index) === "compensated" ? "取り消し済み" : "待機"}</small>
-      {index < labels.length - 1 && <i aria-hidden="true">→</i>}
-    </section>)}</div>
-    <div className={`compensation-path ${hasFailed ? "active" : ""}`}>
-      <strong>補償方向</strong><span>{labels.slice(0, failAt).reverse().map(label => `${label}を戻す`).join(" → ") || "補償不要"}</span><i>←</i>
+  );
+}
+
+function Choice<T extends string>({ id, label, value, options, labels, onChange }: {
+  id: string; label: string; value: T; options: readonly T[]; labels: Record<T, [string, string]>; onChange(value: T): void;
+}) {
+  return (
+    <div className="ct-select">
+      <Label htmlFor={id}>{label}</Label>
+      <NativeSelect id={id} value={value} onChange={event => {
+        const next = options.find(option => option === event.currentTarget.value);
+        if (next) onChange(next);
+      }}>
+        {options.map(option => <NativeSelectOption key={option} value={option}>{labels[option][0]}</NativeSelectOption>)}
+      </NativeSelect>
+      <p className="muted">{labels[value][1]}</p>
     </div>
-    <Card as="section" className="panel observation"><h3>{hasFailed ? remainingCompensation ? "失敗後の逆操作" : "補償完了" : "前進中"}</h3><p>{hasFailed ? `${remainingCompensation}件の完了操作が残っています。失敗した操作は成功していないため補償せず、それより前に成功した操作だけを逆順に戻します。` : "各操作はローカルに完了し、次へ進みます。途中の失敗位置を変えて確認できます。"}</p></Card>
-  </div>;
+  );
+}
+
+export function CompensatingTransactionDemo({ language }: { language: Language; reducedMotion: boolean }) {
+  const text = compensationCopy[language];
+  const { config, current, configure, controls } = useSimulation(compensationModel, defaultCompensationConfig, 2200);
+
+  return (
+    <div className="demo ct-demo">
+      <Card className="panel ct-intro">
+        <p className="ct-key-point">{text.keyPoint}</p>
+        <div className="ct-controls">
+          <Choice id="ct-fail-at" label={text.failAt} value={config.failAt} options={failAts} labels={text.failAtOptions}
+            onChange={failAt => configure({ ...config, failAt })} />
+          <Choice id="ct-fault" label={text.fault} value={config.fault} options={faults} labels={text.faultOptions}
+            onChange={fault => configure({ ...config, fault })} />
+        </div>
+        <p className="muted">{text.settingsHelp}</p>
+      </Card>
+      <SettingsForm fields={[{ ...fields[0], label: text.failures }, { ...fields[1], label: text.retryLimit }]}
+        applied={config} defaults={defaultCompensationConfig} language={language}
+        onApply={({ failures, retryLimit }) => configure({ ...config, failures, retryLimit })} />
+      <PlaybackControls {...controls} language={language} summary={text.summary(current)} />
+      <Card className="panel">
+        <h3>{text.scriptTitle}</h3>
+        <p className="muted">{text.scriptHelp}</p>
+        <ol className="ct-script">
+          {scriptFor("safe", config).map((action, index) => (
+            <li key={index} aria-current={index + 1 === current.step ? "step" : undefined}
+              className={`${index < current.step ? "ct-done" : ""}${action.kind === "undo" ? " ct-undo" : ""}`.trim() || undefined}>
+              <span>{index + 1}</span> {text.script(action, "safe")}
+            </li>
+          ))}
+        </ol>
+      </Card>
+      <div className="comparison">
+        <LaneView lane="naive" state={current} config={config} text={text} />
+        <LaneView lane="safe" state={current} config={config} text={text} />
+      </div>
+      <Card className="panel observation">
+        <h3>{text.observationTitle}</h3>
+        <p>{text.observation(current, config)}</p>
+      </Card>
+    </div>
+  );
 }

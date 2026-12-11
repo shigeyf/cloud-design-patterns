@@ -562,6 +562,4 @@ a { color: var(--good); text-underline-offset: .2em; }
   .async-route { display: grid; grid-template-columns: 1fr; overflow: visible; }
   .async-request { display: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .refresh-pipe.refreshing i, .table-row.scanned, .config-push { animation: none; }
-}
+.motion-disabled :is(.refresh-pipe.refreshing i, .table-row.scanned, .config-push) { animation: none; }

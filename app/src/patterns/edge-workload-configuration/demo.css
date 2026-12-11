@@ -1,0 +1,74 @@
+.ewc-lane { container-type: inline-size; }
+.ewc-flow { display: grid; justify-items: stretch; padding: .6rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--inset); }
+.ewc-node {
+  display: grid;
+  gap: .2rem;
+  min-width: 0;
+  padding: .5rem .6rem;
+  border: 1px solid var(--control);
+  border-radius: .45rem;
+  background: var(--surface);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.ewc-node small { color: var(--muted); font-size: .76rem; }
+.ewc-node small.wait { color: var(--wait); font-weight: 700; }
+.ewc-node code { font-size: .82rem; }
+.ewc-edge.ewc-with { border: 2px solid var(--good); background: var(--good-tint); }
+.ewc-edge.ewc-without { border: 2px dashed var(--wait); background: var(--wait-tint); }
+.ewc-caption { min-height: 2.6em; }
+.ewc-log { margin: 0; padding-inline-start: 1.2rem; color: var(--muted); font-size: .8rem; }
+
+.ewc-hop { --tone: var(--control); position: relative; display: block; height: 2.2rem; }
+.ewc-hop.good { --tone: var(--good); }
+.ewc-hop.bad { --tone: var(--bad); }
+.ewc-hop.wait { --tone: var(--wait); }
+.ewc-hop::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 2px; translate: -50% 0; background: var(--tone); }
+.ewc-hop.down::before { background: repeating-linear-gradient(to bottom, var(--tone) 0 .3rem, transparent .3rem .5rem); }
+.ewc-hop::after {
+  content: "";
+  position: absolute;
+  inset: auto auto 0 50%;
+  translate: -50% 0;
+  border: .4rem solid transparent;
+  border-block-end: 0;
+  border-block-start-color: var(--tone);
+}
+.ewc-chip {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  width: .9rem;
+  height: .9rem;
+  margin-inline-start: -.45rem;
+  border-radius: 50%;
+  animation: ewc-move 900ms ease-in-out both;
+}
+.ewc-chip.good { background: var(--good); }
+.ewc-chip.bad { background: var(--bad); }
+.ewc-chip.wait { background: var(--wait); }
+.motion-disabled .ewc-chip { display: none; animation: none; }
+@keyframes ewc-move {
+  from { top: 0; opacity: 0; }
+  15%, 85% { opacity: 1; }
+  to { top: calc(100% - .9rem); opacity: 0; }
+}
+
+@container (width >= 34rem) {
+  .ewc-flow { grid-template-columns: minmax(0, 1fr) 3.5rem minmax(0, 1.3fr); align-items: center; }
+  .ewc-hop { width: 3.5rem; height: 2px; }
+  .ewc-hop::before { inset: 0; width: auto; translate: none; }
+  .ewc-hop.down::before { background: repeating-linear-gradient(to right, var(--tone) 0 .3rem, transparent .3rem .5rem); }
+  .ewc-hop::after {
+    inset: 50% 0 auto auto;
+    translate: 0 -50%;
+    border: .4rem solid transparent;
+    border-inline-end: 0;
+    border-inline-start-color: var(--tone);
+  }
+  .ewc-chip { inset: 50% auto auto 0; margin: -.45rem 0 0; animation-name: ewc-move-x; }
+}
+@keyframes ewc-move-x {
+  from { left: 0; opacity: 0; }
+  15%, 85% { opacity: 1; }
+  to { left: calc(100% - .9rem); opacity: 0; }
+}

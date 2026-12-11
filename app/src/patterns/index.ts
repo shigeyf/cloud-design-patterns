@@ -96,3 +96,28 @@ export const patterns: readonly Pattern[] = [
   quarantinePattern,
   valetKeyPattern,
 ];
+
+const byEnglishTitle = (left: Pattern, right: Pattern) => left.englishTitle.localeCompare(right.englishTitle, "en");
+
+export type HomeGroupId = "resilience" | "messaging" | "data" | "gateway" | "reliability" | "configuration";
+export type HomeGroup = { id: HomeGroupId; patterns: readonly Pattern[] };
+
+const resilienceIds = new Set<string>(resiliencePatterns.map(({ id }) => id));
+
+const categoryGroup = (id: HomeGroupId, category: string): HomeGroup => ({
+  id,
+  patterns: patterns
+    .filter(pattern => pattern.category === category && !resilienceIds.has(pattern.id))
+    .sort(byEnglishTitle),
+});
+
+const allGroups: readonly HomeGroup[] = [
+  { id: "resilience", patterns: resiliencePatterns },
+  categoryGroup("messaging", "Asynchronous Processing"),
+  categoryGroup("data", "Data & Consistency"),
+  categoryGroup("gateway", "API & Integration"),
+  categoryGroup("reliability", "Reliability & Placement"),
+  categoryGroup("configuration", "Configuration & Access"),
+];
+
+export const homeGroups = allGroups.filter(group => group.patterns.length > 0);
