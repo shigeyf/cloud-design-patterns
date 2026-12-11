@@ -78,7 +78,7 @@ function Catalog({ language }: { language: Language }) {
                     <li className="min-w-0" key={id}>
                       <Card className="grid h-full content-start gap-2 p-4">
                         <h3><a href={patternLink(id)}>{englishView ? englishTitle : title}</a></h3>
-                        <p className="english-title" lang={englishView ? "ja" : "en"}>{englishView ? title : englishTitle}</p>
+                        {!englishView && <p className="english-title" lang="en">{englishTitle}</p>}
                         <p className="muted">{englishView && english ? english.summary : summary}</p>
                       </Card>
                     </li>
@@ -106,7 +106,7 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
       <a className="back" href={home}>← {text.back}</a>
       <h1>{english ? pattern.englishTitle : pattern.title}</h1>
       <p className="english-title">
-        <span lang={english ? "ja" : "en"}>{english ? pattern.title : pattern.englishTitle}</span> · {categoryLabel(pattern.category, language)}
+        {english ? categoryLabel(pattern.category, language) : <><span lang="en">{pattern.englishTitle}</span> · {categoryLabel(pattern.category, language)}</>}
       </p>
       {english && !pattern.english && <p className="lead">{text.legacy}</p>}
       <p className="lead lead-wide" lang={contentLanguage}>{content.summary}</p>
