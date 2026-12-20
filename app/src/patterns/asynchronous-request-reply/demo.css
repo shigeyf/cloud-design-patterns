@@ -1,0 +1,20 @@
+.ar-demo .diagram .ar-track { fill: var(--inset); stroke: none; }
+.ar-demo .diagram .ar-bar { stroke: none; }
+.ar-demo .diagram .ar-wait { fill: var(--wait); }
+.ar-demo .diagram .ar-good { fill: var(--good); }
+.ar-demo .diagram .ar-bad { fill: var(--bad); }
+.ar-demo .diagram .ar-timeout { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 3 3; }
+.ar-demo .diagram .ar-marker { stroke: currentcolor; stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.6; }
+
+.ar-demo .metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-wrap: anywhere;
+}
+
+.ar-demo .traffic p { flex-basis: 100%; }
+.ar-demo .ar-log summary { cursor: pointer; font-weight: 700; }
+.ar-demo .ar-log ol { margin: 0.4rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+
+@media (width > 51rem) {
+  .ar-demo .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

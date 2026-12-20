@@ -1,0 +1,16 @@
+.cc-demo .diagram .cc-message { fill: var(--wait); stroke: none; }
+.cc-demo .diagram .cc-message.cc-retry { fill: var(--bad); }
+.cc-demo .diagram .cc-consumer.cc-busy { fill: color-mix(in srgb, var(--wait) 18%, var(--surface)); }
+.cc-demo .diagram .cc-consumer.cc-down { fill: color-mix(in srgb, var(--bad) 15%, var(--surface)); }
+
+.cc-demo .metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-wrap: anywhere;
+}
+
+.cc-demo .metrics .cc-handled { grid-column: 1 / -1; }
+.cc-demo .traffic p { flex-basis: 100%; }
+
+@media (width > 51rem) {
+  .cc-demo .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

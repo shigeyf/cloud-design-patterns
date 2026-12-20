@@ -1,45 +1,126 @@
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import type { Language } from "../../app/language";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { useSimulation } from "../../simulation/useSimulation";
+import { copy, type StranglerCopy } from "./copy";
+import {
+  defaultStranglerConfig, evaluateLane, narrate, normalizeConfig, sliceCounts, sliceIds, stranglerModel,
+  type LaneOutcome, type StranglerConfig,
+} from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["Gateway", "移行判定", "新 / 旧"] as const,
-  metrics: [
-    { label: "新システムへ", unit: "%", before: 0, after: changed ? control * 10 : 0 },
-    { label: "Legacy影響", unit: "%", before: 100, after: changed ? 100 - control * 10 : 100 },
-  ],
-  observation: "ルーティングを機能単位で新システムへ切り替えます。",
-});
+function Target({ kind, share, label }: { kind: "legacy" | "new"; share: number; label: string }) {
+  return (
+    <div className="strangler-fig-target" data-target={kind}>
+      <strong>{label}</strong>
+      <span className="strangler-fig-share">{share}%</span>
+      <span className="strangler-fig-bar" aria-hidden="true"><i style={{ width: `${share}%` }} /></span>
+    </div>
+  );
+}
 
-const initialFeatures = [
-  { name: "Catalog", migrated: true, matched: true },
-  { name: "Orders", migrated: false, matched: true },
-  { name: "Customers", migrated: false, matched: true },
-  { name: "Payments", migrated: false, matched: true },
-  { name: "Admin", migrated: false, matched: true },
-];
-export function StranglerFigDemo() {
-  const [features, setFeatures] = useState(initialFeatures);
-  const [shadow, setShadow] = useState(true);
-  const active = features[0];
-  const migrated = features.filter(feature => feature.migrated).length;
-  const verified = features.filter(feature => feature.migrated && feature.matched).length;
-  const ready = shadow && verified === features.length;
-  const toggle = (index: number) => setFeatures(current => current.map((feature, i) => i === index ? { ...feature, migrated: !feature.migrated } : feature));
-  const validate = (index: number) => setFeatures(current => current.map((feature, i) => i === index ? { ...feature, matched: !feature.matched } : feature));
-  return <div className="demo strangler-demo">
-    <Card as="section" className="panel specialized-controls"><Label className="inline-check"><Input type="checkbox" checked={shadow} onChange={e => setShadow(e.target.checked)} />新システムへShadow検証</Label></Card>
-    <div className="migration-progress"><strong>{migrated} / {features.length} 機能を移行</strong><i><b style={{ width: `${migrated / features.length * 100}%` }} /></i></div>
-    <div className="strangler-router"><strong>Front Door</strong><span>機能ごとのルール</span><div className="migration-particles"><i className="to-legacy" /><i className="to-new" /></div></div>
-    <div className="migration-features">{features.map((feature, index) => <section className={`feature-route ${feature.migrated ? "new" : "legacy"}`} key={feature.name}>
-      <strong>{feature.name}</strong><span className={feature.matched ? "good" : "bad"}>{shadow ? feature.matched ? "Shadow一致" : "差分あり" : "Shadowなし"}</span>
-      <Button variant="outline" onClick={() => toggle(index)} disabled={!feature.migrated && shadow && !feature.matched}>{feature.migrated ? "Legacyへ戻す" : "Newへ切替"}</Button>
-      <Button variant="outline" onClick={() => validate(index)}>{feature.matched ? "差分を発生" : "一致させる"}</Button>
-    </section>)}</div>
-    <div className="legacy-new-targets"><div className="legacy-target"><strong>Legacy</strong><span>{features.length - migrated} 機能</span></div><div className="new-target"><strong>New App</strong><span>{migrated} 機能</span></div></div>
-    <Card as="section" className="panel observation"><h3>{ready ? "Legacy停止可能" : `${active.name} から段階移行中`}</h3><p>{ready ? "全機能が新システムへ移行し、Shadow結果も一致しました。" : `Newへ ${migrated}/${features.length}、検証済み ${verified}/${features.length}。Shadow差分がある機能や検証を無効にした状態ではLegacyを停止しません。`}</p></Card>
-  </div>;
+function Route({ facade, outcome, text }: { facade: boolean; outcome: LaneOutcome; text: StranglerCopy }) {
+  const [switchName, switchRole] = facade ? text.facadeNode : text.switchNode;
+  return (
+    <div className="strangler-fig-flow" data-request-flow={facade ? "primary" : "baseline"}>
+      <div className="strangler-fig-route">
+        <div className="strangler-fig-node">
+          <strong>{text.users[0]}</strong>
+          <small>{text.users[1]}</small>
+        </div>
+        <span className="strangler-fig-track" aria-hidden="true" />
+        <div className="strangler-fig-node" data-kind={facade ? "facade" : "switch"}>
+          <strong>{switchName}</strong>
+          <small>{switchRole}</small>
+        </div>
+        <span className="strangler-fig-track" aria-hidden="true" />
+        <div className="strangler-fig-targets">
+          <Target kind="legacy" share={100 - outcome.newShare} label={text.legacy} />
+          <Target kind="new" share={outcome.newShare} label={text.newSystem} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Lane({ title, note, facade, config, step, text }: {
+  title: string; note: string; facade: boolean; config: StranglerConfig; step: number; text: StranglerCopy;
+}) {
+  const outcome = evaluateLane(config, step, facade);
+  return (
+    <Card as="section" className="panel lane strangler-fig-lane" aria-label={title}>
+      <div className="strangler-fig-heading">
+        <h3>{title}</h3>
+        <p className="muted">{note}</p>
+      </div>
+      <Route facade={facade} outcome={outcome} text={text} />
+      <div className="strangler-fig-table">
+        <h4>{text.tableHeading}</h4>
+        <ul role="list">
+          {outcome.slices.map(slice => (
+            <li key={slice.id} data-state={slice.state}>
+              <strong>{text.sliceNames[slice.id]}</strong>
+              <span className="muted">{text.trafficShare(slice.traffic)}</span>
+              <span className="strangler-fig-route-chip" data-route={slice.route}>{text.routes[slice.route]}</span>
+              <span className="strangler-fig-state">{text.sliceStates[slice.state]}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <dl className="metrics">
+        <div><dt>{text.metrics.newShare}</dt><dd>{outcome.newShare}%</dd></div>
+        <div><dt>{text.metrics.impacted}</dt><dd className={outcome.impactedPeak > 0 ? "bad" : undefined}>{outcome.impactedPeak}%</dd></div>
+        <div><dt>{text.metrics.rolledBack}</dt><dd>{outcome.rolledBack}</dd></div>
+      </dl>
+    </Card>
+  );
+}
+
+export function StranglerFigDemo({ language }: { language: Language }) {
+  const text = copy[language];
+  const { config, current, configure, controls } = useSimulation(stranglerModel, defaultStranglerConfig);
+  const names = sliceIds.map(id => text.sliceNames[id]);
+  const narration = text.narrate(narrate(config, current.step), names);
+  const hasDefect = config.defect > 0;
+  return (
+    <div className="demo strangler-fig-demo">
+      <p>{text.purpose}</p>
+      <Card className="panel strangler-fig-settings">
+        <div className="strangler-fig-field">
+          <Label htmlFor="strangler-fig-slices">{text.slicesLabel}</Label>
+          <NativeSelect id="strangler-fig-slices" aria-describedby="strangler-fig-slices-hint" value={config.slices}
+            onChange={event => {
+              const slices = sliceCounts.find(count => count === Number(event.currentTarget.value));
+              if (slices) configure(normalizeConfig({ ...config, slices }));
+            }}>
+            {sliceCounts.map(count => <NativeSelectOption key={count} value={count}>{count}</NativeSelectOption>)}
+          </NativeSelect>
+          <span className="muted" id="strangler-fig-slices-hint">{text.slicesHint}</span>
+        </div>
+        <div className="strangler-fig-field">
+          <Label htmlFor="strangler-fig-defect">{text.defectLabel}</Label>
+          <NativeSelect id="strangler-fig-defect" value={config.defect}
+            onChange={event => configure(normalizeConfig({ ...config, defect: Number(event.currentTarget.value) }))}>
+            <NativeSelectOption value={0}>{text.defectNone}</NativeSelectOption>
+            {names.slice(0, config.slices).map((name, index) => <NativeSelectOption key={name} value={index + 1}>{name}</NativeSelectOption>)}
+          </NativeSelect>
+        </div>
+        <p className="muted strangler-fig-wide">{text.defectHint(hasDefect)}</p>
+        <p className="muted strangler-fig-wide">{text.instructions}</p>
+      </Card>
+      <PlaybackControls {...controls} language={language} summary={`${narration.without} ${narration.withFacade}`} />
+      <div className="comparison">
+        <Lane title={text.without} note={text.withoutNote} facade={false} config={config} step={current.step} text={text} />
+        <Lane title={text.withFacade} note={text.withNote} facade config={config} step={current.step} text={text} />
+      </div>
+      <Card as="section" className="panel observation" aria-labelledby="strangler-fig-observation">
+        <h3 id="strangler-fig-observation">{text.observation}</h3>
+        <p>{text.without}: {narration.without}</p>
+        <p>{text.withFacade}: {narration.withFacade}</p>
+        <p className="muted">{text.lesson(hasDefect)}</p>
+      </Card>
+    </div>
+  );
 }

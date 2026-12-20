@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Architecture } from "../app/architecture";
-import { patterns, resiliencePatterns } from ".";
+import { homeGroups, patterns, resiliencePatterns } from ".";
 
 const catalogBaseline = [
   "Ambassador", "Anti-Corruption Layer", "Asynchronous Request-Reply", "Backends for Frontends",
@@ -19,6 +19,16 @@ it("lists only the six featured resilience patterns on the home page, alphabetiz
   expect(resiliencePatterns.map(({ id }) => id)).toEqual([
     "bulkhead", "circuit-breaker", "queue-based-load-leveling", "rate-limiting", "retry", "throttling",
   ]);
+});
+
+it("lists every pattern on the home page exactly once, alphabetized within each group", () => {
+  for (const { id, patterns: members } of homeGroups) {
+    const titles = members.map(({ englishTitle }) => englishTitle);
+    expect(titles, id).toEqual([...titles].sort((left, right) => left.localeCompare(right, "en")));
+  }
+  const ids = homeGroups.flatMap(({ patterns: members }) => members.map(({ id }) => id));
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(new Set(ids)).toEqual(new Set(patterns.map(({ id }) => id)));
 });
 
 describe("full catalog", () => {

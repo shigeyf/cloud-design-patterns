@@ -1,0 +1,15 @@
+.sch-scenario { display: grid; gap: .5rem; }
+.sch-scenario .field { max-width: 24rem; }
+.sch-diagram .diagram-caption { font-size: 14px; }
+.sch-diagram .sch-fill { fill: var(--good); }
+.sch-diagram .sch-fill.sch-over { fill: var(--bad); }
+.sch-diagram .sch-short { stroke: var(--bad); stroke-width: 3; }
+.sch-diagram .sch-unserved { fill: var(--bad); font-weight: 700; }
+.sch-lines { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; line-height: 1.45; }
+.sch-lines li { padding: .35rem .5rem; border-radius: .35rem; background: var(--inset); overflow-wrap: anywhere; }
+.sch-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr)); gap: .25rem; margin: 0; padding: 0; list-style: none; }
+.sch-history li { display: grid; justify-items: center; padding: .15rem; border: 2px solid var(--line); border-radius: .35rem; background: var(--inset); line-height: 1.3; }
+.sch-history small { color: var(--muted); font-size: .7rem; }
+.sch-history b { font-variant-numeric: tabular-nums; }
+.sch-history .sch-history-slow { border-color: var(--wait); }
+.sch-history .sch-history-slow b { color: var(--wait); }

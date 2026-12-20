@@ -1,42 +1,122 @@
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useMemo } from "react";
+import type { Language } from "../../app/language";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { useSimulation } from "../../simulation/useSimulation";
+import { caption, copy, type ConfigCopy } from "./copy";
+import { configModel, defaultSettings, instanceCounts, replay, scenarios } from "./model";
+import type { ConfigState, Lane } from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["App Configuration", "変更イベント", "App"] as const,
-  metrics: [
-    { label: "再デプロイ", unit: "回", before: changed ? 1 : 0, after: 0 },
-    { label: "live反映", unit: "件", before: 0, after: changed ? control : 0 },
-  ],
-  observation: "中央ストアの版付き設定を、稼働中のアプリへ反映します。",
-});
+type Tone = "good" | "bad" | "wait";
+type LaneName = "without" | "with";
 
-type Phase = "current" | "candidate" | "validated" | "active" | "rolled-back";
-export function ExternalConfigurationStoreDemo() {
-  const [phase, setPhase] = useState<Phase>("current");
-  const [activeFeature, setActiveFeature] = useState(false);
-  const [candidateFeature, setCandidateFeature] = useState(true);
-  const [invalid, setInvalid] = useState(false);
-  const candidate = () => { setPhase("candidate"); setCandidateFeature(!activeFeature); };
-  const validate = () => setPhase(invalid ? "current" : "validated");
-  const activate = () => { if (invalid) { setPhase("current"); return; } setActiveFeature(candidateFeature); setPhase("active"); };
-  return <div className="demo external-config-demo">
-    <Card as="section" className="panel specialized-controls">
-      <Button disabled={phase !== "current" && phase !== "rolled-back"} onClick={candidate}>設定v13を作成</Button>
-      <Button variant="outline" disabled={phase !== "candidate"} onClick={validate}>検証・承認</Button>
-      <Button variant="outline" disabled={phase !== "validated"} onClick={activate}>v13を有効化</Button>
-      <Button variant="outline" disabled={phase !== "active"} onClick={() => { setPhase("rolled-back"); setActiveFeature(false); }}>v12へ戻す</Button>
-      <Label className="inline-check"><Input type="checkbox" checked={invalid} disabled={phase === "validated" || phase === "active"} onChange={e => setInvalid(e.target.checked)} />候補設定を不正にする</Label>
+function Hop({ tone, step }: { tone?: Tone; step: number }) {
+  return (
+    <span className={`ecs-hop${tone ? ` active ${tone}` : ""}`} aria-hidden="true">
+      {tone && <i key={step} className={`ecs-chip ${tone}`} />}
+    </span>
+  );
+}
+
+function LaneCard({ name, title, hint, states, step, text }: {
+  name: LaneName; title: string; hint: string; states: readonly ConfigState[]; step: number; text: ConfigCopy;
+}) {
+  const { last, ...lanes } = states[step];
+  const lane: Lane = lanes[name];
+  const [sourceName, sourceVersion, sourceRole] = name === "with" ? text.withSource(lane.revisions) : text.withoutSource(lane.revisions);
+  const bad = lane.target <= 0;
+  const edited = last?.kind === "edit" || last?.kind === "fix";
+  const applied = last?.kind === "apply";
+  const updated = lane.instances.filter(value => value === lane.target).length;
+  return (
+    <Card as="section" className="panel lane ecs-lane" aria-label={title}>
+      <h3>{title}</h3>
+      <p>{hint}</p>
+      <div className="ecs-flow" data-request-flow={name === "with" ? "primary" : "baseline"}>
+        <div className="ecs-node ecs-operator"><strong>{text.operator}</strong><small>{text.operatorRole}</small></div>
+        <Hop tone={edited ? "wait" : undefined} step={step} />
+        <div className={`ecs-node ecs-source ecs-${name}`}>
+          <strong>{sourceName}</strong>
+          <span className="ecs-version">{sourceVersion}</span>
+          <code className={bad ? "bad" : undefined}>{text.setting} = {text.seconds(lane.target)}</code>
+          <small>{sourceRole}</small>
+        </div>
+        <Hop tone={applied ? bad ? "bad" : "good" : undefined} step={step} />
+        <div className="ecs-node ecs-instances">
+          <strong>{text.instances}</strong>
+          <ul role="list">
+            {lane.instances.map((value, index) => {
+              const failing = value <= 0;
+              return (
+                <li key={index} className={failing ? "failing" : undefined}>
+                  <span>{text.instance(index)}</span>
+                  <code>{text.seconds(value)}</code>
+                  <small className={failing ? "bad" : lane.touched === index ? "good" : "muted"}>
+                    {failing ? text.failing : lane.touched === index ? name === "without" ? text.restarted : text.refreshed : text.current}
+                  </small>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+      <p className="ecs-caption">
+        {last ? caption(text, last, name, lane) : text.ready}
+        {applied && bad && ` ${text.badNotice}`}
+      </p>
+      <dl className="metrics">
+        <div><dt>{text.metrics[name].revisions}</dt><dd>{lane.revisions}</dd></div>
+        <div><dt>{text.metrics.restarts}</dt><dd>{lane.restarts}</dd></div>
+        <div><dt>{text.metrics.updated}</dt><dd>{updated} / {lane.instances.length}</dd></div>
+      </dl>
+      {step > 0 && <ol className="ecs-log" aria-label={text.stepLog}>
+        {states.slice(1, step + 1).flatMap((entry, index) => entry.last
+          ? [<li key={index}>{caption(text, entry.last, name, entry[name])}</li>] : [])}
+      </ol>}
     </Card>
-    <div className="config-board">
-      <Card as="section" className="config-store panel"><h3>App Configuration</h3><div className={phase === "current" || phase === "rolled-back" ? "config-version active" : "config-version"}><strong>v12</strong><span>{phase === "rolled-back" ? "rollback済み" : "active"}</span></div><div className={`config-version ${phase !== "current" ? "candidate" : ""} ${phase === "active" ? "active" : ""}`}><strong>v13</strong><span>{phase === "current" ? "なし" : phase === "candidate" ? "候補" : phase === "validated" ? "承認" : phase === "active" ? "active" : "superseded"}</span></div></Card>
-      <i className={phase === "active" || phase === "validated" ? "config-push" : ""}>→ change event</i>
-      <Card as="section" className="running-app panel"><h3>稼働中のApp</h3><span>current v{phase === "active" ? "13" : "12"}</span><strong>{activeFeature ? "新機能 ON" : "新機能 OFF"}</strong><small>{phase === "active" ? "再デプロイなし" : "待機"}</small></Card>
-      <Card as="section" className="secret-store panel"><h3>Key Vault</h3><span>secret referenceだけ</span><small>秘密値はApp Configurationへ複製しない</small></Card>
+  );
+}
+
+export function ConfigStoreDemo({ language }: { language: Language; reducedMotion: boolean }) {
+  const text = copy[language];
+  const { config, current, configure, controls } = useSimulation(configModel, defaultSettings, 1600);
+  const states = useMemo(() => replay(config, current.step), [config, current.step]);
+  const done = configModel.isComplete?.(current) ?? false;
+  const summary = current.last ? caption(text, current.last, "with", current.with) : text.ready;
+  return (
+    <div className="demo ecs-demo">
+      <Card className="panel settings">
+        <p>{text.intro}</p>
+        <div className="field-grid">
+          <div className="field">
+            <Label htmlFor="ecs-scenario">{text.scenarioLabel}</Label>
+            <NativeSelect id="ecs-scenario" value={config.scenario}
+              onChange={event => configure({ ...config, scenario: scenarios.find(value => value === event.currentTarget.value) ?? config.scenario })}>
+              {scenarios.map(scenario => <NativeSelectOption key={scenario} value={scenario}>{text.scenarios[scenario][0]}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+          <div className="field">
+            <Label htmlFor="ecs-instances">{text.instancesLabel}</Label>
+            <NativeSelect id="ecs-instances" value={config.instances}
+              onChange={event => configure({ ...config, instances: Number(event.currentTarget.value) })}>
+              {instanceCounts.map(count => <NativeSelectOption key={count} value={count}>{count}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+        </div>
+        <p className="muted">{text.scenarios[config.scenario][1]}</p>
+      </Card>
+      <PlaybackControls {...controls} language={language} summary={summary} />
+      <div className="comparison">
+        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} text={text} />
+        <LaneCard name="with" title={text.withStore} hint={text.withHint} states={states} step={current.step} text={text} />
+      </div>
+      <Card as="section" className="panel observation">
+        <h3>{text.observationTitle}</h3>
+        <p>{current.step === 0 ? text.observationReady : done ? text.observation(current.without.restarts, config.scenario) : text.keyPoint}</p>
+      </Card>
     </div>
-    <Card as="section" className="panel observation"><h3>{phase === "candidate" && invalid ? "候補が不正" : phase === "active" ? "設定だけを切替" : phase === "rolled-back" ? "旧版へロールバック" : "版付き設定"}</h3><p>設定本体と秘密情報を分離し、候補の検証と承認を通した版だけを稼働中のAppへ配信します。</p></Card>
-  </div>;
+  );
 }
