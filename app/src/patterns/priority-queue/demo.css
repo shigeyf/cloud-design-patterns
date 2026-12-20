@@ -1,0 +1,57 @@
+@media (width > 51rem) {
+  .priority-demo .comparison { row-gap: .45rem; }
+  .priority-demo .lane {
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+  }
+}
+
+.priority-demo .traffic p { flex-basis: 100%; }
+
+.priority-demo .pq-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+
+.priority-demo .pq-table :is(th, td) {
+  padding: .3rem .25rem;
+  border-bottom: 1px solid var(--line);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width < 30rem) {
+  .priority-demo .pq-table { font-size: .75rem; }
+  .priority-demo .pq-table :is(th, td) { padding-inline: .15rem; }
+}
+
+.priority-demo .pq-table thead th { color: var(--muted); font-weight: 700; vertical-align: bottom; }
+.priority-demo .pq-table :is(thead th:first-child, tbody th) { text-align: start; }
+.priority-demo .pq-table tbody th { font-weight: 700; }
+
+.priority-demo .diagram .pq-high { fill: var(--text); stroke: var(--text); }
+.priority-demo .diagram .pq-normal { fill: var(--wait); stroke: var(--wait); }
+.priority-demo .diagram .pq-low { fill: var(--surface); stroke: var(--control); }
+
+.priority-demo .diagram .pq-starved {
+  stroke: var(--bad);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+
+.priority-demo .pq-key::before {
+  content: "";
+  display: inline-block;
+  width: .8rem;
+  height: .8rem;
+  margin-inline-end: .3rem;
+  border: 2px solid;
+  border-radius: 2px;
+  vertical-align: -.1em;
+}
+
+.priority-demo .pq-key.pq-high::before { background: var(--text); border-color: var(--text); }
+.priority-demo .pq-key.pq-normal::before { background: var(--wait); border-color: var(--wait); }
+.priority-demo .pq-key.pq-low::before { background: var(--surface); border-color: var(--control); }

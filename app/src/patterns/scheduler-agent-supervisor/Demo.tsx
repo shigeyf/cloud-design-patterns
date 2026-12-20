@@ -1,37 +1,55 @@
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useState } from "react";
-import type { ConceptModel } from "../ConceptDemo";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import type { Language } from "../../app/language";
+import { PlaybackControls } from "../../simulation/PlaybackControls";
+import { SettingsForm } from "../../simulation/SettingsForm";
+import type { NumberField } from "../../simulation/SettingsForm";
+import { useSimulation } from "../../simulation/useSimulation";
+import { observationContext, observe, supervisorCopy } from "./copy";
+import { Lane } from "./Lane";
+import { defaultSupervisorConfig, laneKinds, scenarios, supervisorModel } from "./model";
+import type { Scenario } from "./model";
+import "./demo.css";
 
-export const model: ConceptModel = (control, changed) => ({
-  stages: ["Scheduler", "Agents", "Supervisor"] as const,
-  metrics: [
-    { label: "割当タスク", unit: "件", before: 0, after: changed ? control : 0 },
-    { label: "復旧", unit: "件", before: 0, after: changed ? 1 : 0 },
-  ],
-  observation: "計画・実行・監視の役割を分け、失敗した作業を状態に基づいて回復します。",
-});
+const fields = [
+  { key: "timeout", min: 1, max: 5 },
+  { key: "retries", min: 0, max: 5 },
+] as const satisfies readonly Omit<NumberField<"timeout" | "retries">, "label">[];
 
-type TaskState = "queued" | "assigned" | "running" | "failed" | "retrying" | "completed";
-export function SchedulerAgentSupervisorDemo() {
-  const [tasks, setTasks] = useState<TaskState[]>(["queued", "queued", "queued"]);
-  const [history, setHistory] = useState<string[]>(["Scheduler: 3件を計画"]);
-  const [phase, setPhase] = useState<0 | 1 | 2 | 3 | 4>(0);
-  const schedule = () => { setTasks(["assigned", "assigned", "assigned"]); setPhase(1); setHistory(current => ["Agentへ3件を割当", ...current].slice(0,6)); };
-  const run = () => { setTasks(["running", "failed", "running"]); setPhase(2); setHistory(current => ["Agent 2が失敗・heartbeat停止", ...current].slice(0,6)); };
-  const supervise = () => { setTasks(["completed", "retrying", "completed"]); setPhase(3); setHistory(current => ["SupervisorがTask 2を再試行", ...current].slice(0,6)); };
-  const complete = () => { setTasks(["completed", "completed", "completed"]); setPhase(4); setHistory(current => ["全Taskの完了をSchedulerへ記録", ...current].slice(0,6)); };
-  return <div className="demo scheduler-demo">
-    <Card as="section" className="panel specialized-controls">
-      <Button onClick={schedule} disabled={phase !== 0}>1. 割り当て</Button><Button variant="outline" onClick={run} disabled={phase !== 1}>2. 実行（1件失敗）</Button><Button variant="outline" onClick={supervise} disabled={phase !== 2}>3. 監視・再試行</Button><Button variant="outline" onClick={complete} disabled={phase !== 3}>4. 完了</Button>
-      <Button variant="outline" onClick={() => { setTasks(["queued","queued","queued"]); setPhase(0); setHistory(["Scheduler: 3件を計画"]); }}>リセット</Button>
-    </Card>
-    <div className="scheduler-roles">
-      <section className="scheduler-role"><strong>Scheduler</strong><span>plan / state store</span><small>Durable Functions</small></section>
-      <div className="agent-tasks">{tasks.map((task, index) => <section className={`agent-task task-${task}`} key={index}><strong>Task {index + 1}</strong><span>{task}</span><small>{task === "failed" ? "heartbeat欠落" : task === "completed" ? "ACK" : "Agent"}</small></section>)}</div>
-      <section className="scheduler-role supervisor"><strong>Supervisor</strong><span>timeout / retry / compensate</span><small>Application Insights</small></section>
+export function SchedulerAgentSupervisorDemo({ language }: { language: Language; reducedMotion: boolean }) {
+  const { config, current, configure, controls } = useSimulation(supervisorModel, defaultSupervisorConfig);
+  const text = supervisorCopy[language];
+  const observation = text.observations[observe(current)](observationContext(current, config, text.steps));
+  return (
+    <div className="demo sas-demo">
+      <Card className="panel sas-scenario">
+        <p>{text.purpose}</p>
+        <div className="field">
+          <Label htmlFor="sas-scenario">{text.scenarioLabel}</Label>
+          <NativeSelect id="sas-scenario" value={config.scenario}
+            onChange={event => configure({ ...config, scenario: event.currentTarget.value as Scenario })}>
+            {scenarios.map(scenario => (
+              <NativeSelectOption key={scenario} value={scenario}>{text.scenarios[scenario][0]}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
+        <p className="muted">{text.scenarios[config.scenario][1]}</p>
+        <p className="muted">{text.settingsNote}</p>
+      </Card>
+      <SettingsForm fields={fields.map(field => ({ ...field, label: text.fields[field.key] }))}
+        applied={config} defaults={defaultSupervisorConfig} language={language}
+        onApply={settings => configure({ ...settings, scenario: config.scenario })} />
+      <PlaybackControls {...controls} language={language} summary={`${text.announce(current.step)} ${observation}`} />
+      <div className="comparison">
+        {laneKinds.map(kind => (
+          <Lane key={kind} kind={kind} lane={current[kind]} step={current.step} config={config} text={text} />
+        ))}
+      </div>
+      <Card as="section" className="panel observation">
+        <h3>{text.observation}</h3>
+        <p>{observation}</p>
+      </Card>
     </div>
-    <ol className="supervisor-history">{history.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ol>
-    <Card as="section" className="panel observation"><h3>失敗状態を保存</h3><p>Agentが停止してもSchedulerの状態は残り、Supervisorがタイムアウトを検知し、再実行可能なら同じ状態から復旧します。</p></Card>
-  </div>;
+  );
 }
