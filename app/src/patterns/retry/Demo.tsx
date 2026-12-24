@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { Language } from "../../app/language";
 import { revealRequestFlow } from "../../simulation/revealRequestFlow";
 import { defaultRetryConfig, retryModel, tickRetryClock, transientRecoveryTime, type RetryAttempt, type RetryConfig, type RetryScenario } from "./model";
+import { RetryScene } from "./RetryScene";
 import "./retry.css";
 
 type RetryText = {
@@ -17,12 +18,13 @@ type RetryText = {
   limitHint: string;
   send: string;
   instructions: string;
+  motionOff: string;
   reset: string;
   direct: string;
   retry: string;
   caller: string;
   noCallerRetry: string;
-  proxy: string;
+  proxy: readonly [string, string];
   backend: string;
   idle: string;
   callerWaiting: string;
@@ -60,13 +62,14 @@ const copy = {
     limit: "プロキシの最大再試行回数",
     limitHint: "（初回を除く）",
     send: "要求を1回送る",
-    instructions: "初回は t=0 秒です。再試行できる失敗応答がプロキシに戻ると仮想時計 t が進み、予定時刻に達するとプロキシだけが再送します。通信中は時計が進みません。待機は1秒から2秒、4秒と倍になり、429 の Retry-After がそれより長ければ指定時間を優先します。",
+    instructions: "黄色い球は要求を表し、実線に沿って進みます。応答は破線に沿って戻ります。初回は t=0 秒です。再試行できる失敗応答がプロキシに戻ると仮想時計 t が進み、予定時刻に達するとプロキシだけが再送します。通信中は時計が進みません。待機は1秒から2秒、4秒と倍になり、429 の Retry-After がそれより長ければ指定時間を優先します。",
+    motionOff: "アニメーションはオフです。球の動きを見るには、デモの下にある「アニメーションを有効にする」をオンにしてから要求を送ってください。",
     reset: "リセット",
     direct: "API に直接送信（再試行なし）",
     retry: "再試行プロキシ経由",
     caller: "呼び出し元",
     noCallerRetry: "リトライ機能なし",
-    proxy: "再試行プロキシ",
+    proxy: ["再試行", "プロキシ"],
     backend: "バックエンド",
     idle: "未送信",
     callerWaiting: "呼び出し元は応答待ち（まだ結果は返っていません）。",
@@ -102,13 +105,14 @@ const copy = {
     limit: "Proxy retry limit",
     limitHint: "(excluding the first attempt)",
     send: "Send one request",
-    instructions: "The first attempt is at t=0. When a retryable failure reaches the proxy, the simulation clock t ticks until the scheduled time, then the proxy sends the retry. The clock does not advance during transit. Backoff doubles from 1 to 2 to 4 seconds and so on; a longer 429 Retry-After takes precedence.",
+    instructions: "A yellow ball carries each request along a solid line. Responses return along dashed lines. The first attempt is at t=0. When a retryable failure reaches the proxy, the simulation clock t ticks until the scheduled time, then the proxy sends the retry. The clock does not advance during transit. Backoff doubles from 1 to 2 to 4 seconds and so on; a longer 429 Retry-After takes precedence.",
+    motionOff: "Animations are off. To see the ball move, turn on “Enable animations” below the demo before sending a request.",
     reset: "Reset",
     direct: "Direct to API (no retries)",
     retry: "Via a retry proxy",
     caller: "Caller",
     noCallerRetry: "No retry logic",
-    proxy: "Retry proxy",
+    proxy: ["Retry ", "proxy"],
     backend: "Backend",
     idle: "Not sent",
     callerWaiting: "The caller is still waiting for its response.",
@@ -136,21 +140,6 @@ const scenarios: readonly RetryScenario[] = ["normal", "transient", "throttled",
 const retryLimits = [0, 1, 2, 3, 4, 5, 6];
 const clockTickMs = 600;
 
-function RequestTrack({ outbound, response, hop, onResponseEnd }: {
-  outbound?: number;
-  response?: RetryAttempt;
-  hop: "caller" | "api";
-  onResponseEnd?: () => void;
-}) {
-  return (
-    <span className={`request-track retry-${hop}-track`} aria-hidden="true">
-      {outbound !== undefined && <i key={outbound} className="retry-request" />}
-      {response && <i key={`response-${response.time}`} className={`retry-request retry-response ${response.outcome === "success" ? "good" : "bad"}`}
-        onAnimationEnd={onResponseEnd} />}
-    </span>
-  );
-}
-
 function RetryLane({ title, attempts, nextAt, response, inFlight, time, status, onSettled, text }: {
   title: string;
   attempts: readonly RetryAttempt[];
@@ -163,8 +152,6 @@ function RetryLane({ title, attempts, nextAt, response, inFlight, time, status, 
   text: RetryText;
 }) {
   const last = attempts.at(-1);
-  const latestStep = attempts.length;
-  const isSending = latestStep === 1;
   const viaProxy = time !== undefined;
   return (
     <Card role="region" aria-label={title} className="retry-lane lane p-4">
@@ -173,16 +160,8 @@ function RetryLane({ title, attempts, nextAt, response, inFlight, time, status, 
           <h3>{title}</h3>
           {viaProxy && <span className="step-badge"><span className="sr-only">{text.clock}: </span>{text.at(time)}</span>}
         </div>
-        <div className={`retry-route${viaProxy ? " retry-route-proxy" : ""}`} data-first={isSending || undefined}>
-          <span className="attempt-node retry-caller"><span>{text.caller}</span><small>{text.noCallerRetry}</small></span>
-          <RequestTrack hop="caller" outbound={isSending ? latestStep : undefined} response={response} onResponseEnd={onSettled} />
-          {viaProxy && <>
-            <span className="attempt-node retry-proxy">{text.proxy}</span>
-            <RequestTrack hop="api" outbound={last ? latestStep : undefined} response={last}
-              onResponseEnd={response ? undefined : onSettled} />
-          </>}
-          <span className="attempt-node retry-backend"><span>{text.backend}</span>{" "}<span>API</span></span>
-        </div>
+        <RetryScene viaProxy={viaProxy} step={attempts.length} inFlight={inFlight}
+          last={last} response={response} labels={text} onSettled={onSettled} />
       </div>
       <div className="retry-outcome">
         <p>{response && !inFlight
@@ -281,8 +260,9 @@ export function RetryDemo({ language, reducedMotion }: { language: Language; red
         </div>
         <p className="retry-scenario muted">{text.scenarios[config.scenario][1]}</p>
         <p className="retry-scenario muted">{text.instructions}</p>
+        {reducedMotion && <p className="retry-scenario muted" id="retry-motion-help">{text.motionOff}</p>}
         <div className="button-row">
-          <Button type="button" className="min-h-11" disabled={step > 0} onClick={event => {
+          <Button type="button" className="min-h-11" disabled={step > 0} aria-describedby={reducedMotion ? "retry-motion-help" : undefined} onClick={event => {
             revealRequestFlow(event.currentTarget);
             setCurrent(state => state.step === 0 ? retryModel.advance(state, config) : state);
           }}>{text.send}</Button>
