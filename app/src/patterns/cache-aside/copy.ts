@@ -21,6 +21,8 @@ export type CacheAsideText = {
   expired: string;
   database: string;
   databaseRole: string;
+  trafficLegend: string;
+  motionOff: string;
   idle: string;
   dbReads: string;
   hits: string;
@@ -65,6 +67,8 @@ export const cacheAsideCopy = {
     expired: "期限切れ",
     database: "データベース",
     databaseRole: "正本（Azure SQL Database など）",
+    trafficLegend: "実線・黄色：要求 / 破線・緑：応答 / 赤：古い応答",
+    motionOff: "アニメーションは無効です。操作と結果は下に表示されます。",
     idle: "未実行",
     dbReads: "データベース読み取り",
     hits: "キャッシュヒット",
@@ -133,6 +137,8 @@ export const cacheAsideCopy = {
     expired: "expired",
     database: "Database",
     databaseRole: "Source of truth (for example, Azure SQL Database)",
+    trafficLegend: "Solid / yellow: request · Dashed / green: response · Red: stale response",
+    motionOff: "Animation is off. Operations and results are shown below.",
     idle: "Not run",
     dbReads: "Database reads",
     hits: "Cache hits",

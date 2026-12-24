@@ -3,10 +3,10 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
-import { RequestBatch } from "../../simulation/RequestBatch";
 import { SettingsForm } from "../../simulation/SettingsForm";
 import { useSimulation } from "../../simulation/useSimulation";
 import { indexTableCopy, type IndexTableText } from "./copy";
+import { IndexScene } from "./IndexScene";
 import { defaultIndexTableConfig, indexTableModel, scripts } from "./model";
 import type { IndexTableState, Scenario } from "./model";
 import "./demo.css";
@@ -18,8 +18,6 @@ const fields = [
 ] as const;
 
 type Lane = "direct" | "guarded";
-type Tone = "neutral" | "good" | "bad" | "wait";
-type Dots = { count: number; tone: Tone };
 
 function WorkRow({ label, work, items, kind, text }: {
   label: string; work: number; items: number; kind: "read" | "write"; text: IndexTableText;
@@ -34,56 +32,44 @@ function WorkRow({ label, work, items, kind, text }: {
   );
 }
 
-function Flow({ state, lane, scenario, text }: { state: IndexTableState; lane: Lane; scenario: Scenario; text: IndexTableText }) {
+function Flow({ state, lane, scenario, text, reducedMotion }: { state: IndexTableState; lane: Lane; scenario: Scenario; text: IndexTableText; reducedMotion: boolean }) {
   const guarded = lane === "guarded";
-  const { step, last, matches, indexMatches } = state;
-  const outcome = last?.[lane];
-  const querying = outcome?.kind === "query";
-  const toIndex: Dots = {
-    count: guarded && last && (querying || (last.guarded.kind === "write" && last.guarded.indexWrites > 0 && !last.guarded.deferred)) ? 1 : 0,
-    tone: querying && outcome.stale ? "bad" : "good",
-  };
-  const toData: Dots = { count: last ? 1 : 0, tone: querying ? "wait" : "good" };
-  const missing = matches - indexMatches;
+  const missing = state.matches - state.indexMatches;
   return (
-    <div className="ix-flow" data-request-flow={guarded ? "primary" : "baseline"}>
-      <div className="ix-node ix-app"><strong>{text.app}</strong><span>{text.appRole}</span></div>
-      <div className="ix-branches">
-        <div className="ix-branch">
-          {guarded
-            ? <RequestBatch key={`index-${step}`} batches={[toIndex]} />
-            : <div className="ix-gap" />}
-          <small className="ix-call">{guarded ? text.indexCall(state, scenario) : ""}</small>
-          <div className={`ix-node${guarded ? "" : " ix-absent"}${toIndex.count > 0 ? " ix-touched" : ""}`}>
-            <strong>{guarded ? text.index : text.noIndex}</strong>
-            {guarded && <>
-              <span>{text.indexRole}</span>
-              <ul>
-                <li>{text.indexMeta(state, scenario)}</li>
-                {missing > 0 && <li className="bad"><b>{text.staleBadge(missing)}</b></li>}
-              </ul>
-            </>}
-          </div>
+    <div className="ix-flow">
+      <div className="ix-scene">
+        <IndexScene state={state} lane={lane} reducedMotion={reducedMotion} />
+        <div className="ix-scene-label ix-label-app" aria-hidden="true">{text.app}</div>
+        {guarded && <div className="ix-scene-label ix-label-index" aria-hidden="true">{text.index}</div>}
+        <div className="ix-scene-label ix-label-data" aria-hidden="true">{text.data}</div>
+      </div>
+      <p className="ix-legend" aria-hidden="true">
+        {text.trafficLegend.map((label, index) => <span key={label} data-tone={index}>● {label}</span>)}
+      </p>
+      <div className="ix-details">
+        <div>
+          <strong>{text.app}</strong><span>{text.appRole}</span>
         </div>
-        <div className="ix-branch">
-          <RequestBatch key={`data-${step}`} stage={guarded && querying ? 1 : 0} batches={[toData]} />
-          <small className="ix-call">{text.dataCall(state, lane, scenario)}</small>
-          <div className={`ix-node${toData.count > 0 ? " ix-touched" : ""}`}>
-            <strong>{text.data}</strong>
-            <span>{text.dataRole}</span>
-            <ul><li>{text.dataMeta(state, scenario)}</li></ul>
-          </div>
+        <div>
+          <strong>{guarded ? text.index : text.noIndex}</strong>
+          {guarded && <><span>{text.indexRole}</span><span>{text.indexMeta(state, scenario)}</span>
+            <span>{text.indexCall(state, scenario)}</span>
+            {missing > 0 && <b className="bad">{text.staleBadge(missing)}</b>}</>}
+        </div>
+        <div>
+          <strong>{text.data}</strong><span>{text.dataRole}</span>
+          <span>{text.dataMeta(state, scenario)}</span><span>{text.dataCall(state, lane, scenario)}</span>
         </div>
       </div>
-      <p className={`ix-sync${guarded ? "" : " ix-absent"}${guarded && last?.applied != null ? " ix-touched" : ""}`}>
+      <p className="ix-sync">
         <strong>{text.maintainer}</strong> {text.maintainerStatus(state, lane)}
       </p>
     </div>
   );
 }
 
-function LanePanel({ title, hint, state, lane, scenario, text }: {
-  title: string; hint: string; state: IndexTableState; lane: Lane; scenario: Scenario; text: IndexTableText;
+function LanePanel({ title, hint, state, lane, scenario, text, reducedMotion }: {
+  title: string; hint: string; state: IndexTableState; lane: Lane; scenario: Scenario; text: IndexTableText; reducedMotion: boolean;
 }) {
   const { last, items } = state;
   const outcome = last?.[lane];
@@ -94,7 +80,7 @@ function LanePanel({ title, hint, state, lane, scenario, text }: {
     <Card as="section" className="panel lane ix-lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">{hint}</p>
-      <Flow state={state} lane={lane} scenario={scenario} text={text} />
+      <Flow state={state} lane={lane} scenario={scenario} text={text} reducedMotion={reducedMotion} />
       <p className={outcome?.kind === "query" ? (outcome.stale ? "bad" : "good") : "muted"}>
         {last && outcome ? <><strong>{text.operation(last.operation, scenario)}</strong>: {text.result(outcome, lane, scenario)}</> : text.idle}
       </p>
@@ -112,7 +98,7 @@ function LanePanel({ title, hint, state, lane, scenario, text }: {
   );
 }
 
-export function IndexTableDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function IndexTableDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = indexTableCopy[language];
   const { config, current, configure, controls } = useSimulation(indexTableModel, defaultIndexTableConfig, 2200);
   const labels = { items: text.items, lag: text.lag };
@@ -148,8 +134,8 @@ export function IndexTableDemo({ language }: { language: Language; reducedMotion
         </ol>
       </Card>
       <div className="comparison">
-        <LanePanel title={text.direct} hint={text.directHint} state={current} lane="direct" scenario={config.scenario} text={text} />
-        <LanePanel title={text.guarded} hint={text.guardedHint} state={current} lane="guarded" scenario={config.scenario} text={text} />
+        <LanePanel title={text.direct} hint={text.directHint} state={current} lane="direct" scenario={config.scenario} text={text} reducedMotion={reducedMotion} />
+        <LanePanel title={text.guarded} hint={text.guardedHint} state={current} lane="guarded" scenario={config.scenario} text={text} reducedMotion={reducedMotion} />
       </div>
       <Card className="panel observation">
         <h3>{text.observationTitle}</h3>

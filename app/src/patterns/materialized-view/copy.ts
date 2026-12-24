@@ -24,6 +24,7 @@ export type MaterializedViewText = {
   source: string;
   sourceRole: string;
   refreshJob: string;
+  trafficLegend: string;
   idle: string;
   queryWork: string;
   refreshWork: string;
@@ -77,6 +78,7 @@ export const materializedViewCopy = {
     source: "ソーステーブル",
     sourceRole: "注文・顧客・商品（正本）",
     refreshJob: "リフレッシュ処理",
+    trafficLegend: "黄: 要求 · 青: 応答（赤: 古い値） · 紫: 操作後のリフレッシュ",
     idle: "未実行",
     queryWork: "照会の処理行数",
     refreshWork: "リフレッシュの処理行数",
@@ -149,6 +151,7 @@ export const materializedViewCopy = {
     source: "Source tables",
     sourceRole: "Orders, customers, products (source of truth)",
     refreshJob: "Refresh job",
+    trafficLegend: "Yellow: request · Blue: response (red: stale) · Purple: refresh after the operation",
     idle: "Not run",
     queryWork: "Rows processed by queries",
     refreshWork: "Rows processed by refresh",

@@ -21,6 +21,7 @@ export type CompensationText = {
   stepName: Record<StepId, string>;
   stepService: Record<StepId, string>;
   driver: Record<Lane, [name: string, role: string]>;
+  trafficLegend: string;
   status: (step: StepId, status: Status) => string;
   calls: (calls: number, effects: number) => string;
   wire: (lane: Lane, action: Action, retryLimit: number) => [down: string, up: string];
@@ -109,6 +110,7 @@ export const compensationCopy = {
       naive: ["旅行予約 API", "失敗時の方針は「順に取り消す」だけ。記録も再試行もない"],
       safe: ["補償コーディネーター", "完了した操作を覚え、逆順に補償する。再試行し、上限後はアラートを出す"],
     },
+    trafficLegend: "黄: 要求 → サービス / 緑: 成功応答 / 赤: 失敗応答。途中で消える球は失われた要求または応答です。番号は下のサービスに対応します。",
     status: (step, status) => statusLabels.ja[step === "email" ? "email" : "default"][status],
     calls: (calls, effects) => `呼び出し ${calls} · 反映 ${effects}`,
     wire: (lane, action, limit) => wire(lane, action, limit, "ja"),
@@ -180,6 +182,7 @@ export const compensationCopy = {
       naive: ["Trip booking API", "Its only failure policy is to cancel in order. No record, no retry"],
       safe: ["Compensation coordinator", "Remembers completed operations and compensates in reverse. Retries, then alerts at the limit"],
     },
+    trafficLegend: "Yellow: request → service / green: successful reply / red: failed reply. A packet disappearing midway is a lost request or reply. Numbers match the services below.",
     status: (step, status) => statusLabels.en[step === "email" ? "email" : "default"][status],
     calls: (calls, effects) => `calls ${calls} · applied ${effects}`,
     wire: (lane, action, limit) => wire(lane, action, limit, "en"),

@@ -42,6 +42,29 @@ export type IndexTableState = {
 
 const emptyTotals = (): Totals => ({ readWork: 0, writeWork: 0, stale: 0 });
 
+type Traffic = { route: "index" | "data" | "maintenance"; returning?: boolean; stage: number; stale?: boolean };
+
+// Each stage represents one leg, not a row count. Maintenance follows the operation.
+export function indexTraffic(state: IndexTableState, lane: "direct" | "guarded"): Traffic[] {
+  const last = state.last;
+  if (!last) return [];
+  const outcome = last[lane];
+  const traffic: Traffic[] = [];
+  let stage = 0;
+  if (lane === "guarded" && outcome.kind === "query") {
+    traffic.push({ route: "index", stage: stage++ });
+    traffic.push({ route: "index", returning: true, stage: stage++, stale: outcome.stale });
+  }
+  if (outcome.kind === "write" || lane === "direct" || outcome.listed > 0) {
+    traffic.push({ route: "data", stage: stage++ });
+    traffic.push({ route: "data", returning: true, stage: stage++, stale: outcome.kind === "query" && outcome.stale });
+  }
+  if (lane === "guarded" && ((outcome.kind === "write" && !outcome.deferred && outcome.indexWrites > 0) || last.applied !== null)) {
+    traffic.push({ route: "maintenance", stage });
+  }
+  return traffic;
+}
+
 export const indexTableModel: StepModel<IndexTableConfig, IndexTableState> = {
   initial: ({ scenario, items }) => {
     const count = items * itemsPerUnit;

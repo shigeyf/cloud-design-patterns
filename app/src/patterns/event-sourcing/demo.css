@@ -18,8 +18,46 @@
 .es-script li span { font: 700 .8rem ui-monospace, monospace; color: var(--muted); }
 .es-script li.es-done { color: var(--muted); }
 .es-script li[aria-current="step"] { border: 2px solid var(--good); background: var(--good-tint); font-weight: 700; }
-.es-flow { display: grid; gap: 0; }
-.es-flow > .es-node { justify-self: center; width: min(100%, 22rem); }
+.es-flow { display: grid; gap: .3rem; min-width: 0; container-type: inline-size; }
+.es-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background:
+    repeating-linear-gradient(26.565deg, color-mix(in srgb, var(--control) 16%, transparent) 0 1px, transparent 1px 1.15rem),
+    repeating-linear-gradient(153.435deg, color-mix(in srgb, var(--control) 16%, transparent) 0 1px, transparent 1px 1.15rem),
+    radial-gradient(ellipse at center, var(--surface), var(--inset));
+}
+.es-shadow { fill: light-dark(#263952, #000); opacity: .16; }
+.es-rail { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.es-request-rail { stroke: light-dark(#1763ab, #b0d7ff); }
+.es-event-rail { stroke: var(--good); }
+.es-return-rail { stroke: var(--control); stroke-dasharray: 5 4; }
+.es-missing { opacity: .35; }
+.es-missing > path { stroke: var(--bad); stroke-width: 4; stroke-linecap: round; }
+.es-packet { display: none; }
+.motion-enabled .es-packet {
+  display: block;
+  offset-rotate: 0deg;
+  animation: es-flight 650ms linear both;
+}
+.es-packet circle { stroke: var(--inset); stroke-width: 2; }
+.es-packet-request circle { fill: light-dark(#f0a628, #ffd164); stroke: #724508; }
+.es-packet-event circle { fill: var(--good); }
+.es-packet-snapshot circle { fill: var(--wait); }
+.es-packet-success circle { fill: var(--good); }
+.es-packet-failure circle { fill: var(--bad); }
+.es-packet .es-packet-glint { fill: #fff; stroke: none; opacity: .8; }
+@keyframes es-flight {
+  0% { offset-distance: 0%; opacity: 0; }
+  12%, 88% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+.es-scene-labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem; text-align: center; font-size: clamp(.72rem, 3cqi, .82rem); line-height: 1.3; overflow-wrap: anywhere; }
+.es-details { display: grid; gap: .35rem; }
+.es-details > .es-node { justify-self: center; width: min(100%, 22rem); }
 .es-call { min-height: 2.6em; padding-block: .2rem; color: var(--muted); font: 600 .72rem/1.3 ui-monospace, monospace; text-align: center; overflow-wrap: anywhere; }
 .es-node {
   display: grid;

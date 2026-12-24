@@ -4,8 +4,8 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import type { ReactNode } from "react";
 import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
-import { RequestBatch } from "../../simulation/RequestBatch";
 import { useSimulation } from "../../simulation/useSimulation";
+import { SagaScene } from "./SagaScene";
 import { sagaCopy, type SagaText } from "./copy";
 import { consistency, defaultSagaConfig, sagaModel, sagaPlan, services, standing } from "./model";
 import type { Fail, Lane, Local, Mode, SagaState, ServiceId } from "./model";
@@ -25,21 +25,17 @@ function Column({ service, lane, mode, state, text }: {
   const local = state[lane].services[service];
   return (
     <li className="sg-column">
-      <div className="sg-wires">
-        <RequestBatch key={`down-${state.step}`} stage={0} batches={[{ count: Number(active !== null), tone: "wait" }]} />
-        <RequestBatch key={`up-${state.step}`} stage={1} returning batches={[{ count: Number(active !== null), tone: active?.ok ? "good" : "bad" }]} />
-      </div>
-      <small className="sg-call"><span>{active ? `↓ ${down}` : "\u00a0"}</span><span>{active ? `↑ ${up}` : "\u00a0"}</span></small>
-      <div className={`sg-node sg-service${active ? " sg-touched" : ""}`}>
-        <strong>{text.serviceName[service]}</strong>
-        <span>{text.serviceRole}</span>
-        <b className={`sg-local sg-${local}`}>{marks[local]} {text.local(service, local)}</b>
-      </div>
+      <strong>{text.serviceName[service]}</strong>
+      <span>{text.serviceRole}</span>
+      <b className={`sg-local sg-${local}`}>{marks[local]} {text.local(service, local)}</b>
+      {active && <small className="sg-call"><span>↓ {down}</span><span>↑ {up}</span></small>}
     </li>
   );
 }
 
-function LaneView({ lane, mode, state, text }: { lane: Lane; mode: Mode; state: SagaState; text: SagaText }) {
+function LaneView({ lane, mode, state, text, reducedMotion }: {
+  lane: Lane; mode: Mode; state: SagaState; text: SagaText; reducedMotion: boolean;
+}) {
   const data = state[lane];
   const key = lane === "plain" ? "plain" : mode;
   const [driverName, driverRole] = text.driver[key];
@@ -49,18 +45,18 @@ function LaneView({ lane, mode, state, text }: { lane: Lane; mode: Mode; state: 
     <Card as="section" className="panel lane sg-lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">{lane === "plain" ? text.plainHint : text.sagaHint}</p>
-      <div className="sg-flow" data-request-flow={lane === "saga" ? "primary" : "baseline"}>
-        <div className="sg-node sg-driver">
-          <strong>{driverName}</strong>
-          <span>{driverRole}</span>
-          <small>{text.logTitle[key]}</small>
+      <div className="sg-flow">
+        <div className="sg-driver"><strong>{driverName}</strong> <span>{driverRole}</span></div>
+        <SagaScene lane={lane} mode={mode} data={data} step={state.step} reducedMotion={reducedMotion} />
+        <ol className="sg-services">
+          {services.map(service => <Column key={service} service={service} lane={lane} mode={mode} state={state} text={text} />)}
+        </ol>
+        <div className="sg-log-area">
+          <strong>{text.logTitle[key]}</strong>
           <ul className="sg-log">
             {data.log.length === 0 ? <li className="muted">{text.emptyLog}</li> : data.log.map((event, index) => <li key={index}>{event}</li>)}
           </ul>
         </div>
-        <ol className="sg-services">
-          {services.map(service => <Column key={service} service={service} lane={lane} mode={mode} state={state} text={text} />)}
-        </ol>
       </div>
       <p className="sg-message">{text.message(lane, mode, data.last)}</p>
       <dl className="metrics">
@@ -90,7 +86,7 @@ function Choice<T extends string>({ id, label, value, options, labels, onChange 
   );
 }
 
-export function SagaDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function SagaDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = sagaCopy[language];
   const { config, current, configure, controls } = useSimulation(sagaModel, defaultSagaConfig, 2200);
 
@@ -119,8 +115,8 @@ export function SagaDemo({ language }: { language: Language; reducedMotion: bool
         </ol>
       </Card>
       <div className="comparison">
-        <LaneView lane="plain" mode={config.mode} state={current} text={text} />
-        <LaneView lane="saga" mode={config.mode} state={current} text={text} />
+        <LaneView lane="plain" mode={config.mode} state={current} text={text} reducedMotion={reducedMotion} />
+        <LaneView lane="saga" mode={config.mode} state={current} text={text} reducedMotion={reducedMotion} />
       </div>
       <Card className="panel observation">
         <h3>{text.observationTitle}</h3>

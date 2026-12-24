@@ -6,6 +6,7 @@ export type EventSourcingText = {
   scenario: string;
   scenarios: Record<Scenario, [name: string, description: string]>;
   keyPoint: string;
+  sceneLegend: string;
   snapshotEvery: string;
   scriptTitle: string;
   scriptHelp: (snapshotEvery: number) => string;
@@ -54,6 +55,7 @@ export const eventSourcingCopy: Record<Language, EventSourcingText> = {
       snapshot: ["スナップショットで再生を短くする", "イベントが増えると、残高を求めるたびに再生する件数が増えます。「スナップショット間隔」を 0（なし）、4、2 と変えて、再生件数を比べてください。"],
     },
     keyPoint: "現在の値を上書きすると、過去の値は失われます。イベントソーシングは、起きた変更を追記専用のログに残し、現在の状態や過去の時点の状態をイベントの再生で求めます。その代わり、状態を得るには再生が必要で、ログが長くなるとスナップショットで再生を短くします。",
+    sceneLegend: "実線は操作とイベントの流れ、点線は結果の返却です。黄色は操作、緑はイベントと成功、橙色はスナップショット、赤は回答不能を示します。動きを減らす設定では結果を静止表示します。",
     snapshotEvery: "スナップショット間隔（イベント数。0 = なし）",
     scriptTitle: "操作の流れ",
     scriptHelp: snapshotEvery => snapshotEvery > 0
@@ -127,6 +129,7 @@ export const eventSourcingCopy: Record<Language, EventSourcingText> = {
       snapshot: ["Shorten replay with snapshots", "As events accumulate, each balance lookup replays more of them. Change the snapshot interval to 0 (off), 4 and 2 and compare how many events are replayed."],
     },
     keyPoint: "Overwriting the current value loses the past. Event sourcing records each change in an append-only log and derives the current state, or the state at any past point, by replaying events. In exchange, getting a state requires replay, which snapshots shorten as the log grows.",
+    sceneLegend: "Solid lines carry operations and events; dashed lines return results. Yellow means an operation, green an event or success, orange a snapshot, and red an unavailable answer. With reduced motion, results remain visible without animation.",
     snapshotEvery: "Snapshot interval (events; 0 = off)",
     scriptTitle: "Operation script",
     scriptHelp: snapshotEvery => snapshotEvery > 0

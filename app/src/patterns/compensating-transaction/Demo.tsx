@@ -3,10 +3,10 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
-import { RequestBatch } from "../../simulation/RequestBatch";
 import { SettingsForm } from "../../simulation/SettingsForm";
 import { useSimulation } from "../../simulation/useSimulation";
 import { compensationCopy, type CompensationText } from "./copy";
+import { CompensationScene } from "./CompensationScene";
 import { compensationModel, defaultCompensationConfig, leftovers, scriptFor, steps, totals, verdict } from "./model";
 import type { CompensationConfig, CompensationState, FailAt, Fault, Lane, StepId, Status } from "./model";
 import "./demo.css";
@@ -27,23 +27,19 @@ function Column({ step, lane, state, config, text }: {
   const item = state[lane].items[step];
   return (
     <li className="ct-column">
-      <div className="ct-wires">
-        <RequestBatch key={`down-${state.step}`} stage={0} batches={[{ count: Number(active !== null), tone: "wait" }]} />
-        <RequestBatch key={`up-${state.step}`} stage={1} returning batches={[{ count: Number(active !== null), tone: succeeded ? "good" : "bad" }]} />
-      </div>
-      <small className="ct-call"><span>{active ? `↓ ${down}` : "\u00a0"}</span><span>{active ? `↑ ${up}` : "\u00a0"}</span></small>
-      <div className={`ct-node ct-step${active ? " ct-touched" : ""}`}>
-        <strong>{text.stepName[step]}</strong>
+      <div className={`ct-step${active ? " ct-touched" : ""}`}>
+        <strong><span className="ct-list-number">{steps.indexOf(step) + 1}</span> {text.stepName[step]}</strong>
         <span>{text.stepService[step]}</span>
         <b className={`ct-status ct-${item.status}`}>{marks[item.status]} {text.status(step, item.status)}</b>
         <small>{item.calls > 0 ? text.calls(item.calls, item.effects) : "\u00a0"}</small>
+        {active && <small className="ct-call"><span>→ {down}</span><span className={succeeded ? "good" : "bad"}>← {up}</span></small>}
       </div>
     </li>
   );
 }
 
-function LaneView({ lane, state, config, text }: {
-  lane: Lane; state: CompensationState; config: CompensationConfig; text: CompensationText;
+function LaneView({ lane, state, config, text, reducedMotion }: {
+  lane: Lane; state: CompensationState; config: CompensationConfig; text: CompensationText; reducedMotion: boolean;
 }) {
   const data = state[lane];
   const [driverName, driverRole] = text.driver[lane];
@@ -55,10 +51,12 @@ function LaneView({ lane, state, config, text }: {
       <h3>{title}</h3>
       <p className="muted">{lane === "naive" ? text.naiveHint : text.safeHint}</p>
       <div className="ct-flow" data-request-flow={lane === "safe" ? "primary" : "baseline"}>
-        <div className="ct-node ct-driver">
+        <div className="ct-driver">
           <strong>{driverName}</strong>
           <span>{driverRole}</span>
         </div>
+        <CompensationScene state={data} config={config} step={state.step} reducedMotion={reducedMotion} />
+        <p className="ct-legend">{text.trafficLegend}</p>
         <ol className="ct-steps">
           {steps.map(step => <Column key={step} step={step} lane={lane} state={state} config={config} text={text} />)}
         </ol>
@@ -91,7 +89,7 @@ function Choice<T extends string>({ id, label, value, options, labels, onChange 
   );
 }
 
-export function CompensatingTransactionDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function CompensatingTransactionDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = compensationCopy[language];
   const { config, current, configure, controls } = useSimulation(compensationModel, defaultCompensationConfig, 2200);
 
@@ -124,8 +122,8 @@ export function CompensatingTransactionDemo({ language }: { language: Language; 
         </ol>
       </Card>
       <div className="comparison">
-        <LaneView lane="naive" state={current} config={config} text={text} />
-        <LaneView lane="safe" state={current} config={config} text={text} />
+        <LaneView lane="naive" state={current} config={config} text={text} reducedMotion={reducedMotion} />
+        <LaneView lane="safe" state={current} config={config} text={text} reducedMotion={reducedMotion} />
       </div>
       <Card className="panel observation">
         <h3>{text.observationTitle}</h3>

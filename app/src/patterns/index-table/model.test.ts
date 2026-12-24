@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultIndexTableConfig, indexTableModel, scripts } from "./model";
+import { defaultIndexTableConfig, indexTableModel, indexTraffic, scripts } from "./model";
 import type { IndexTableConfig, IndexTableState, Scenario } from "./model";
 
 function run(scenario: Scenario, overrides: Partial<IndexTableConfig> = {}) {
@@ -17,6 +17,29 @@ const staleFlags = (states: readonly IndexTableState[]) =>
   states.map(state => state.last?.guarded.kind === "query" && state.last.guarded.stale);
 
 describe("index-table", () => {
+  it("routes reads through the index only in the indexed lane, with responses and stale outcomes", () => {
+    const initial = indexTableModel.initial(defaultIndexTableConfig);
+    expect(indexTraffic(initial, "guarded")).toEqual([]);
+    const states = run("lag", { lag: 2 });
+    expect(indexTraffic(states[0], "direct").map(({ route, returning }) => [route, !!returning]))
+      .toEqual([["data", false], ["data", true]]);
+    expect(indexTraffic(states[2], "guarded")).toEqual([
+      { route: "index", stage: 0 },
+      { route: "index", returning: true, stage: 1, stale: true },
+      { route: "data", stage: 2 },
+      { route: "data", returning: true, stage: 3, stale: true },
+    ]);
+  });
+
+  it("only sends index maintenance immediately or when a deferred update is applied", () => {
+    const delayed = run("lag", { lag: 2 });
+    expect(indexTraffic(delayed[1], "guarded").map(t => t.route)).toEqual(["data", "data"]);
+    expect(indexTraffic(delayed[3], "guarded").at(-1)).toEqual({ route: "maintenance", stage: 4 });
+    expect(indexTraffic(delayed[3], "direct").every(t => t.route === "data")).toBe(true);
+    expect(indexTraffic(run("lag", { lag: 0 })[1], "guarded").at(-1)).toEqual({ route: "maintenance", stage: 2 });
+    expect(indexTraffic(run("growth")[1], "guarded").at(-1)).toEqual({ route: "maintenance", stage: 2 });
+  });
+
   it("scans every item without the index but reads only matching entries and items with it", () => {
     const last = run("lookup").at(-1);
     expect(last?.direct).toEqual({ readWork: 5 * 10_000, writeWork: 0, stale: 0 });
