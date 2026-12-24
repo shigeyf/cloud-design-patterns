@@ -6,29 +6,20 @@ import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { useSimulation } from "../../simulation/useSimulation";
 import { caption, copy, type ConfigCopy } from "./copy";
+import { ConfigScene } from "./ConfigScene";
 import { configModel, defaultSettings, instanceCounts, replay, scenarios } from "./model";
 import type { ConfigState, Lane } from "./model";
 import "./demo.css";
 
-type Tone = "good" | "bad" | "wait";
 type LaneName = "without" | "with";
 
-function Hop({ tone, step }: { tone?: Tone; step: number }) {
-  return (
-    <span className={`ecs-hop${tone ? ` active ${tone}` : ""}`} aria-hidden="true">
-      {tone && <i key={step} className={`ecs-chip ${tone}`} />}
-    </span>
-  );
-}
-
-function LaneCard({ name, title, hint, states, step, text }: {
-  name: LaneName; title: string; hint: string; states: readonly ConfigState[]; step: number; text: ConfigCopy;
+function LaneCard({ name, title, hint, states, step, text, reducedMotion }: {
+  name: LaneName; title: string; hint: string; states: readonly ConfigState[]; step: number; text: ConfigCopy; reducedMotion: boolean;
 }) {
   const { last, ...lanes } = states[step];
   const lane: Lane = lanes[name];
   const [sourceName, sourceVersion, sourceRole] = name === "with" ? text.withSource(lane.revisions) : text.withoutSource(lane.revisions);
   const bad = lane.target <= 0;
-  const edited = last?.kind === "edit" || last?.kind === "fix";
   const applied = last?.kind === "apply";
   const updated = lane.instances.filter(value => value === lane.target).length;
   return (
@@ -36,17 +27,20 @@ function LaneCard({ name, title, hint, states, step, text }: {
       <h3>{title}</h3>
       <p>{hint}</p>
       <div className="ecs-flow" data-request-flow={name === "with" ? "primary" : "baseline"}>
-        <div className="ecs-node ecs-operator"><strong>{text.operator}</strong><small>{text.operatorRole}</small></div>
-        <Hop tone={edited ? "wait" : undefined} step={step} />
-        <div className={`ecs-node ecs-source ecs-${name}`}>
-          <strong>{sourceName}</strong>
-          <span className="ecs-version">{sourceVersion}</span>
+        <div className="ecs-scene">
+          <ConfigScene name={name} lane={lane} event={last} step={step} reducedMotion={reducedMotion} />
+          <div className="ecs-labels">
+            <span><strong>{text.operator}</strong><small>{text.operatorRole}</small></span>
+            <span><strong>{sourceName}</strong><small>{sourceVersion}</small></span>
+            <span><strong>{text.instances}</strong></span>
+          </div>
+        </div>
+        <div className={`ecs-source ecs-${name}`}>
+          <strong>{sourceName} {sourceVersion}</strong>
           <code className={bad ? "bad" : undefined}>{text.setting} = {text.seconds(lane.target)}</code>
           <small>{sourceRole}</small>
         </div>
-        <Hop tone={applied ? bad ? "bad" : "good" : undefined} step={step} />
         <div className="ecs-node ecs-instances">
-          <strong>{text.instances}</strong>
           <ul role="list">
             {lane.instances.map((value, index) => {
               const failing = value <= 0;
@@ -80,7 +74,7 @@ function LaneCard({ name, title, hint, states, step, text }: {
   );
 }
 
-export function ConfigStoreDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function ConfigStoreDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = copy[language];
   const { config, current, configure, controls } = useSimulation(configModel, defaultSettings, 1600);
   const states = useMemo(() => replay(config, current.step), [config, current.step]);
@@ -110,8 +104,8 @@ export function ConfigStoreDemo({ language }: { language: Language; reducedMotio
       </Card>
       <PlaybackControls {...controls} language={language} summary={summary} />
       <div className="comparison">
-        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} text={text} />
-        <LaneCard name="with" title={text.withStore} hint={text.withHint} states={states} step={current.step} text={text} />
+        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} text={text} reducedMotion={reducedMotion} />
+        <LaneCard name="with" title={text.withStore} hint={text.withHint} states={states} step={current.step} text={text} reducedMotion={reducedMotion} />
       </div>
       <Card as="section" className="panel observation">
         <h3>{text.observationTitle}</h3>

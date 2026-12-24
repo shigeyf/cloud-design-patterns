@@ -1,5 +1,5 @@
 .fi-lane { container-type: inline-size; }
-.fi-flow { display: grid; justify-items: stretch; padding: .6rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--inset); }
+.fi-flow { display: grid; justify-items: stretch; gap: .5rem; padding: .6rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--inset); }
 .fi-node {
   display: grid;
   gap: .2rem;
@@ -20,35 +20,38 @@
 .fi-request { display: block; color: var(--muted); font-size: .8rem; }
 .fi-log { margin: 0; padding-inline-start: 1.2rem; color: var(--muted); font-size: .8rem; }
 
-.fi-hop { --tone: var(--control); position: relative; display: block; height: 2rem; }
-.fi-hop.good { --tone: var(--good); }
-.fi-hop.bad { --tone: var(--bad); }
-.fi-hop.wait { --tone: var(--wait); }
-.fi-hop::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 2px; translate: -50% 0; background: var(--tone); }
-.fi-hop::after {
-  content: "";
-  position: absolute;
-  inset: auto auto 0 50%;
-  translate: -50% 0;
-  border: .4rem solid transparent;
-  border-block-end: 0;
-  border-block-start-color: var(--tone);
+.fi-scene {
+  --fi-grid: color-mix(in srgb, var(--control) 16%, transparent);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background:
+    repeating-linear-gradient(26.565deg, var(--fi-grid) 0 1px, transparent 1px 1.15rem),
+    repeating-linear-gradient(153.435deg, var(--fi-grid) 0 1px, transparent 1px 1.15rem),
+    radial-gradient(ellipse at center, var(--surface), var(--inset));
 }
-.fi-chip {
-  position: absolute;
-  inset: 0 auto auto 50%;
-  width: .9rem;
-  height: .9rem;
-  margin-inline-start: -.45rem;
-  border-radius: 50%;
-  animation: fi-move 900ms ease-in-out both;
+.fi-stage { display: block; width: 100%; height: auto; }
+.fi-stage text { fill: var(--text); font-size: 11px; font-weight: 700; }
+.fi-stage .fi-scene-label { text-anchor: middle; }
+.fi-stage .fi-app-label { text-anchor: end; }
+.fi-scene-app[data-target] text { fill: var(--good); }
+.fi-rail { stroke: var(--control); stroke-width: 2; fill: none; }
+.fi-rail-active { stroke: light-dark(#1763ab, #b0d7ff); stroke-width: 3; }
+.fi-rail-response { stroke: var(--wait); stroke-dasharray: 5 4; stroke-width: 2; }
+.fi-route-arrow { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fi-packet { opacity: 0; animation: fi-travel 320ms linear both; }
+.fi-packet circle { fill: light-dark(#f0a628, #ffd164); stroke: #724508; stroke-width: 1.5; }
+.fi-packet[data-kind="response"] circle { fill: var(--good); stroke: var(--inset); }
+.fi-packet[data-denied] circle { fill: var(--bad); }
+.fi-packet path { fill: none; stroke: var(--surface); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.motion-disabled .fi-packet { display: none; animation: none; }
+@container (max-width: 400px) {
+  .fi-stage text { font-size: 15px; }
 }
-.fi-chip.good { background: var(--good); }
-.fi-chip.bad { background: var(--bad); }
-.fi-chip.wait { background: var(--wait); }
-.motion-disabled .fi-chip { display: none; animation: none; }
-@keyframes fi-move {
-  from { top: 0; opacity: 0; }
+@keyframes fi-travel {
+  from { transform: translate(0, 0); opacity: 0; }
   15%, 85% { opacity: 1; }
-  to { top: calc(100% - .9rem); opacity: 0; }
+  33% { transform: translate(var(--fi-x1), var(--fi-y1)); }
+  66% { transform: translate(var(--fi-x2), var(--fi-y2)); }
+  to { transform: translate(var(--fi-dx), var(--fi-dy)); opacity: 0; }
 }
