@@ -31,4 +31,17 @@ describe("sidecar flow scene", () => {
   it("resumes telemetry when the helper recovers", () => {
     expect(renderScene("failure", "sidecar", 5).match(/data-event="telemetry"/g)).toHaveLength(2);
   });
+
+  it("shares exact paths between rails and particles and preserves event timing", () => {
+    const markup = renderScene("failure", "sidecar", 5);
+    expect(markup).toContain('d="M75 77 L139 77"');
+    expect(markup).toContain('--flow-path:path(&quot;M75 77 L139 77&quot;)');
+    expect(markup).toContain('d="M75 92 L139 92"');
+    expect(markup).toContain('--flow-path:path(&quot;M139 92 L75 92&quot;)');
+    expect(markup).toContain('d="M207 84 L235 84 M305 84 L355 84"');
+    expect(markup).toContain('--flow-path:path(&quot;M207 84 L235 84&quot;)');
+    expect(markup).toContain('--flow-path:path(&quot;M305 84 L355 84&quot;)');
+    expect(markup).toContain("animation-delay:700ms;animation-duration:650ms");
+    expect(markup).toContain("animation-delay:1100ms;animation-duration:500ms");
+  });
 });

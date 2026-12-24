@@ -54,4 +54,14 @@ describe("choreography scenes", () => {
     expect(still.bus).not.toContain('data-flow="');
     expect(still.controller).toContain("Stopped 1");
   });
+
+  it("keeps every released particle within the existing playback interval", () => {
+    const config = { scenario: "outage", settings: { orders: 8, duration: 1, outage: 6 } } as const;
+    let state = choreographyModel.initial(config);
+    for (let i = 0; i < 9; i++) state = choreographyModel.advance(state, config);
+    const markup = renderToStaticMarkup(<BusDiagram lane={state.choreographed} step={state.step} animate config={config} text={choreographyCopy.en} />);
+    const particles = flow(markup, "inventory-to-shipping");
+    expect(particles.match(/<circle/g)?.length).toBeGreaterThan(4);
+    expect(particles).toContain("animation-delay:900ms");
+  });
 });

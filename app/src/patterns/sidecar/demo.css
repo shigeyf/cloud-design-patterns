@@ -39,19 +39,11 @@
 .sidecar-telemetry-route[data-available="false"] { opacity: .35; }
 .sidecar-route-arrow { stroke: var(--text); }
 .sidecar-helper-node[data-helper="absent"] { opacity: .3; }
-.sidecar-packet { stroke: var(--surface); stroke-width: 2; opacity: 0; }
-.sidecar-request-packet { fill: light-dark(#d5860b, #ffd164); }
-.sidecar-response-packet { fill: var(--good); }
-.sidecar-response-packet[data-outcome="failed"] { fill: var(--bad); }
-.sidecar-telemetry-first, .sidecar-telemetry-last { fill: var(--wait); }
-.motion-enabled .sidecar-request-packet { animation: sidecar-request 650ms linear both; }
-.motion-enabled .sidecar-response-packet { animation: sidecar-response 650ms 700ms linear both; }
-.motion-enabled .sidecar-telemetry-first { animation: sidecar-telemetry-first 400ms 700ms linear both; }
-.motion-enabled .sidecar-telemetry-last { animation: sidecar-telemetry-last 500ms 1100ms linear both; }
-@keyframes sidecar-request { 0% { opacity: 0; } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(64px); } }
-@keyframes sidecar-response { 0% { opacity: 0; } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-64px); } }
-@keyframes sidecar-telemetry-first { 0% { opacity: 0; } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(28px); } }
-@keyframes sidecar-telemetry-last { 0% { opacity: 0; } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(50px); } }
+.sidecar-scene .sidecar-packet { stroke: var(--surface); stroke-width: 2; opacity: 0; }
+.sidecar-scene .sidecar-request-packet { fill: light-dark(#d5860b, #ffd164); }
+.sidecar-scene .sidecar-response-packet { fill: var(--good); }
+.sidecar-scene [data-outcome="failed"] .sidecar-response-packet { fill: var(--bad); }
+.sidecar-scene .sidecar-telemetry-first, .sidecar-scene .sidecar-telemetry-last { fill: var(--wait); }
 
 .sidecar-box {
   display: grid;

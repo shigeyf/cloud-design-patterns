@@ -490,14 +490,6 @@ a { color: var(--good); text-underline-offset: .2em; }
 .blob-direct.denied { border-color: var(--bad); background: color-mix(in srgb,var(--bad) 12%,var(--surface)); }
 .valet-motion { position: absolute; bottom: .2rem; left: -10%; width: .7rem; height: .7rem; border-radius: 50%; background: var(--good); animation: subscriber-flow 950ms linear both; }
 .valet-motion.denied { background: var(--bad); }
-@keyframes request-flow {
-  0% { opacity: 0; transform: translate(var(--x0), var(--y0)); }
-  15% { opacity: 1; }
-  35% { transform: translate(var(--x1), var(--y1)); }
-  65% { transform: translate(var(--x2), var(--y2)); }
-  80% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--x3), var(--y3)); }
-}
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: .3rem; }
 .metrics div { padding: .35rem .5rem; border-radius: .35rem; background: var(--inset); }
 .metrics dt { color: var(--muted); font-size: .76rem; }

@@ -45,6 +45,8 @@ describe("request-reply scene", () => {
     expect(poll).toContain('data-packet="request"');
     expect(poll).toContain('data-packet="response"');
     expect(poll).toContain('class="ar-delayed"');
+    expect(poll).toContain('--flow-path:path(&quot;M346 122 L282 122 L218 122 L154 122&quot;)');
+    expect(poll).toContain("animation-delay:700ms;animation-duration:650ms");
     const failure = render("async", 7, { ...config, scenario: "failure" });
     expect(failure).toContain('data-work="finished"');
     expect(failure).toContain('class="particle bad"');

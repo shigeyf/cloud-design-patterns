@@ -1,6 +1,11 @@
+import { FlowParticles, routePath } from "../../simulation/FlowParticles";
 import { IsometricNode } from "../../simulation/IsometricNode";
 import type { SidecarCopy } from "./copy";
 import type { AppView, Lane, SidecarScenario, Tick } from "./model";
+
+const request = [[75, 77], [139, 77]] as const;
+const response = [[75, 92], [139, 92]] as const;
+const telemetry = [[[207, 84], [235, 84]], [[305, 84], [355, 84]]] as const;
 
 export function SidecarScene({ lane, scenario, step, view, tick, text }: {
   lane: Lane;
@@ -21,9 +26,9 @@ export function SidecarScene({ lane, scenario, step, view, tick, text }: {
         <text className="sidecar-boundary-label" x="216" y="27" textAnchor="middle">
           {lane === "library" ? text.process : text.replicaShort}
         </text>
-        <path className="sidecar-request-route" d="M75 77 H139" />
-        <path className="sidecar-response-route" d="M139 92 H75" />
-        <path className="sidecar-telemetry-route" data-available={view.helper !== "absent"} d="M207 84 H235 M305 84 H355" />
+        <path className="sidecar-request-route" d={routePath(request)} />
+        <path className="sidecar-response-route" d={routePath(response)} />
+        <path className="sidecar-telemetry-route" data-available={view.helper !== "absent"} d={telemetry.map(routePath).join(" ")} />
         <path className="sidecar-route-arrow" d="M130 73 l7 4 -7 4 M84 88 l-7 4 7 4 M226 80 l7 4 -7 4 M346 80 l7 4 -7 4" />
         <IsometricNode x={42} y={84} kind="caller" scale={1.05} />
         <IsometricNode x={173} y={84} kind="server" scale={1.05} state={view.running ? "good" : "bad"} />
@@ -33,12 +38,17 @@ export function SidecarScene({ lane, scenario, step, view, tick, text }: {
         <IsometricNode x={390} y={84} kind="server" scale={1.05} />
         <g key={`${scenario}-${step}`} className="sidecar-events">
           {tick && <>
-            <circle className="sidecar-packet sidecar-request-packet" data-event="request" cx="75" cy="77" r="5" />
-            <circle className="sidecar-packet sidecar-response-packet" data-event="response"
-              data-outcome={tick.served ? "served" : "failed"} cx="139" cy="92" r="5" />
+            <g data-event="request"><FlowParticles points={request} tone="wait" className="sidecar-packet sidecar-request-packet"
+              radius={5} timing={{ duration: 650, stagger: 0 }} /></g>
+            <g data-event="response" data-outcome={tick.served ? "served" : "failed"}>
+              <FlowParticles points={response} direction="response" tone={tick.served ? "good" : "bad"} className="sidecar-packet sidecar-response-packet"
+                radius={5} timing={{ duration: 650, delay: 700, stagger: 0 }} />
+            </g>
             {tick.shipped && <>
-              <circle className="sidecar-packet sidecar-telemetry-first" data-event="telemetry" cx="207" cy="84" r="4" />
-              <circle className="sidecar-packet sidecar-telemetry-last" data-event="telemetry" cx="305" cy="84" r="4" />
+              <g data-event="telemetry"><FlowParticles points={telemetry[0]} tone="wait" className="sidecar-packet sidecar-telemetry-first"
+                radius={4} timing={{ duration: 400, delay: 700, stagger: 0 }} /></g>
+              <g data-event="telemetry"><FlowParticles points={telemetry[1]} tone="wait" className="sidecar-packet sidecar-telemetry-last"
+                radius={4} timing={{ duration: 500, delay: 1100, stagger: 0 }} /></g>
             </>}
           </>}
         </g>
