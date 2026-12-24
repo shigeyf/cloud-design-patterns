@@ -8,7 +8,7 @@ Cloud Design Patterns Lab is an interactive learning application for exploring c
 
 Compare behavior with and without a pattern using simulations of requests, load, failures, and configuration changes. Each pattern includes an explanation, interactive results, an Azure architecture example, design considerations, and official references.
 
-The catalog and all 45 demos support Japanese and English. Light, dark, and system themes are available, and simulations respect reduced-motion preferences.
+The catalog and all 45 demos support Japanese and English. Light, dark, and system themes are available. Demo animations are on by default, even if your device is set to reduce motion. You can turn them off below any demo, and the app remembers your choice.
 
 The status badge checks the public site's HTTP availability; it is not a deployment status or an uptime guarantee.
 
@@ -17,6 +17,8 @@ The status badge checks the public site's HTTP availability; it is not a deploym
 All **45 patterns** are available from the home page, grouped by theme. Open each demo on the production site using the links below.
 
 ### Resilience (6)
+
+The resilience demos use isometric scenes to show where requests go, where they wait, and what happens when they're rejected.
 
 | Pattern | Japanese name |
 | --- | --- |

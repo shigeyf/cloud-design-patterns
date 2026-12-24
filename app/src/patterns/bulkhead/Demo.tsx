@@ -4,8 +4,8 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useEffect, useMemo, useState } from "react";
 import type { Language } from "../../app/language";
-import { RequestBatch } from "../../simulation/RequestBatch";
 import { revealRequestFlow } from "../../simulation/revealRequestFlow";
+import { BulkheadFlow } from "./BulkheadFlow";
 import { arrivalTime, defaultBulkheadConfig, simulateBulkhead, totalSlots, workloads, type BulkheadConfig, type PoolSnapshot } from "./model";
 import "./demo.css";
 
@@ -98,7 +98,6 @@ const durations = [1, 3];
 const arrivalCounts = Array.from({ length: 13 }, (_, index) => index);
 const reservations = Array.from({ length: totalSlots - 1 }, (_, index) => index + 1);
 const poolKinds = ["shared", "isolated"] as const;
-const workloadTones = { normal: "wait", critical: "good" } as const;
 type BulkheadText = typeof copy[Language];
 
 function Slots({ pool, time, text }: { pool: PoolSnapshot; time: number; text: BulkheadText }) {
@@ -120,57 +119,14 @@ function Slots({ pool, time, text }: { pool: PoolSnapshot; time: number; text: B
   );
 }
 
-function Arrivals({ arrivals, time, critical, text }: {
-  arrivals: BulkheadConfig["arrivals"];
-  time: number;
-  critical: Record<"shared" | "isolated", { waiting: number; running: number }>;
-  text: BulkheadText;
-}) {
-  return (
-    <figure className="bulkhead-arrivals" data-request-flow>
-      <figcaption className="bulkhead-flow-node">{text.source}</figcaption>
-      <div className="bulkhead-flow-grid">
-        {poolKinds.flatMap(kind => workloads.map(workload => {
-          const tone = workloadTones[workload];
-          const active = time === arrivalTime[workload] && arrivals[workload] > 0;
-          const destination = kind === "shared" ? text.shared : text.dedicated[workload];
-          return (
-            <div key={`${kind}-${workload}`} className={`bulkhead-arrival-track ${tone}`}
-              role="group" aria-label={text.route(text[workload], destination)} aria-current={active ? "step" : undefined}>
-              <span>
-                <strong>{text[workload]}</strong>
-                <small>{text.seconds(arrivalTime[workload])} · {text.jobs(arrivals[workload])}</small>
-              </span>
-              <RequestBatch batches={[{ count: active ? arrivals[workload] : 0, tone }]} />
-            </div>
-          );
-        }))}
-        <div className="bulkhead-flow-node bulkhead-flow-side">{text.shared}</div>
-        <div className="bulkhead-dedicated-pools bulkhead-flow-side" role="group" aria-label={text.isolated}>
-          {workloads.map(workload => (
-            <div className={`bulkhead-flow-node ${workloadTones[workload]}`} key={workload}>{text.dedicated[workload]}</div>
-          ))}
-          <strong>{text.isolated}</strong>
-        </div>
-        {poolKinds.map(kind => (
-          <div className="bulkhead-arrival-result bulkhead-flow-side" key={kind}>
-            <span>{text.critical}: {time < arrivalTime.critical
-              ? text.notArrived
-              : text.criticalState(critical[kind].waiting, critical[kind].running)}</span>
-          </div>
-        ))}
-      </div>
-    </figure>
-  );
-}
-
 export function BulkheadDemo({ language }: { language: Language }) {
   const text = copy[language];
   const [config, setConfig] = useState(defaultBulkheadConfig);
   const [second, setSecond] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const { beforeArrival, frames } = useMemo(() => simulateBulkhead(config), [config]);
-  const { time, shared, isolated } = second < 0 ? beforeArrival : frames[second];
+  const frame = second < 0 ? beforeArrival : frames[second];
+  const { time, shared, isolated } = frame;
   const finalSecond = frames.length - 1;
   const finished = second === finalSecond;
 
@@ -242,8 +198,7 @@ export function BulkheadDemo({ language }: { language: Language }) {
           <Button variant="outline" type="button" onClick={reset}>{text.reset}</Button>
           <strong>{second < 0 ? text.ready : text.time(time)}</strong>
         </div>
-        <Arrivals arrivals={config.arrivals} time={time} text={text}
-          critical={{ shared: shared.jobs.critical, isolated: isolated.jobs.critical }} />
+        <BulkheadFlow frame={frame} arrivals={config.arrivals} text={text} />
         {finished && <p>{text.done}</p>}
         <p className="sr-only" role="status">{second < 0 ? text.ready : <>
           {workloads.filter(workload => arrivalTime[workload] === time).map(workload =>

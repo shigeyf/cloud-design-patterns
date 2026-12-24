@@ -7,6 +7,7 @@ import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { SettingsForm } from "../../simulation/SettingsForm";
 import type { NumberField } from "../../simulation/SettingsForm";
 import { useSimulation } from "../../simulation/useSimulation";
+import { IsometricBlock, IsometricNode } from "../../simulation/IsometricNode";
 import { breakerModel, circuitDuringPlayback, defaultBreakerSettings, outageStart } from "./model";
 import type { BreakerSettings, BreakerState, Calls, Circuit, Outcome, Phase } from "./model";
 import { breakerCopy, breakerObservation, breakerRecovery, type BreakerCopy } from "./copy";
@@ -18,9 +19,9 @@ const fields = [
   { key: "outage", min: 1, max: 30 },
 ] as const satisfies readonly Omit<NumberField<keyof BreakerSettings>, "label">[];
 
-const forwardPath = "M118 72 H360";
-const rejectPath = "M118 72 H249 V134";
-const responsePath = "M360 72 H118";
+const forwardPath = "M96 76 L106 71 H311 L320 76";
+const rejectPath = "M96 76 L106 71 H188 V108 L208 118 V144";
+const responsePath = "M318 94 L300 112 H120 L102 94";
 const flight = 650;
 const thresholdHold = 300;
 const attemptInterval = 2 * flight + thresholdHold + 100;
@@ -32,8 +33,9 @@ function AttemptDot({ path, delay, tone, number, onArrival }: {
     <g className={`breaker-particle ${tone}${number === undefined ? "" : " breaker-numbered"}`}
       style={{ offsetPath: `path("${path}")`, animationDelay: `${delay}ms`, animationDuration: `${flight}ms` }}
       onAnimationEnd={onArrival}>
-      <circle r={number === undefined ? 10 : 24} />
-      {number !== undefined && <text y="10" textAnchor="middle">{number}</text>}
+      <circle r={number === undefined ? 9 : 15} />
+      {number !== undefined && <circle className="breaker-glint" cx="-7" cy="-7" r="2.5" />}
+      {number !== undefined && <text y="7" textAnchor="middle">{number}</text>}
     </g>
   );
 }
@@ -43,31 +45,66 @@ type DiagramProps = {
   circuit?: Circuit; settings: BreakerSettings; onResponse?: (completed: number) => void; text: BreakerCopy;
 };
 
-function Diagram({ attempts, retry, step, backendDown, attemptedPhase, circuit, settings, onResponse, text }: DiagramProps) {
+function BreakerSwitch({ phase }: { phase: Phase }) {
+  const lever = phase === "closed" ? "M-22 -18 H22"
+    : phase === "half-open" ? "M-22 -18 L20 -30"
+    : "M-22 -18 L11 -41";
+  return (
+    <g className="breaker-switch" data-phase={phase} transform="translate(210 89)">
+      <g className="iso-base">
+        <IsometricBlock u={-18} v={-18} z={0} width={36} depth={36} height={6} />
+      </g>
+      <IsometricBlock u={-16} v={8} z={6} width={12} depth={8} height={13} />
+      <IsometricBlock u={8} v={-16} z={6} width={8} depth={12} height={13} />
+      <path className="breaker-lever" d={lever} />
+      <circle className="breaker-contact" cx="-22" cy="-18" r="4" />
+      <circle className="breaker-contact" cx="22" cy="-18" r="4" />
+    </g>
+  );
+}
+
+export function BreakerDiagram({ attempts, retry, step, backendDown, attemptedPhase, circuit, settings, onResponse, text }: DiagramProps) {
   const cooldownLabel = circuit?.phase === "open" ? text.cooldownLabel(circuit.remaining, settings.cooldown) : undefined;
   const phaseDetail = circuit?.phase === "closed" ? `${circuit.failures} / ${settings.threshold}` : undefined;
+  const open = circuit?.phase === "open";
   return (
-    <svg className="diagram" viewBox="0 0 500 161" aria-hidden="true" data-request-flow={circuit ? "primary" : "baseline"}>
-      <path className="route" d={`${forwardPath} M351 66 L360 72 L351 78`} />
+    <svg className="diagram breaker-diagram" viewBox="0 0 420 194" aria-hidden="true" data-request-flow={circuit ? "primary" : "baseline"}>
+      <ellipse className="breaker-shadow" cx="61" cy="103" rx="45" ry="13" />
+      {circuit && <ellipse className="breaker-shadow" cx="210" cy="100" rx="35" ry="11" />}
+      <ellipse className="breaker-shadow" cx="359" cy="103" rx="45" ry="13" />
+      {open
+        ? <>
+            <path className="route failure-route" d={rejectPath} />
+            <path className="route breaker-disconnected" d="M232 71 H311 L320 76" />
+          </>
+        : <>
+            <path className={`route breaker-outbound${circuit?.phase === "half-open" ? " breaker-probe" : ""}`}
+              d={`${forwardPath} M292 65 L301 71 L292 77`} />
+            <path className="route breaker-return" d={`${responsePath} M112 98 L102 94 L106 104`} />
+          </>}
+      <IsometricNode x={61} y={88} kind="caller" scale={1.16} />
+      <IsometricNode x={359} y={88} kind="server" scale={1.16} state={backendDown ? "bad" : "good"} />
       {circuit && <>
-        <path className="route failure-route" d="M249 108 V134 M244 129 l10 10 m0 -10 l-10 10" />
-        <text className="diagram-caption failure-caption" x="264" y="140">{text.rejected}</text>
-        <rect className={`diagram-queue breaker-state breaker-${circuit.phase}`} x="166" y="36" width="166" height="72" rx="8" />
-        <text x="249" y={cooldownLabel ? 56 : 63} textAnchor="middle">{text.phases[circuit.phase][0]}</text>
-        <text className="diagram-caption" x="249" y={cooldownLabel ? 76 : 86} textAnchor="middle">
+        <BreakerSwitch phase={circuit.phase} />
+        <text className="breaker-phase" data-phase={circuit.phase} x="210" y="23" textAnchor="middle">{text.phases[circuit.phase][0]}</text>
+        <text className="diagram-caption" x="210" y="43" textAnchor="middle">
           {phaseDetail ?? text.phases[circuit.phase][1]}
         </text>
-        {cooldownLabel && <text className="diagram-caption breaker-cooldown" x="249" y="98" textAnchor="middle">{cooldownLabel}</text>}
+        {open && <>
+          <path className="breaker-stop" d="M202 138 l12 12 m0 -12 l-12 12" />
+          <text className="diagram-caption failure-caption" x="210" y="166" textAnchor="middle">{text.rejected}</text>
+          <text className="diagram-caption breaker-cooldown" x="210" y="185" textAnchor="middle">{cooldownLabel}</text>
+        </>}
       </>}
-      <rect className="diagram-node" x="10" y="46" width="108" height="52" rx="8" />
-      <text x="64" y={retry ? 68 : 78} textAnchor="middle">{text.caller}</text>
-      {retry && <text className="diagram-caption" x="64" y="90" textAnchor="middle">{text.callerRetry}</text>}
-      <rect className={`diagram-node backend-node ${backendDown ? "backend-down" : "backend-healthy"}`} x="360" y="36" width="130" height="72" rx="8" />
+      <text x="61" y="135" textAnchor="middle">{text.caller}</text>
+      {retry && <text className="diagram-caption" x="61" y="155" textAnchor="middle">{text.callerRetry}</text>}
       <text textAnchor="middle">
-        <tspan x="425" y="58">{text.backend[0]}</tspan>
-        <tspan x="425" y="78">{text.backend[1]}</tspan>
+        <tspan x="359" y="135">{text.backend[0]}</tspan>
+        <tspan x="359" y="155">{text.backend[1]}</tspan>
       </text>
-      <text className="diagram-caption" x="425" y="98" textAnchor="middle">{backendDown ? text.down : text.healthy}</text>
+      <text className={`diagram-caption breaker-api-${backendDown ? "down" : "healthy"}`} x="359" y="175" textAnchor="middle">
+        {backendDown ? text.down : text.healthy}
+      </text>
       <g key={step}>
         {attempts.map((outcome, index) => {
           const delay = index * attemptInterval;
@@ -92,7 +129,7 @@ function Lane({ title, calls, status, ...diagram }: DiagramProps & {
   return (
     <Card as="section" className="panel lane" aria-label={title}>
       <h3>{title}</h3>
-      <Diagram {...diagram} />
+      <BreakerDiagram {...diagram} />
       <p className="muted">{status}</p>
       {attempts.length > 0
         ? <ol className="breaker-attempts" aria-label={text.timeline}>

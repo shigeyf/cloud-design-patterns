@@ -8,7 +8,8 @@ const listeners = new Set<() => void>();
 const notifyAll = () => listeners.forEach(notify => notify());
 
 export function resolveAnimation(stored: Stored, osReducesMotion: boolean) {
-  return stored === null ? !osReducesMotion : stored === "on";
+  const enabled = stored !== "off";
+  return { enabled, overridingOs: enabled && osReducesMotion };
 }
 
 function readStored(): Stored {
@@ -53,10 +54,5 @@ export function setAnimationEnabled(enabled: boolean) {
 export function useAnimationPreference() {
   const stored = useSyncExternalStore(subscribe, readStored);
   const osReducesMotion = useSyncExternalStore(subscribe, () => osQuery().matches);
-  return {
-    enabled: resolveAnimation(stored, osReducesMotion),
-    // OS が「動きを減らす」でも、ユーザーがこのアプリだけアニメーションを有効にしている状態
-    overridingOs: osReducesMotion && stored === "on",
-    followingOs: osReducesMotion && stored === null,
-  };
+  return resolveAnimation(stored, osReducesMotion);
 }
