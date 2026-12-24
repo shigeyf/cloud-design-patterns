@@ -4,8 +4,9 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useEffect, useState } from "react";
 import type { Language } from "../../app/language";
-import { RequestBatch, RequestDots } from "../../simulation/RequestBatch";
+import { RequestDots } from "../../simulation/RequestBatch";
 import { revealRequestFlow } from "../../simulation/revealRequestFlow";
+import { ThrottlingRoute } from "./ThrottlingRoute";
 import {
   advanceThrottling, defaultThrottlingConfig, initialThrottlingState,
   type BackendProgress, type ThrottlingConfig, type ThrottlingState,
@@ -38,7 +39,8 @@ const copy = {
     second: (number: number) => `${number} 秒目`,
     caller: "呼び出し元",
     flow: "バーストの経路",
-    admission: "受け付け境界",
+    admission: ["受け付け", "境界"],
+    admitted: "受理",
     passThrough: "受け付け制限なし",
     backend: "バックエンド API",
     rejectPath: "拒否された要求",
@@ -76,7 +78,8 @@ const copy = {
     second: (number: number) => `Second ${number}`,
     caller: "Caller",
     flow: "Burst route",
-    admission: "Admission boundary",
+    admission: ["Admission ", "boundary"],
+    admitted: "Admitted",
     passThrough: "No admission check",
     backend: "Backend API",
     rejectPath: "Rejected work",
@@ -89,16 +92,17 @@ const copy = {
     status: (direct: number, guarded: number, rejected: number) =>
       `Unfinished requests: ${direct} without throttling, ${guarded} with throttling. Total rejected: ${rejected}.`,
   },
-} satisfies Record<Language, unknown>;
+} as const satisfies Record<Language, unknown>;
 
 const bursts = Array.from({ length: 16 }, (_, index) => index);
 const capacities = Array.from({ length: 10 }, (_, index) => index + 1);
 type ThrottlingText = typeof copy[Language];
 
-function AdmissionFlow({ offered, forwarded, rejected, step, work, previousPending, arrived, settled, onArrival, text }: {
+function AdmissionFlow({ offered, forwarded, rejected, retryAfter, step, work, previousPending, arrived, settled, onArrival, text }: {
   offered: number;
   forwarded: number;
   rejected?: number;
+  retryAfter?: number;
   step: number;
   work: BackendProgress;
   previousPending: number;
@@ -109,40 +113,24 @@ function AdmissionFlow({ offered, forwarded, rejected, step, work, previousPendi
 }) {
   const pending = !arrived ? previousPending : settled ? work.pending : previousPending + forwarded;
   const visiblePending = Math.min(pending, 20);
+  const backlog = arrived ? work.pending : previousPending;
   return (
     <figure className="throttling-flow" aria-label={text.flow} data-request-flow={rejected !== undefined ? "primary" : "baseline"}>
-      <div className="throttling-node">
-        <strong>{text.caller}</strong><span>{text.requests(offered)}</span>
-        <RequestDots batches={[{ count: offered, tone: "neutral" }]} />
-      </div>
-      <RequestBatch key={`arrivals-${step}`} batches={[{ count: offered, tone: "neutral" }]} />
-      <div className={`throttling-node${rejected !== undefined ? " throttling-boundary" : ""}`}>
-        <strong>{rejected === undefined ? text.passThrough : text.admission}</strong>
-      </div>
-      <div className={`throttling-branches${rejected !== undefined ? " throttling-fork" : ""}`}>
-        <div className="throttling-branch">
-          <RequestBatch key={`forwarded-${step}`} stage={1} batches={[{ count: forwarded, tone: "neutral" }]} onArrival={onArrival} />
-          <div className="throttling-node throttling-backend">
-            <strong>{text.backend}</strong><span>{text.forwarded}: {forwarded}</span>
-            <strong className="throttling-pending">{text.pending}: {pending}</strong>
-            <div className="throttling-pending-dots">
-              <RequestDots batches={[{ count: visiblePending, tone: "wait" }]} />
-              <span>{pending > visiblePending && `+${text.requests(pending - visiblePending)}`}</span>
-            </div>
-            <span>{text.processing}: {arrived && !settled ? work.processed : 0}</span>
-            <span className="throttling-processed">{text.processed}: {settled ? work.processed : 0}</span>
-          </div>
+      <ThrottlingRoute key={step} labels={text} offered={offered} forwarded={forwarded} rejected={rejected}
+        retryAfter={retryAfter}
+        arrived={arrived} backendState={backlog > 0 ? "wait" : arrived && work.processed > 0 ? "good" : undefined}
+        onArrival={onArrival} />
+      <figcaption className="throttling-node">
+        <strong>{text.backend}</strong>
+        <span>{text.forwarded}: {forwarded}</span>
+        <strong className="throttling-pending">{text.pending}: {pending}</strong>
+        <div className="throttling-pending-dots">
+          <RequestDots batches={[{ count: visiblePending, tone: "wait" }]} />
+          {pending > visiblePending && <span>+{text.requests(pending - visiblePending)}</span>}
         </div>
-        {rejected !== undefined && (
-          <div className="throttling-branch">
-            <RequestBatch key={`rejected-${step}`} stage={1} batches={[{ count: rejected, tone: "bad" }]} />
-            <div className="throttling-node throttling-reject">
-              <strong>{text.rejectPath}</strong><span>{text.requests(rejected)}{rejected > 0 && " · 429"}</span>
-              <RequestDots key={`blocked-${step}`} settleAfter={2} batches={[{ count: rejected, tone: "bad" }]} />
-            </div>
-          </div>
-        )}
-      </div>
+        <span>{text.processing}: {arrived && !settled ? work.processed : 0}</span>
+        <span>{text.processed}: {settled ? work.processed : 0}</span>
+      </figcaption>
     </figure>
   );
 }
@@ -235,6 +223,7 @@ export function ThrottlingDemo({ language, reducedMotion }: { language: Language
           <h3>{text.protected}</h3>
           <p>{text.protectedFlow}</p>
           <AdmissionFlow offered={offered} forwarded={guarded.forwarded} rejected={rejection?.count ?? 0} step={step} work={guarded}
+            retryAfter={rejection?.retryAfter}
             previousPending={previous?.protected.pending ?? 0} arrived={arrived} settled={settled}
             onArrival={() => setArrivedFrame(current)} text={text} />
           <dl className="metrics">

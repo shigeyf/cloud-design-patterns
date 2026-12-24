@@ -1,9 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
 import type { Language } from "../../app/language";
-import { FlowParticles } from "../../simulation/FlowParticles";
+import { IsometricNode } from "../../simulation/IsometricNode";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { SettingsForm } from "../../simulation/SettingsForm";
 import type { NumberField } from "../../simulation/SettingsForm";
@@ -32,49 +32,90 @@ type LaneProps = {
   processing: number; capacity?: number; text: QueueText;
 };
 
-function QueueDiagram({ lane, previous, step, arrivals, totalArrivals, processing, capacity, text }: LaneProps) {
-  const buffered = capacity !== undefined;
+const sourcePort = [88, 82] as const;
+const intakeFork = [121, 76] as const;
+const queueIn = [174, 66] as const;
+const queueOut = [226, 66] as const;
+const workerPort = [334, 82] as const;
+const rejection = [161, 110] as const;
+const timeout = [385, 110] as const;
+const intakeRoute = [sourcePort, intakeFork, queueIn] as const;
+const dispatchRoute = [queueOut, [257, 74], [302, 82], workerPort] as const;
+const directRoute = [sourcePort, workerPort] as const;
+const rejectionBranch = [intakeFork, [121, 110], rejection] as const;
+const timeoutBranch = [workerPort, timeout] as const;
+const path = (points: readonly (readonly [number, number])[]) => `M${points.join(" L")}`;
+
+function QueuePackets({ count, route, tone }: {
+  count: number; route: string; tone: "good" | "wait" | "bad";
+}) {
+  return Array.from({ length: Math.min(count, 4) }, (_, index) => (
+    <circle key={index} r="7" className={`particle ${tone} queue-packet`} style={{
+      offsetPath: `path('${route}')`,
+      animationDelay: `${index * particleTiming.stagger}ms`,
+      animationDuration: `${particleTiming.duration}ms`,
+    } satisfies CSSProperties} />
+  ));
+}
+
+export function QueueDiagram({ lane, previous, step, arrivals, totalArrivals, processing, capacity, text }: LaneProps) {
   const depth = lane.waiting.length;
-  const full = buffered && capacity > 0 && depth === capacity;
-  const fill = buffered && capacity > 0 ? depth / capacity : 0;
+  const full = capacity !== undefined && capacity > 0 && depth === capacity;
   const fromQueue = Math.min(previous?.waiting.length ?? 0, lane.completed);
   const newlyWaiting = lane.waiting.filter(arrival => arrival === step).length;
-  const rejectX = 151;
+  const overloaded = lane.timedOut > 0;
   return (
-    <svg className="diagram" viewBox="0 0 500 161" aria-hidden="true" data-request-flow={buffered ? "primary" : "baseline"}>
-      <path className="route" d="M112 78 H386 M377 72 L386 78 L377 84" />
-      {buffered ? <>
-        <path className="route failure-route" d={`M${rejectX} 78 V135 H361 M356 130 l10 10 m0 -10 l-10 10`} />
-        <text className="diagram-caption failure-caption" x="377" y="141">{text.rejected}</text>
-      </> : lane.timedOut > 0 && <>
-        <path className="route failure-route" d="M438 109 V135 M433 130 l10 10 m0 -10 l-10 10" />
-        <text className="diagram-caption failure-caption" x="422" y="141" textAnchor="end">{text.timedOut}</text>
-      </>}
-      <rect className="diagram-node queue-request-source" x="10" y="29" width="102" height="80" rx="8" />
-      <text x="61" y="52" textAnchor="middle">{text.requests}</text>
-      <text className="diagram-caption queue-generated" x="61" y="75" textAnchor="middle">{text.generated(arrivals)}</text>
-      <text className="diagram-caption queue-total-generated" x="61" y="98" textAnchor="middle">{text.totalGenerated(totalArrivals)}</text>
-      {buffered && <>
-        <path className="route" d="M164 72 L173 78 L164 84" />
-        <rect className={`diagram-queue${full ? " queue-full" : ""}`} x="174" y="25" width="152" height="87" rx="8" />
-        <text x="250" y="48" textAnchor="middle">{text.queue}</text>
-        <rect className="slot" x="196" y="58" width="108" height="12" rx="3" />
-        {fill > 0 && <rect className="slot filled" x="196" y="58" width={108 * fill} height="12" rx="3" />}
-        <text className="diagram-caption" x="250" y="102" textAnchor="middle">
-          {depth} / {capacity}{full ? ` · ${text.full}` : ""}
-        </text>
-      </>}
-      <rect className={`diagram-node${lane.timedOut > 0 ? " queue-worker-overloaded" : ""}`} x="386" y="47" width="104" height="62" rx="8" />
-      <text x="438" y="73" textAnchor="middle">{text.worker}</text>
-      <text className="diagram-caption" x="438" y="96" textAnchor="middle">{lane.timedOut > 0 ? text.overloaded : text.rate(processing)}</text>
-      {previous && <g key={step}>
-        <FlowParticles count={lane.completed - fromQueue} points={[[112, 78], [208, 78], [290, 78], [386, 78]]} tone="good" timing={particleTiming} />
-        <FlowParticles count={fromQueue} points={[[326, 78], [386, 78]]} tone="good" timing={particleTiming} />
-        <FlowParticles count={newlyWaiting} points={[[112, 78], [177, 78], [210, 62]]} tone="wait" timing={particleTiming} />
-        <FlowParticles count={lane.rejected} points={[[112, 78], [rejectX, 78], [rejectX, 135], [361, 135]]} tone="bad" timing={particleTiming} />
-        <FlowParticles count={lane.timedOut} points={[[112, 78], [270, 78], [438, 78], [438, 135]]} tone="bad" timing={particleTiming} />
-      </g>}
-    </svg>
+    <div className="queue-scene" aria-hidden="true">
+      <svg className="diagram" viewBox="0 0 400 124" data-request-flow={capacity !== undefined ? "primary" : "baseline"}>
+        {capacity !== undefined ? <>
+          <path className="route" data-rail="intake" d={path(intakeRoute)} />
+          <path className="route" data-rail="dispatch" d={path(dispatchRoute)} />
+          <path className="route" d="M143 65 L154 70 L146 79" />
+          <path className="route failure-route" data-rail="rejection" d={path(rejectionBranch)} />
+          <path className="route failure-route" d="M156 105 l10 10 m0 -10 l-10 10" />
+          <text className="diagram-caption failure-caption" x="174" y="115">{text.rejected}</text>
+        </> : <>
+          <path className="route" data-rail="direct" d={path(directRoute)} />
+          {overloaded && <>
+            <path className="route failure-route" data-rail="timeout" d={path(timeoutBranch)} />
+            <path className="route failure-route" d="M380 105 l10 10 m0 -10 l-10 10" />
+            <text className="diagram-caption failure-caption" x="368" y="116" textAnchor="end">{text.timedOut}</text>
+          </>}
+        </>}
+        <path className="route" d={capacity !== undefined ? "M291 74 L299 81 L288 86" : "M289 76 L299 82 L289 88"} />
+        <IsometricNode x={66} y={76} scale={1.12} kind="caller" />
+        {capacity !== undefined && <IsometricNode x={200} y={76} scale={1.12} kind="queue"
+          state={full ? "bad" : depth > 0 ? "wait" : undefined} />}
+        <IsometricNode x={334} y={76} scale={1.12} kind="server"
+          state={overloaded ? "bad" : lane.completed > 0 ? "good" : undefined} />
+        {previous && <g key={step}>
+          <QueuePackets count={lane.completed - fromQueue}
+            route={path(capacity !== undefined ? [...intakeRoute, ...dispatchRoute] : directRoute)} tone="good" />
+          <QueuePackets count={fromQueue} route={path(dispatchRoute)} tone="good" />
+          <QueuePackets count={newlyWaiting} route={path(intakeRoute)} tone="wait" />
+          <QueuePackets count={lane.rejected} route={path([sourcePort, ...rejectionBranch])} tone="bad" />
+          <QueuePackets count={lane.timedOut} route={path([...directRoute, timeout])} tone="bad" />
+        </g>}
+      </svg>
+      <div className="queue-scene-labels">
+        <div>
+          <strong>{text.requests}</strong>
+          <span>{text.generated(arrivals)}</span>
+          <span>{text.totalGenerated(totalArrivals)}</span>
+        </div>
+        {capacity !== undefined && <div>
+          <strong>{text.queue}</strong>
+          <span className={full ? "bad" : undefined}>{depth} / {capacity}{full ? ` · ${text.full}` : ""}</span>
+          <span className="queue-scene-track" data-full={full}>
+            <span style={{ width: `${capacity > 0 ? 100 * depth / capacity : 0}%` }} />
+          </span>
+        </div>}
+        <div className="queue-scene-worker">
+          <strong>{text.worker}</strong>
+          <span className={overloaded ? "bad" : undefined}>{overloaded ? text.overloaded : text.rate(processing)}</span>
+        </div>
+      </div>
+    </div>
   );
 }
 
