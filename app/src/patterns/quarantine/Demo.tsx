@@ -7,28 +7,14 @@ import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { useSimulation } from "../../simulation/useSimulation";
 import { caption, copy, eventName, type QuarantineCopy } from "./copy";
 import { artifacts, defaultSettings, quarantineModel, replay, scenarios } from "./model";
-import type { Lane, Outcome, Place, QuarantineEvent, QuarantineState } from "./model";
+import type { Lane, Outcome, Place, QuarantineState } from "./model";
+import { QuarantineScene } from "./QuarantineScene";
 import "./demo.css";
 
 type Tone = "good" | "bad" | "wait";
 type LaneName = "without" | "with";
 
 const outcomeTone: Record<Outcome, Tone | undefined> = { consumed: "good", promoted: "good", harmed: "bad", held: "wait", isolated: "good", pulled: "wait", idle: undefined };
-
-function Hop({ tone, step }: { tone?: Tone; step: number }) {
-  return (
-    <span className={`qr-hop${tone ? ` active ${tone}` : ""}`} aria-hidden="true">
-      {tone && <i key={step} className={`qr-chip ${tone}`} />}
-    </span>
-  );
-}
-
-/** Arrivals use the first hop, and scan results use the hop out of quarantine. */
-function hopTones(event: QuarantineEvent | null, outcome: Outcome | null): [Tone | undefined, Tone | undefined] {
-  const tone = outcome ? outcomeTone[outcome] : undefined;
-  if (!event || !tone) return [undefined, undefined];
-  return event.kind === "arrive" ? [tone, undefined] : event.kind === "scan" ? [undefined, tone] : [undefined, undefined];
-}
 
 function Contents({ places, place, text, infected }: { places: readonly Place[]; place: Place; text: QuarantineCopy; infected: readonly boolean[] }) {
   const items = places.flatMap((current, item) => current === place ? [item] : []);
@@ -47,39 +33,32 @@ function LaneCard({ name, title, hint, states, step, infected, text }: {
   const { last, ...lanes } = states[step];
   const lane: Lane = lanes[name];
   const quarantined = name === "with";
-  const [front, inner] = hopTones(last, lane.outcome);
   return (
     <Card as="section" className="panel lane qr-lane" aria-label={title}>
       <h3>{title}</h3>
       <p>{hint}</p>
-      <div className="qr-flow" data-request-flow={quarantined ? "primary" : "baseline"}>
-        <div className="qr-node">
-          <strong>{text.source}</strong>
-          <small>{text.sourceRole}</small>
-        </div>
-        <Hop tone={front} step={step} />
-        {quarantined && <>
+      <QuarantineScene lane={lane} event={last} step={step} protectedLane={quarantined} text={text} />
+      <p className="qr-route-legend">{text.routeLegend}</p>
+      <div className="qr-stores">
+        {quarantined && (
           <div className="qr-node qr-quarantine">
             <strong>{text.quarantine}</strong>
             <small>{text.quarantineRole}</small>
             <Contents places={lane.places} place="quarantine" text={text} infected={infected} />
           </div>
-          <Hop tone={inner} step={step} />
-        </>}
-        <div className="qr-stores">
-          <div className="qr-node qr-trusted">
-            <strong>{text.trusted}</strong>
-            <small>{quarantined ? text.trustedRole : text.trustedWithoutRole}</small>
-            <Contents places={lane.places} place="trusted" text={text} infected={infected} />
-          </div>
-          {quarantined && (
-            <div className="qr-node qr-isolated">
-              <strong>{text.isolated}</strong>
-              <small>{text.isolatedRole}</small>
-              <Contents places={lane.places} place="isolated" text={text} infected={infected} />
-            </div>
-          )}
+        )}
+        <div className="qr-node qr-trusted">
+          <strong>{text.trusted}</strong>
+          <small>{quarantined ? text.trustedRole : text.trustedWithoutRole}</small>
+          <Contents places={lane.places} place="trusted" text={text} infected={infected} />
         </div>
+        {quarantined && (
+          <div className="qr-node qr-isolated">
+            <strong>{text.isolated}</strong>
+            <small>{text.isolatedRole}</small>
+            <Contents places={lane.places} place="isolated" text={text} infected={infected} />
+          </div>
+        )}
       </div>
       <p className="qr-caption">
         {last && lane.outcome ? <>

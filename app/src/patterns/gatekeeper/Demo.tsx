@@ -6,8 +6,9 @@ import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { useSimulation } from "../../simulation/useSimulation";
 import { caption, copy, type GatekeeperCopy } from "./copy";
+import { GatekeeperScene } from "./GatekeeperScene";
 import { backends, defaultSettings, gatekeeperModel, replay, scenarios } from "./model";
-import type { Backend, GatekeeperState, Lane, Outcome, Request } from "./model";
+import type { Backend, GatekeeperState, Lane, Outcome } from "./model";
 import "./demo.css";
 
 type Tone = "good" | "bad" | "wait";
@@ -15,28 +16,11 @@ type LaneName = "without" | "with";
 
 const outcomeTone: Record<Outcome, Tone> = { served: "good", exposed: "bad", rejected: "wait", blocked: "wait" };
 
-function Hop({ tone, step }: { tone?: Tone; step: number }) {
-  return (
-    <span className={`gk-hop${tone ? ` active ${tone}` : ""}`} aria-hidden="true">
-      {tone && <i key={step} className={`gk-chip ${tone}`} />}
-    </span>
-  );
-}
-
-/** The front door hop carries every request; the inner hop only carries what the gatekeeper let through. */
-function hopTones(request: Request | null, outcome: Outcome | null, name: LaneName): [Tone | undefined, Tone | undefined] {
-  if (!request || !outcome || (name === "with" && request.route === "direct")) return [undefined, undefined];
-  const tone = outcomeTone[outcome];
-  if (name === "without") return [tone, undefined];
-  return [tone, outcome === "rejected" ? undefined : tone];
-}
-
-function LaneCard({ name, title, hint, states, step, backend, text }: {
-  name: LaneName; title: string; hint: string; states: readonly GatekeeperState[]; step: number; backend: Backend; text: GatekeeperCopy;
+function LaneCard({ name, title, hint, states, step, backend, text, reducedMotion }: {
+  name: LaneName; title: string; hint: string; states: readonly GatekeeperState[]; step: number; backend: Backend; text: GatekeeperCopy; reducedMotion: boolean;
 }) {
   const { last, ...lanes } = states[step];
   const lane: Lane = lanes[name];
-  const [front, inner] = hopTones(last, lane.outcome, name);
   const gated = name === "with";
   const reachable = !gated || backend === "public";
   const directActive = gated && last?.route === "direct" && lane.outcome !== null;
@@ -44,25 +28,8 @@ function LaneCard({ name, title, hint, states, step, backend, text }: {
     <Card as="section" className="panel lane gk-lane" aria-label={title}>
       <h3>{title}</h3>
       <p>{hint}</p>
-      <div className={`gk-flow${gated ? " gated" : ""}`} data-request-flow={gated ? "primary" : "baseline"}>
-        <div className="gk-node">
-          <strong>{text.client}</strong>
-          <small>{text.clientRole}</small>
-        </div>
-        <Hop tone={front} step={step} />
-        {gated && <>
-          <div className="gk-node gk-gate">
-            <strong>{text.gatekeeper}</strong>
-            <small>{text.gatekeeperRole}</small>
-          </div>
-          <Hop tone={inner} step={step} />
-        </>}
-        <div className={`gk-node gk-backend ${reachable ? "open" : "closed"}`}>
-          <strong>{text.backend}</strong>
-          <small>{text.backendRole}</small>
-          <span>{text.exposure}: <b className={reachable ? "bad" : "good"}>{!gated ? text.exposed : reachable ? text.leftPublic : text.hidden}</b></span>
-        </div>
-      </div>
+      <GatekeeperScene gated={gated} reachable={reachable} request={last} outcome={lane.outcome}
+        step={step} reducedMotion={reducedMotion} text={text} />
       {gated && (
         <p className={`gk-bypass${directActive && lane.outcome ? ` ${outcomeTone[lane.outcome]}` : ""}`}>
           {text.directPath}: <b className={reachable ? "bad" : "good"}>{reachable ? text.outcomes.exposed : text.outcomes.blocked}</b>
@@ -92,7 +59,7 @@ function LaneCard({ name, title, hint, states, step, backend, text }: {
   );
 }
 
-export function GatekeeperDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function GatekeeperDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = copy[language];
   const { config, current, configure, controls } = useSimulation(gatekeeperModel, defaultSettings, 1600);
   const states = useMemo(() => replay(config, current.step), [config, current.step]);
@@ -122,8 +89,8 @@ export function GatekeeperDemo({ language }: { language: Language; reducedMotion
       </Card>
       <PlaybackControls {...controls} language={language} summary={summary} />
       <div className="comparison">
-        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} backend={config.backend} text={text} />
-        <LaneCard name="with" title={text.withPattern} hint={text.withHint} states={states} step={current.step} backend={config.backend} text={text} />
+        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} backend={config.backend} text={text} reducedMotion={reducedMotion} />
+        <LaneCard name="with" title={text.withPattern} hint={text.withHint} states={states} step={current.step} backend={config.backend} text={text} reducedMotion={reducedMotion} />
       </div>
       <Card as="section" className="panel observation">
         <h3>{text.observationTitle}</h3>

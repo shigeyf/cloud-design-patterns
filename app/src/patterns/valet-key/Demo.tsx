@@ -8,29 +8,11 @@ import { useSimulation } from "../../simulation/useSimulation";
 import { caption, copy, type ValetCopy } from "./copy";
 import { defaultSettings, replay, scenarios, sizes, valetModel } from "./model";
 import type { Lane, ValetEvent, ValetState } from "./model";
+import { ValetScene } from "./ValetScene";
 import "./demo.css";
 
 type Tone = "good" | "wait";
 type LaneName = "without" | "with";
-
-function Hop({ tone, idle, step }: { tone?: Tone; idle?: boolean; step: number }) {
-  return (
-    <span className={`vk-hop${idle ? " idle" : ""}${tone ? ` active ${tone}` : ""}`} aria-hidden="true">
-      {tone && <i key={step} className={`vk-chip ${tone}`} />}
-    </span>
-  );
-}
-
-/** Without the pattern the data hops go through the app; with it, only key requests do. */
-function hopTones(event: ValetEvent | null, name: LaneName): [Tone | undefined, Tone | undefined] {
-  switch (event) {
-    case "ask": case "grant": return ["good", undefined];
-    case "send": return name === "without" ? ["good", "good"] : [undefined, undefined];
-    case "retry": return name === "with" ? ["good", undefined] : [undefined, undefined];
-    case "other": case "read": return name === "without" ? ["wait", undefined] : [undefined, undefined];
-    default: return [undefined, undefined];
-  }
-}
 
 const directEvents: readonly ValetEvent[] = ["send", "retry", "other", "read"];
 
@@ -39,7 +21,6 @@ function LaneCard({ name, title, hint, states, step, size, text }: {
 }) {
   const { last, ...lanes } = states[step];
   const lane: Lane = lanes[name];
-  const [first, second] = hopTones(last, name);
   const relay = name === "without";
   const directTone: Tone | undefined = last && directEvents.includes(last) && lane.outcome
     ? lane.outcome === "ok" ? "good" : lane.outcome === "denied" ? "wait" : undefined
@@ -50,22 +31,14 @@ function LaneCard({ name, title, hint, states, step, size, text }: {
       <h3>{title}</h3>
       <p>{hint}</p>
       <div className="vk-flow" data-request-flow={relay ? "baseline" : "primary"}>
-        <div className="vk-node">
-          <strong>{text.client}</strong>
-          <small>{text.clientRole}</small>
-          {!relay && <span>{text.keyLabel}: <b className={lane.key === "valid" ? "good" : lane.key === "expired" ? "bad" : undefined}>{text.keys[lane.key]}</b></span>}
-        </div>
-        <Hop tone={first} step={step} />
-        <div className={`vk-node vk-app vk-${name}`}>
-          <strong>{text.app}</strong>
-          <small>{text.appRole[name]}</small>
-        </div>
-        <Hop tone={second} idle={!relay} step={step} />
-        <div className="vk-node">
-          <strong>{text.storage}</strong>
-          <small>{text.storageRole[name]}</small>
+        <ValetScene name={name} event={last} lane={lane} step={step} />
+        <div className="vk-labels">
+          <div><strong>{text.client}</strong><small>{text.clientRole}</small></div>
+          <div><strong>{text.app}</strong><small>{text.appRole[name]}</small></div>
+          <div><strong>{text.storage}</strong><small>{text.storageRole[name]}</small></div>
         </div>
       </div>
+      {!relay && <p className="vk-key">{text.keyLabel}: <b className={lane.key === "valid" ? "good" : lane.key === "expired" ? "bad" : undefined}>{text.keys[lane.key]}</b></p>}
       {!relay && (
         <p className={`vk-direct${directTone ? ` ${directTone}` : ""}`}>
           {text.directPath}: <b className={directTone}>{directText}</b>

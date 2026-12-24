@@ -1,86 +1,53 @@
 .ecs-lane { container-type: inline-size; }
-.ecs-flow { display: grid; justify-items: stretch; padding: .6rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--inset); }
-.ecs-node {
-  display: grid;
-  gap: .15rem;
-  min-width: 0;
-  padding: .5rem .6rem;
-  border: 1px solid var(--control);
-  border-radius: .45rem;
-  background: var(--surface);
-  text-align: center;
-  font-size: .85rem;
-  overflow-wrap: anywhere;
+.ecs-flow { display: grid; gap: .5rem; min-width: 0; }
+.ecs-scene {
+  --ecs-grid: color-mix(in srgb, var(--control) 16%, transparent);
+  overflow: hidden;
+  padding: .3rem 0 .55rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background:
+    repeating-linear-gradient(26.565deg, var(--ecs-grid) 0 1px, transparent 1px 1.15rem),
+    repeating-linear-gradient(153.435deg, var(--ecs-grid) 0 1px, transparent 1px 1.15rem),
+    radial-gradient(ellipse at center, var(--surface), var(--inset));
 }
-.ecs-node small { color: var(--muted); font-size: .76rem; }
-.ecs-node code { font-size: .82rem; }
-.ecs-source.ecs-with { border: 2px solid var(--good); background: var(--good-tint); }
-.ecs-source.ecs-without { border: 2px dashed var(--wait); background: var(--wait-tint); }
-.ecs-version { font: 700 .95rem/1.4 ui-monospace, monospace; }
+.ecs-stage { display: block; width: 100%; height: auto; }
+.ecs-ground-edge { fill: light-dark(#9aafc4, #465b70); }
+.ecs-ground { fill: light-dark(#dbe7ee, #25394a); stroke: var(--control); stroke-width: 1; }
+.ecs-rail-request, .ecs-rail-response { fill: none; stroke-width: 3; }
+.ecs-rail-request { stroke: light-dark(#1763ab, #b0d7ff); }
+.ecs-rail-response { stroke: var(--control); stroke-dasharray: 4 3; }
+.ecs-rail-arrow { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ecs-store { --iso-material: light-dark(#a993d4, #ad94e1); }
+.ecs-store[data-state="bad"] { --iso-material: light-dark(#da8288, #e99b9c); }
+.ecs-store-base { --iso-material: light-dark(#a3b6cd, #7386a3); }
+.ecs-store-panel { fill: #25364e; }
+.ecs-store-mark { fill: none; stroke: #edf6ff; stroke-width: 1.5; }
+.ecs-packet { offset-path: var(--ecs-path); offset-rotate: 0deg; opacity: 0; }
+.motion-enabled .ecs-packet { animation: ecs-travel 700ms linear both; }
+.motion-enabled .ecs-packet-response { animation-delay: 700ms; }
+.ecs-packet-request > circle:first-child { fill: #ffd164; stroke: #724508; stroke-width: 1.5; }
+.ecs-packet-glint { fill: #fff6d8; }
+.ecs-packet-response > circle { fill: var(--good); stroke: var(--surface); stroke-width: 1.5; }
+.ecs-packet-response[data-outcome="bad"] > circle { fill: var(--bad); }
+.ecs-packet-response > path { fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; }
+@keyframes ecs-travel {
+  from { offset-distance: 0%; opacity: 0; }
+  15%, 85% { opacity: 1; }
+  to { offset-distance: 100%; opacity: 0; }
+}
+.ecs-labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; font-size: clamp(.7rem, 3cqi, .82rem); line-height: 1.3; overflow-wrap: anywhere; }
+.ecs-labels > span { padding-inline: .15rem; }
+.ecs-labels small { display: block; color: var(--muted); font-size: .75rem; }
+.ecs-source { display: grid; gap: .15rem; padding: .45rem .6rem; border: 2px solid var(--good); border-radius: .45rem; background: var(--good-tint); font-size: .85rem; overflow-wrap: anywhere; }
+.ecs-source.ecs-without { border-style: dashed; border-color: var(--wait); background: var(--wait-tint); }
+.ecs-source small, .ecs-instances small { color: var(--muted); font-size: .76rem; }
+.ecs-source code { font-size: .82rem; }
 .ecs-instances ul { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; }
-.ecs-instances li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 0 .5rem;
-  padding: .25rem .4rem;
-  border-radius: .3rem;
-  background: var(--inset);
-  text-align: start;
-}
+.ecs-instances li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 .5rem; padding: .25rem .4rem; border-radius: .3rem; background: var(--inset); font-size: .85rem; }
 .ecs-instances li > small { grid-column: 1 / -1; }
 .ecs-instances li.failing { background: color-mix(in srgb, var(--bad) 18%, var(--surface)); }
+.ecs-instances small.bad { color: var(--bad); }
+.ecs-instances small.good { color: var(--good); }
 .ecs-caption { min-height: 2.6em; }
 .ecs-log { margin: 0; padding-inline-start: 1.2rem; color: var(--muted); font-size: .8rem; }
-
-.ecs-hop { --tone: var(--control); position: relative; display: block; height: 1.9rem; }
-.ecs-hop.good { --tone: var(--good); }
-.ecs-hop.bad { --tone: var(--bad); }
-.ecs-hop.wait { --tone: var(--wait); }
-.ecs-hop::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 2px; translate: -50% 0; background: var(--tone); }
-.ecs-hop::after {
-  content: "";
-  position: absolute;
-  inset: auto auto 0 50%;
-  translate: -50% 0;
-  border: .4rem solid transparent;
-  border-block-end: 0;
-  border-block-start-color: var(--tone);
-}
-.ecs-chip {
-  position: absolute;
-  inset: 0 auto auto 50%;
-  width: .9rem;
-  height: .9rem;
-  margin-inline-start: -.45rem;
-  border-radius: 50%;
-  animation: ecs-move 900ms ease-in-out both;
-}
-.ecs-chip.good { background: var(--good); }
-.ecs-chip.bad { background: var(--bad); }
-.ecs-chip.wait { background: var(--wait); }
-.motion-disabled .ecs-chip { display: none; animation: none; }
-@keyframes ecs-move {
-  from { top: 0; opacity: 0; }
-  15%, 85% { opacity: 1; }
-  to { top: calc(100% - .9rem); opacity: 0; }
-}
-
-@container (width >= 36rem) {
-  .ecs-flow { grid-template-columns: auto 3rem minmax(0, 1fr) 3rem minmax(0, 1.2fr); align-items: center; }
-  .ecs-hop { width: 3rem; height: 2px; }
-  .ecs-hop::before { inset: 0; width: auto; translate: none; }
-  .ecs-hop::after {
-    inset: 50% 0 auto auto;
-    translate: 0 -50%;
-    border: .4rem solid transparent;
-    border-inline-end: 0;
-    border-inline-start-color: var(--tone);
-  }
-  .ecs-chip { inset: 50% auto auto 0; margin: -.45rem 0 0; animation-name: ecs-move-x; }
-}
-@keyframes ecs-move-x {
-  from { left: 0; opacity: 0; }
-  15%, 85% { opacity: 1; }
-  to { left: calc(100% - .9rem); opacity: 0; }
-}
