@@ -29,8 +29,7 @@ export const appText = {
     objectives: "このデモで学ぶこと",
     demo: "操作デモ",
     animationToggle: "アニメーションを有効にする",
-    animationFollowing: "端末の「動きを減らす」設定に従い、アニメーションを省略しています。有効にすると、このアプリだけで設定を上書きします。",
-    animationOverriding: "端末の「動きを減らす」設定を、このアプリだけで上書きしています。端末の設定は変わりません。",
+    animationOverriding: "端末の「動きを減らす」設定にかかわらず、このアプリではアニメーションが有効です。ここでオフにしても端末の設定は変わりません。",
     architecture: "Azure での構成例",
     notes: "設計上の注意と参考資料",
     legacy: "このパターンのデモと解説は現在、日本語のみです。",
@@ -59,8 +58,7 @@ export const appText = {
     objectives: "What you’ll learn",
     demo: "Interactive demo",
     animationToggle: "Enable animations",
-    animationFollowing: "Animations are omitted because your device is set to reduce motion. Turning this on overrides that setting in this app only.",
-    animationOverriding: "This app is overriding your device’s reduce-motion setting. Your device setting is not changed.",
+    animationOverriding: "Animations are on in this app even when your device is set to reduce motion. Turning them off here does not change your device setting.",
     architecture: "Example Azure architecture",
     notes: "Design considerations and references",
     legacy: "This pattern’s demo and explanation are currently available in Japanese only.",
@@ -75,7 +73,7 @@ export const appText = {
 
 type AppText = {
   [key in "heading" | "lead" | "search" | "back" | "objectives" |
-    "demo" | "animationToggle" | "animationFollowing" | "animationOverriding" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel" | "repositoryLabel"]: string;
+    "demo" | "animationToggle" | "animationOverriding" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel" | "repositoryLabel"]: string;
 } & {
   count: (count: number) => string;
   shown: (count: number) => string;

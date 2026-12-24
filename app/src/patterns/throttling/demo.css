@@ -1,70 +1,103 @@
 .throttling-learning .throttling-flow {
+  --throttling-grid: color-mix(in srgb, var(--control) 18%, transparent);
   display: grid;
-  padding: .45rem;
+  min-width: 0;
+  padding: .35rem;
+  gap: .35rem;
   border: 1px solid var(--line);
   border-radius: .55rem;
+  background:
+    radial-gradient(ellipse at 50% 32%, transparent 36%, var(--inset) 95%),
+    repeating-linear-gradient(26.565deg, var(--throttling-grid) 0 1px, transparent 1px 1.15rem),
+    repeating-linear-gradient(153.435deg, var(--throttling-grid) 0 1px, transparent 1px 1.15rem),
+    var(--inset);
+}
+.throttling-route {
+  display: block;
+  justify-self: center;
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+  font-size: 13px;
+  font-weight: 750;
+  fill: var(--text);
+}
+.throttling-route-detail { fill: var(--muted); font-size: 12px; font-weight: 550; }
+.throttling-route-boundary { font-size: 12px; }
+.throttling-shadows { fill: light-dark(#263952, #000); opacity: .14; }
+.throttling-track, .throttling-reject-track, .throttling-response-track {
+  fill: none;
+  stroke: var(--control);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.throttling-track { stroke: light-dark(#1763ab, #a4cdf2); }
+.throttling-reject-track line { stroke-dasharray: 4 3; }
+.throttling-response-track line { stroke-dasharray: 2 3; }
+:is(.throttling-reject-track, .throttling-response-track)[data-active="true"] { stroke: var(--bad); }
+.throttling-response-label { fill: var(--bad); font-size: 12px; }
+.throttling-response-label[data-arrived="false"] { opacity: 0; }
+.motion-enabled .throttling-response-label[data-arrived="false"] {
+  animation: throttling-show-response 680ms step-end forwards;
+}
+@keyframes throttling-show-response { to { opacity: 1; } }
+.throttling-stop {
+  --iso-material: light-dark(#a3b6cd, #7386a3);
+  color: var(--muted);
+}
+.throttling-stop[data-active="true"] {
+  --iso-material: light-dark(#da8288, #e99b9c);
+  color: var(--bad);
+}
+.throttling-stop-marker { fill: var(--inset); stroke: currentColor; stroke-width: 2; }
+.throttling-stop-cross { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.throttling-stop text, .throttling-stop .throttling-packet-dots { fill: currentColor; }
+.throttling-packets {
+  opacity: 0;
+  fill: light-dark(#f2ac33, #ffd164);
+  stroke: light-dark(#724508, #422b0e);
+  stroke-width: .8px;
+}
+.throttling-packets[data-rejected="true"] {
+  fill: light-dark(#e9797e, #ffaba2);
+  stroke: light-dark(#81212a, #552329);
+}
+.motion-enabled .throttling-packets {
+  animation: throttling-travel var(--packet-time) linear both;
+}
+.motion-enabled .throttling-packets[data-delayed="true"] { animation-delay: 680ms; }
+@keyframes throttling-travel {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15%, 85% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(var(--packet-travel)); }
 }
 .throttling-learning .throttling-node {
   display: grid;
   min-width: 0;
-  padding: .25rem .4rem;
-  border: 1px solid var(--control);
+  padding: .35rem .4rem;
+  border: 1px solid var(--line);
   border-radius: .4rem;
-  background: var(--inset);
+  background: var(--surface);
   text-align: center;
   font-size: .79rem;
   overflow-wrap: anywhere;
   gap: .2rem;
 }
-.throttling-learning .throttling-boundary { border: 3px double var(--control); }
-.throttling-learning .throttling-branches { display: grid; width: 100%; }
-.throttling-learning .throttling-fork {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: .35rem;
-}
-.throttling-learning .throttling-fork::before {
-  content: "";
-  grid-column: 1 / -1;
-  justify-self: center;
-  width: 50%;
-  height: .3rem;
-  border-block-end: 1px solid var(--control);
-  background: linear-gradient(var(--control), var(--control)) center / 1px 100% no-repeat;
-}
-.throttling-learning .throttling-branch { display: grid; grid-template-rows: auto 1fr; }
-.throttling-learning .throttling-reject { border-style: dashed; border-color: var(--bad); }
 .throttling-learning .field { align-content: end; }
 .throttling-pending-dots {
   display: grid;
   align-content: start;
   justify-items: center;
-  min-height: 4rem;
+  min-height: 2.6rem;
 }
-.throttling-pending-dots > span:last-child { min-height: 1.2rem; }
 .throttling-pending { font-variant-numeric: tabular-nums; }
 
 @media (width > 51rem) {
   .throttling-learning .comparison { row-gap: 0; }
-  .throttling-lane {
-    grid-row: span 10;
+  .throttling-learning .throttling-lane {
+    grid-row: span 5;
     grid-template-rows: subgrid;
     row-gap: .45rem;
-  }
-  /* The unprotected lane reserves the fork row so both API boxes line up. */
-  .throttling-lane .throttling-flow {
-    grid-row: 3 / span 6;
-    grid-template-rows: subgrid;
-    row-gap: 0;
-  }
-  .throttling-lane .throttling-branches {
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-    row-gap: 0;
-  }
-  .throttling-lane .throttling-fork::before { grid-row: 1; }
-  .throttling-lane .throttling-branch {
-    grid-row: 2 / span 2;
-    grid-template-rows: subgrid;
-    row-gap: 0;
   }
 }

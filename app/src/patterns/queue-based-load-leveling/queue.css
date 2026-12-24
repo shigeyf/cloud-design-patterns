@@ -1,6 +1,53 @@
-.queue-demo .diagram .diagram-queue.queue-full {
-  fill: color-mix(in srgb, var(--bad) 15%, var(--surface));
+.queue-demo .queue-scene {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: var(--inset);
 }
+
+.queue-demo .queue-scene .diagram { border: 0; border-radius: .55rem .55rem 0 0; }
+.queue-demo .queue-scene .failure-caption { font-size: 19px; }
+
+.motion-enabled .queue-demo .diagram .queue-packet { animation-name: queue-rail-travel; }
+
+@keyframes queue-rail-travel {
+  0% { opacity: 0; offset-distance: 0%; }
+  12%, 94% { opacity: 1; }
+  100% { opacity: 0; offset-distance: 100%; }
+}
+
+.queue-demo .queue-scene-labels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  padding: .3rem .2rem .55rem;
+  font-size: .75rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.queue-demo .queue-scene-labels > div {
+  display: grid;
+  gap: .06rem;
+  padding-inline: .15rem;
+  color: var(--muted);
+}
+
+.queue-demo .queue-scene-labels strong { color: var(--text); }
+.queue-demo .queue-scene-worker { grid-column: 3; }
+
+.queue-demo .queue-scene-track {
+  width: 76%;
+  height: .42rem;
+  justify-self: center;
+  border: 1px solid var(--wait);
+  border-radius: .3rem;
+  overflow: hidden;
+}
+
+.queue-demo .queue-scene-track > span { display: block; height: 100%; background: var(--wait); }
+.queue-demo .queue-scene-track[data-full="true"] { border-color: var(--bad); }
+.queue-demo .queue-scene-track[data-full="true"] > span { background: var(--bad); }
 
 .queue-demo .metrics {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -59,4 +106,3 @@
 @media (max-width: 24rem) {
   .queue-demo .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.queue-demo .diagram .queue-worker-overloaded { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-width: 3; }

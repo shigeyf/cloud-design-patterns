@@ -1,4 +1,35 @@
-.diagram .breaker-cooldown {
+.diagram.breaker-diagram {
+  --breaker-grid: color-mix(in srgb, var(--control) 16%, transparent);
+  --breaker-signal: light-dark(#1763ab, #b0d7ff);
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 36%, var(--inset) 92%),
+    repeating-linear-gradient(26.565deg, var(--breaker-grid) 0 1px, transparent 1px 1.15rem),
+    repeating-linear-gradient(153.435deg, var(--breaker-grid) 0 1px, transparent 1px 1.15rem),
+    radial-gradient(ellipse, var(--surface), var(--inset));
+}
+.breaker-diagram .breaker-shadow { fill: light-dark(#263952, #000); opacity: .14; }
+.breaker-diagram [data-phase] { --breaker-tone: var(--good); }
+.breaker-diagram [data-phase="open"] { --breaker-tone: var(--bad); }
+.breaker-diagram [data-phase="half-open"] { --breaker-tone: var(--wait); }
+.breaker-diagram .breaker-switch { --iso-material: color-mix(in srgb, var(--breaker-tone) 55%, #c3cfda); }
+.breaker-diagram .breaker-lever,
+.breaker-diagram .breaker-contact {
+  stroke: var(--breaker-tone);
+  stroke-linecap: round;
+}
+.breaker-diagram .breaker-lever { fill: none; stroke-width: 5; }
+.breaker-diagram .breaker-contact { fill: var(--inset); stroke-width: 2; }
+.breaker-diagram .breaker-phase { fill: var(--breaker-tone); font-size: 21px; }
+.breaker-diagram .diagram-caption { font-size: 17px; }
+.breaker-diagram .breaker-outbound { stroke: var(--breaker-signal); stroke-width: 2.6; }
+.breaker-diagram .breaker-return,
+.breaker-diagram .breaker-disconnected { stroke-dasharray: 4 5; }
+.breaker-diagram .breaker-disconnected { opacity: .45; }
+.breaker-diagram .breaker-probe { stroke: var(--wait); }
+.breaker-diagram .breaker-stop { fill: none; stroke: var(--bad); stroke-linecap: round; stroke-width: 3; }
+.breaker-diagram .breaker-api-down { fill: var(--bad); }
+.breaker-diagram .breaker-api-healthy { fill: var(--good); }
+.breaker-diagram .breaker-cooldown {
   fill: var(--text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -21,11 +52,11 @@
   stroke: var(--inset);
   stroke-width: 2;
 }
+.breaker-particle .breaker-glint { fill: var(--inset); stroke: none; opacity: .78; }
 .diagram .breaker-particle text {
   fill: var(--inset);
-  font: 800 32px ui-monospace, monospace;
+  font: 800 20px ui-monospace, monospace;
 }
-.breaker-numbered circle { stroke-width: 3; }
 @keyframes breaker-flight {
   0% { offset-distance: 0%; opacity: 0; }
   12%, 88% { opacity: 1; }

@@ -119,7 +119,7 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
             {text.animationToggle}
           </Label>
           <p id="animation-toggle-help" className="muted" role="status">
-            {animation.followingOs ? text.animationFollowing : animation.overridingOs ? text.animationOverriding : ""}
+            {animation.overridingOs ? text.animationOverriding : ""}
           </p>
         </div>
       </section>

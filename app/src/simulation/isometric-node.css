@@ -1,0 +1,14 @@
+.iso-node { --iso-material: light-dark(#7da9cd, #81aed9); }
+.iso-node[data-kind="caller"] { --iso-material: light-dark(#5eb9a8, #67c3b4); }
+.iso-node:is([data-kind="gateway"], [data-kind="pool"]) { --iso-material: light-dark(#a993d4, #ad94e1); }
+.iso-node[data-kind="queue"] { --iso-material: light-dark(#dfad74, #eac28c); }
+.iso-node[data-state="bad"] { --iso-material: light-dark(#da8288, #e99b9c); }
+.iso-node[data-state="wait"] { --iso-material: light-dark(#c6a463, #d8be85); }
+.iso-node[data-state="good"] { --iso-material: light-dark(#62b9a2, #76cbbb); }
+.iso-base { --iso-material: light-dark(#a3b6cd, #7386a3); }
+.iso-solid { stroke: color-mix(in srgb, var(--iso-material) 33%, #192536); stroke-width: 1.1; stroke-linejoin: round; }
+.iso-top { fill: color-mix(in srgb, var(--iso-material) 55%, #f5f8ff); }
+.iso-front { fill: var(--iso-material); }
+.iso-side { fill: color-mix(in srgb, var(--iso-material) 56%, #233450); }
+.iso-panel { fill: #25364e; }
+.iso-mark { fill: none; stroke: #edf6ff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
