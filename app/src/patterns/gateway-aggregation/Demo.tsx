@@ -34,7 +34,9 @@ function Bars({ segments, horizon, clock }: { segments: readonly Segment[]; hori
   );
 }
 
-function Lane({ kind, plan, clock, previous, text }: { kind: "direct" | "gateway"; plan: Plan; clock: number; previous: number; text: AggregationCopy }) {
+function Lane({ kind, plan, clock, previous, text, reducedMotion }: {
+  kind: "direct" | "gateway"; plan: Plan; clock: number; previous: number; text: AggregationCopy; reducedMotion: boolean;
+}) {
   const viaGateway = kind === "gateway";
   const gateway: GatewayPlan = plan.gateway;
   const view: LaneView = viaGateway ? gatewayView(gateway, clock) : directView(plan.direct, clock);
@@ -61,7 +63,7 @@ function Lane({ kind, plan, clock, previous, text }: { kind: "direct" | "gateway
   return (
     <Card as="section" aria-label={title} className="panel lane gateway-aggregation-lane">
       <h3>{title}</h3>
-      <AggregationScene kind={kind} plan={plan} clock={clock} previous={previous} text={text} />
+      <AggregationScene kind={kind} plan={plan} clock={clock} previous={previous} text={text} reducedMotion={reducedMotion} />
       <div className="gateway-aggregation-chart" data-request-flow={viaGateway ? "primary" : "baseline"}
         style={{ "--now": clock / plan.horizon * 100 } as CSSProperties}>
         <ul className="gateway-aggregation-rows">
@@ -117,7 +119,7 @@ function Choice<Value extends string>({ id, label, hint, value, options, labels,
   );
 }
 
-export function GatewayAggregationDemo({ language }: { language: Language }) {
+export function GatewayAggregationDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = aggregationCopy[language];
   const { config, current, previous, configure, controls } = useSimulation(aggregationModel, defaultAggregationConfig, 700);
   const plan = planAggregation(config);
@@ -150,8 +152,8 @@ export function GatewayAggregationDemo({ language }: { language: Language }) {
       </div>
       <p className="muted">{text.sceneHelp}</p>
       <div className="comparison">
-        <Lane kind="direct" plan={plan} clock={clock} previous={previous?.clock ?? clock} text={text} />
-        <Lane kind="gateway" plan={plan} clock={clock} previous={previous?.clock ?? clock} text={text} />
+        <Lane kind="direct" plan={plan} clock={clock} previous={previous?.clock ?? clock} text={text} reducedMotion={reducedMotion} />
+        <Lane kind="gateway" plan={plan} clock={clock} previous={previous?.clock ?? clock} text={text} reducedMotion={reducedMotion} />
       </div>
       <Card as="section" aria-label={text.observation} className="panel observation">
         <p>{observation}</p>
