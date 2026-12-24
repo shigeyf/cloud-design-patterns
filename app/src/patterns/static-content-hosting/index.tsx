@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { StaticContentHostingDemo } from "./Demo";
 
 export const staticContentHostingPattern = {
   id: "static-content-hosting",
@@ -9,7 +8,7 @@ export const staticContentHostingPattern = {
   category: "Reliability & Placement",
   wave: 5,
   model: "stepped",
-  Demo: StaticContentHostingDemo,
+  loadDemo: () => import("./Demo").then(module => module.StaticContentHostingDemo),
   summary: "画像・スクリプト・CSS などの静的コンテンツを、アプリサーバーではなくストレージとエッジのキャッシュから配信します。アプリは動的なリクエストに集中でき、静的なリクエストによる負荷と待ち時間を減らせます。",
   objectives: [
     "アプリサーバーが静的・動的の両方を処理する構成と、静的コンテンツを Blob Storage と Front Door から配信する構成を、同じトラフィックで比べる。",

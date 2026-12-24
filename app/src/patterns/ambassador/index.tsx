@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { AmbassadorDemo } from "./Demo";
 
 export const ambassadorPattern = {
   id: "ambassador",
@@ -9,7 +8,7 @@ export const ambassadorPattern = {
   category: "API & Integration",
   wave: 3,
   model: "stepped",
-  Demo: AmbassadorDemo,
+  loadDemo: () => import("./Demo").then(module => module.AmbassadorDemo),
   summary: "アプリに代わってリモートサービスを呼び出す補助プロセスを、アプリと同じホストに置きます。再試行・ログ・TLS などの接続処理を、アプリを変更せずに追加できます。",
   objectives: [
     "同じ障害条件で、アプリが直接呼び出す場合と、ambassador が代行する場合を比較する。",

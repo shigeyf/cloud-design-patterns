@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { ConfigStoreDemo } from "./Demo";
 
 export const externalConfigurationStorePattern = {
   id: "external-configuration-store",
@@ -9,7 +8,7 @@ export const externalConfigurationStorePattern = {
   category: "Configuration & Access",
   wave: 6,
   model: "stepped",
-  Demo: ConfigStoreDemo,
+  loadDemo: () => import("./Demo").then(module => module.ConfigStoreDemo),
   summary: "アプリのパッケージから設定を切り離して構成ストアで管理し、再配置なしに実行中のアプリへ反映します。",
   objectives: [
     "同じ設定変更を、パッケージに設定を同梱する場合と外部の構成ストアに置く場合で比較する。",

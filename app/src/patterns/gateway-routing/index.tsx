@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { GatewayRoutingDemo } from "./Demo";
 
 export const gatewayRoutingPattern = {
   id: "gateway-routing",
@@ -9,7 +8,7 @@ export const gatewayRoutingPattern = {
   category: "API & Integration",
   wave: 3,
   model: "stepped",
-  Demo: GatewayRoutingDemo,
+  loadDemo: () => import("./Demo").then(module => module.GatewayRoutingDemo),
   summary: "クライアントには 1 つの入口だけを見せ、要求のパスなどに応じてゲートウェイがバックエンドへ転送します。",
   objectives: [
     "サービスの分割、バックエンドの移転、バージョンの切り替えを、クライアントが転送先を持つ構成と、ゲートウェイが持つ構成で比較する。",

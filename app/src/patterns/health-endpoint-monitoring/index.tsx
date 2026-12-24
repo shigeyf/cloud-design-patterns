@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { HealthEndpointMonitoringDemo } from "./Demo";
 
 export const healthEndpointMonitoringPattern = {
   id: "health-endpoint-monitoring",
@@ -9,7 +8,7 @@ export const healthEndpointMonitoringPattern = {
   category: "Reliability & Placement",
   wave: 5,
   model: "stepped",
-  Demo: HealthEndpointMonitoringDemo,
+  loadDemo: () => import("./Demo").then(module => module.HealthEndpointMonitoringDemo),
   summary: "アプリが公開する確認用エンドポイントを外部から定期的に呼び、依存先を含めた状態を判断して、異常なインスタンスへの転送を止めます。",
   objectives: [
     "プロセスの死活だけを見る確認と、依存先まで確認するヘルスエンドポイントを、同じ障害で比較する。",

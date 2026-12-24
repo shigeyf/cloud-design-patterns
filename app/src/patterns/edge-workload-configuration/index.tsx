@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { EdgeConfigDemo } from "./Demo";
 
 export const edgeWorkloadConfigurationPattern = {
   id: "edge-workload-configuration",
@@ -9,7 +8,7 @@ export const edgeWorkloadConfigurationPattern = {
   category: "Configuration & Access",
   wave: 6,
   model: "stepped",
-  Demo: EdgeConfigDemo,
+  loadDemo: () => import("./Demo").then(module => module.EdgeConfigDemo),
   summary: "クラウドを望ましい構成の正本としつつ、エッジのデバイスに構成を保存し、接続が切れても動き続けられるようにします。",
   objectives: [
     "接続が切れたとき、処理のたびにクラウドから構成を取得する方式と、デバイスに保存した構成を使う方式を比べる。",

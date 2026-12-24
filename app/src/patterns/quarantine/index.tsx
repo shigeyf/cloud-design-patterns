@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { QuarantineDemo } from "./Demo";
 
 export const quarantinePattern = {
   id: "quarantine",
@@ -9,7 +8,7 @@ export const quarantinePattern = {
   category: "Configuration & Access",
   wave: 6,
   model: "stepped",
-  Demo: QuarantineDemo,
+  loadDemo: () => import("./Demo").then(module => module.QuarantineDemo),
   summary: "外部から届いたファイルやパッケージ、コンテナー イメージを、いったん隔離して検査し、基準を満たしたものだけを信頼済みの領域へ昇格して使います。",
   objectives: [
     "外部の成果物を直接取り込む場合と、隔離して検査してから昇格する場合で、同じ成果物の列のうち感染したものがどこまで使われるかを比べる。",

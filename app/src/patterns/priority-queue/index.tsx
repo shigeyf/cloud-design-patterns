@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { PriorityQueueDemo } from "./Demo";
 
 export const priorityQueuePattern = {
   id: "priority-queue",
@@ -9,7 +8,7 @@ export const priorityQueuePattern = {
   category: "Asynchronous Processing",
   wave: 2,
   model: "stepped",
-  Demo: PriorityQueueDemo,
+  loadDemo: () => import("./Demo").then(module => module.PriorityQueueDemo),
   summary: "到着順ではなく重要度順に処理し、緊急の作業をたまった作業より先に進めます。",
   objectives: [
     "同じ到着を、到着順に処理する場合と、優先度別のキューから高いほうを先に取り出す場合で比べる。",

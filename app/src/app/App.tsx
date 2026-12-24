@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { homeGroups, patterns } from "../patterns";
 import { AzureArchitecture } from "./architecture";
+import { DemoLoader } from "./DemoLoader";
 import { LanguagePicker } from "./LanguagePicker";
 import type { Pattern } from "./pattern";
 import { setAnimationEnabled, useAnimationPreference } from "./motion";
@@ -19,10 +20,12 @@ function subscribe(notify: () => void) {
   return () => window.removeEventListener("hashchange", notify);
 }
 
-function Catalog({ language }: { language: Language }) {
-  const [query, setQuery] = useState("");
-  const [collapsed, setCollapsed] = useState<readonly string[]>([]);
-  const [searchCollapsed, setSearchCollapsed] = useState<readonly string[]>([]);
+type CatalogState = { query: string; collapsed: readonly string[]; searchCollapsed: readonly string[] };
+
+function Catalog({ language, state, setState }: {
+  language: Language; state: CatalogState; setState: (state: CatalogState) => void;
+}) {
+  const { query, collapsed, searchCollapsed } = state;
   const text = appText[language];
   const englishView = language === "en";
   const normalized = query.trim().toLocaleLowerCase();
@@ -48,8 +51,7 @@ function Catalog({ language }: { language: Language }) {
           <div className="grid min-w-0 gap-2">
             <Label htmlFor="catalog-search">{text.search}</Label>
             <Input id="catalog-search" type="search" value={query} onChange={event => {
-              setQuery(event.currentTarget.value);
-              setSearchCollapsed([]);
+              setState({ ...state, query: event.currentTarget.value, searchCollapsed: [] });
             }} />
           </div>
           <span className="coverage">{text.count(total)}</span>
@@ -57,8 +59,8 @@ function Catalog({ language }: { language: Language }) {
         <p className={searching ? "muted" : "sr-only"} role="status">{searching ? text.shown(shownCount) : ""}</p>
         <Accordion type="multiple" className="catalog-accordion grid gap-4" value={open} onValueChange={value => {
           const closed = groups.map(({ id }) => id).filter(id => !value.includes(id));
-          if (searching) setSearchCollapsed(closed);
-          else setCollapsed(closed);
+          if (searching) setState({ ...state, searchCollapsed: closed });
+          else setState({ ...state, collapsed: closed });
         }}>
           {groups.map(({ id: groupId, shown }) => (
             <AccordionItem key={groupId} value={groupId} className="overflow-hidden rounded-xl border border-border bg-card">
@@ -87,7 +89,6 @@ function Catalog({ language }: { language: Language }) {
 }
 
 function Detail({ pattern, language }: { pattern: Pattern; language: Language }) {
-  const { Demo } = pattern;
   const animation = useAnimationPreference();
   const text = appText[language];
   const english = language === "en";
@@ -110,7 +111,7 @@ function Detail({ pattern, language }: { pattern: Pattern; language: Language })
       <section className="detail-section" aria-labelledby="demo-heading">
         <h2 id="demo-heading">{text.demo}</h2>
         <div className={animation.enabled ? "motion-enabled" : "motion-disabled"} lang={contentLanguage}>
-          <Demo language={contentLanguage} reducedMotion={!animation.enabled} />
+          <DemoLoader pattern={pattern} language={contentLanguage} reducedMotion={!animation.enabled} />
         </div>
         <div className="animation-toggle">
           <Label>
@@ -139,6 +140,7 @@ export function App() {
   const hash = useSyncExternalStore(subscribe, currentHash);
   const [language, setLanguage] = useState(() =>
     resolveLanguage(navigator.languages.length ? navigator.languages : [navigator.language]));
+  const [catalogState, setCatalogState] = useState<CatalogState>({ query: "", collapsed: [], searchCollapsed: [] });
   const text = appText[language];
   const onHome = hash === "" || hash === home;
   const pattern = patterns.find(({ id }) => patternLink(id) === hash);
@@ -175,7 +177,7 @@ export function App() {
         </div>
       </header>
       <main ref={main} tabIndex={-1}>
-        {onHome ? <Catalog language={language} /> : pattern ? <Detail key={pattern.id} pattern={pattern} language={language} /> : (
+        {onHome ? <Catalog language={language} state={catalogState} setState={setCatalogState} /> : pattern ? <Detail key={pattern.id} pattern={pattern} language={language} /> : (
           <>
             <h1>{title}</h1>
             <p className="lead">{text.choose}</p>

@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { ConvoyDemo } from "./ConvoyDemo";
 
 export const sequentialConvoyPattern = {
   id: "sequential-convoy",
@@ -9,7 +8,7 @@ export const sequentialConvoyPattern = {
   category: "Asynchronous Processing",
   wave: 2,
   model: "stepped",
-  Demo: ConvoyDemo,
+  loadDemo: () => import("./ConvoyDemo").then(module => module.ConvoyDemo),
   summary: "関連するメッセージだけを順序どおりに処理し、無関係なグループは並列に処理します。セッションなしの処理と、グループ単位で順序を保つ処理を比べます。",
   objectives: [
     "交互に届く複数グループのメッセージを、順序の保証がない処理・単一コンシューマー・セッション付きの処理で比べる。",

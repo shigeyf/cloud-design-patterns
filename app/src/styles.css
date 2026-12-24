@@ -42,6 +42,8 @@ a { color: var(--good); text-underline-offset: .2em; }
 .back { display: inline-block; margin: .25rem 0 .45rem; }
 .detail-section { margin-top: 1.4rem; }
 .detail-section > h2 { margin-bottom: .5rem; }
+.demo-load-error { display: grid; justify-items: start; gap: .5rem; }
+.demo-load-error p { color: var(--bad); }
 .detail-section ul { padding-inline-start: 1.25rem; }
 .muted { color: var(--muted); }
 .good { color: var(--good); }

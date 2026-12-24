@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { SagaDemo } from "./Demo";
 
 export const sagaPattern = {
   id: "saga",
@@ -9,7 +8,7 @@ export const sagaPattern = {
   category: "Data & Consistency",
   wave: 4,
   model: "stepped",
-  Demo: SagaDemo,
+  loadDemo: () => import("./Demo").then(module => module.SagaDemo),
   summary: "サービスごとに別のデータベースを持つ構成で、1つの業務処理を各サービスのローカルトランザクションの連なりとして進め、途中で失敗したら完了済みのステップを補償して整合性を保ちます。",
   objectives: [
     "同じ注文で、Saga がない場合とある場合を並べ、後続のステップが失敗したときに確定済みの操作がどうなるかを比較する。",

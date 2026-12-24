@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { ShardingDemo } from "./Demo";
 
 export const shardingPattern = {
   id: "sharding",
@@ -9,7 +8,7 @@ export const shardingPattern = {
   category: "Data & Consistency",
   wave: 4,
   model: "stepped",
-  Demo: ShardingDemo,
+  loadDemo: () => import("./Demo").then(module => module.ShardingDemo),
   summary: "データを水平分割し、分割キーで決まるシャードに保存します。1つのストアでは扱えない容量と負荷を複数のストアに分けます。",
   objectives: [
     "同じ要求列を、単一のデータストアと複数のシャードに送り、処理能力を超えた要求の数を比較する。",

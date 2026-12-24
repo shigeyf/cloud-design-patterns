@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { SidecarDemo } from "./Demo";
 
 export const sidecarPattern = {
   id: "sidecar",
@@ -9,7 +8,7 @@ export const sidecarPattern = {
   category: "API & Integration",
   wave: 3,
   model: "stepped",
-  Demo: SidecarDemo,
+  loadDemo: () => import("./Demo").then(module => module.SidecarDemo),
   summary: "ログやメトリックの転送などの補助機能を、アプリとは別のプロセスとして同じホストに並べます。アプリのコードを変えずに、どの言語のアプリにも機能を追加でき、補助機能の障害からアプリを分離できます。",
   objectives: [
     "補助機能をライブラリとして組み込む場合と、サイドカーとして並べる場合で、導入時のコード変更と保守する実装の数を比較する。",
