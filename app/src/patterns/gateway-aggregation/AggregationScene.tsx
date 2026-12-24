@@ -12,8 +12,8 @@ const gateway: Point = [270, 165];
 const serverX = 525;
 const serverY = [65, 160, 255] as const;
 
-function Route({ from, to, packet, trips = [], previous, clock, fast = false }: {
-  from: Point; to: Point; packet: Packet | null; trips?: Trip[]; previous: number; clock: number; fast?: boolean;
+function Route({ from, to, packet, trips = [], previous, clock, fast = false, reducedMotion }: {
+  from: Point; to: Point; packet: Packet | null; trips?: Trip[]; previous: number; clock: number; fast?: boolean; reducedMotion: boolean;
 }) {
   const position = packet ? packet.direction === "request" ? packet.progress : 1 - packet.progress : 0;
   const x = from[0] + (to[0] - from[0]) * position;
@@ -26,7 +26,7 @@ function Route({ from, to, packet, trips = [], previous, clock, fast = false }: 
       <circle r="7" />
       {packet.direction === "response" && <path d={packet.failed ? "M-3-3l6 6m0-6-6 6" : "M-3 0l2 2 4-4"} />}
     </g>}
-    {tripFrames(trips, previous, clock).map(trip => {
+    {!reducedMotion && tripFrames(trips, previous, clock).map(trip => {
       const source = trip.direction === "request" ? from : to;
       const destination = trip.direction === "request" ? to : from;
       const at = (fraction: number): Point => [
@@ -51,8 +51,8 @@ function Route({ from, to, packet, trips = [], previous, clock, fast = false }: 
   </g>;
 }
 
-export function AggregationScene({ kind, plan, clock, previous, text }: {
-  kind: "direct" | "gateway"; plan: Plan; clock: number; previous: number; text: AggregationCopy;
+export function AggregationScene({ kind, plan, clock, previous, text, reducedMotion }: {
+  kind: "direct" | "gateway"; plan: Plan; clock: number; previous: number; text: AggregationCopy; reducedMotion: boolean;
 }) {
   const viaGateway = kind === "gateway";
   const calls: readonly Call[] = viaGateway ? plan.gateway.calls : plan.direct.calls;
@@ -62,10 +62,10 @@ export function AggregationScene({ kind, plan, clock, previous, text }: {
   return <div className="gateway-aggregation-scene">
     <svg viewBox="0 0 600 290" aria-hidden="true" focusable="false">
       {viaGateway && <Route from={[108, 157]} to={[226, 157]} packet={gatewayPacket(plan.gateway, clock)}
-        trips={gatewayTrips(plan.gateway)} previous={previous} clock={clock} />}
+        trips={gatewayTrips(plan.gateway)} previous={previous} clock={clock} reducedMotion={reducedMotion} />}
       {calls.map((call, index) => <Route key={call.id}
         from={viaGateway ? [311, 157] : [108, 157]} to={[487, serverY[index] - 8]}
-        packet={callPacket(call, clock)} trips={callTrips(call)} previous={previous} clock={clock} fast={viaGateway} />)}
+        packet={callPacket(call, clock)} trips={callTrips(call)} previous={previous} clock={clock} fast={viaGateway} reducedMotion={reducedMotion} />)}
       <IsometricNode x={client[0]} y={client[1]} kind="caller" scale={1.05} />
       {viaGateway && <IsometricNode x={gateway[0]} y={gateway[1]} kind="gateway" scale={1.05} state={gatewayState} />}
       {calls.map((call, index) => <g key={call.id}>

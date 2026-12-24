@@ -29,10 +29,6 @@
   99% { opacity: 1; }
   100% { opacity: var(--end-opacity); transform: translate(var(--end-x), var(--end-y)); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .motion-enabled .gateway-aggregation-trip { display: none; }
-  .motion-enabled .gateway-aggregation-static { display: inline; }
-}
 .gateway-aggregation-chart { min-width: 0; padding: .6rem; border-radius: .45rem; background: var(--inset); }
 .gateway-aggregation-rows { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .gateway-aggregation-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .15rem .5rem; font-size: .8rem; }
