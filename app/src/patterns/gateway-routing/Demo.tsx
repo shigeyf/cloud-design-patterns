@@ -8,6 +8,7 @@ import { routingCopy, routingObservation } from "./copy";
 import type { RoutingCopy } from "./copy";
 import { defaultRoutingConfig, endpointsToKnow, routingModel, routingScript } from "./model";
 import type { LaneState, RoutingScenario, RoutingState } from "./model";
+import { RoutingScene } from "./RoutingScene";
 import "./demo.css";
 
 const scenarios: readonly RoutingScenario[] = ["split", "moved", "rollout"];
@@ -52,7 +53,8 @@ function Lane({ kind, state, text }: { kind: "direct" | "gateway"; state: Routin
   return (
     <Card as="section" aria-label={title} className="panel lane gateway-routing-lane">
       <h3>{title}</h3>
-      <div className="gateway-routing-flow" data-request-flow={viaGateway ? "primary" : "baseline"}>
+      <RoutingScene kind={kind} state={state} />
+      <div className="gateway-routing-flow">
         <div className="gateway-routing-node">
           <strong>{text.client}</strong>
           <small>{viaGateway ? text.clientGateway : text.clientDirect}</small>
@@ -61,9 +63,6 @@ function Lane({ kind, state, text }: { kind: "direct" | "gateway"; state: Routin
             : <Rules title={text.directRules} rules={state.clientRules} current={state.gatewayRules} edited={null} compare text={text} />}
         </div>
         {viaGateway && <>
-          <span className="gateway-routing-link" aria-hidden="true">
-            {delivery && <i key={state.step} className="gateway-routing-dot" />}
-          </span>
           <div className="gateway-routing-node">
             <strong>{text.gatewayNode}</strong>
             <small>{text.gatewayNote}</small>
@@ -71,15 +70,12 @@ function Lane({ kind, state, text }: { kind: "direct" | "gateway"; state: Routin
           </div>
         </>}
         <ul className="gateway-routing-backends">
-          {state.backends.map(item => {
+          {state.backends.map((item, index) => {
             const hit = delivery?.target === item.id ? delivery : null;
             return (
               <li key={item.id} className={`gateway-routing-backend gateway-routing-${item.status}${hit ? ` gateway-routing-hit-${hit.outcome}` : ""}`}>
-                <span className="gateway-routing-connector" aria-hidden="true">
-                  {hit && <i key={state.step} className={`gateway-routing-dot${viaGateway ? " gateway-routing-second" : ""}`} />}
-                </span>
                 <span className="gateway-routing-card">
-                  <strong>{text.backends[item.id]}</strong>
+                  <strong><span aria-hidden="true">{index + 1}. </span>{text.backends[item.id]}</strong>
                   <code>{item.address.replace(".", ".\u200b")}</code>
                   <small>{text.status[item.status]}</small>
                   {hit && <b className={hit.outcome === "ok" ? "good" : "bad"}>{text.marks[hit.outcome]}</b>}

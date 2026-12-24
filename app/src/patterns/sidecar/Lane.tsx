@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { SidecarCopy } from "./copy";
 import { metricKeys, snapshot } from "./model";
 import type { AppView, Lane, LaneView, SidecarScenario } from "./model";
+import { SidecarScene } from "./SidecarScene";
 
 type PartState = AppView["helper"] | "down";
 
@@ -16,7 +17,9 @@ function Part({ state, name, status, children }: { state: PartState; name: strin
   );
 }
 
-function AppCard({ lane, scenario, view, text }: { lane: Lane; scenario: SidecarScenario; view: AppView; text: SidecarCopy }) {
+function AppCard({ lane, scenario, step, view, tick, text }: {
+  lane: Lane; scenario: SidecarScenario; step: number; view: AppView; tick?: LaneView["ticks"][number]; text: SidecarCopy;
+}) {
   const { app, codeChanged, helper, version, running } = view;
   const appState: PartState = running ? "ok" : "down";
   const appStatus = running ? text.running : text.down;
@@ -28,6 +31,7 @@ function AppCard({ lane, scenario, view, text }: { lane: Lane; scenario: Sidecar
         <strong>{text.apps[app]}</strong>
         {scenario !== "failure" && <span className={`sidecar-chip ${codeChanged ? "bad" : "good"}`}>{codeChanged ? text.codeChanged : text.codeUnchanged}</span>}
       </div>
+      <SidecarScene lane={lane} scenario={scenario} step={step} view={view} tick={tick} text={text} />
       {lane === "library"
         ? (
           <div className="sidecar-box sidecar-process" data-state={appState}>
@@ -78,7 +82,8 @@ export function SidecarLane({ lane, scenario, step, text }: { lane: Lane; scenar
       <p className="muted">{lane === "library" ? text.libraryNote : text.sidecarNote}</p>
       <div className="sidecar-stage">
         <ul className="sidecar-apps" aria-label={title}>
-          {view.apps.map(app => <AppCard key={app.app} lane={lane} scenario={scenario} view={app} text={text} />)}
+          {view.apps.map(app => <AppCard key={app.app} lane={lane} scenario={scenario} step={step}
+            view={app} tick={view.ticks[step - 1]} text={text} />)}
         </ul>
         {scenario === "failure" && <Timeline view={view} text={text} />}
       </div>

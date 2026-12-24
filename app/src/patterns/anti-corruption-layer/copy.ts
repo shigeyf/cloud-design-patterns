@@ -21,6 +21,7 @@ export type AclCopy = {
   boundary: Record<BoundaryState, string>;
   newServiceBroken: (count: number) => string;
   directTrack: string;
+  sceneLegend: string;
   directPayloads: { request: string; response: string };
   payloads: PayloadLabels;
   changedField: string;
@@ -58,6 +59,7 @@ export const copy = {
     boundary: { idle: "待機中", translating: "変換中", failed: "変換に失敗（1 か所）", updated: "変換規則を修正済み" },
     newServiceBroken: count => `壊れた機能: ${count} 件`,
     directTrack: "直接呼び出し（レガシーの形式のまま）",
+    sceneLegend: "実線は要求、破線は応答。緑は業務モデル、黄はレガシー形式です。アニメーションをオフにすると移動は表示されません。",
     directPayloads: { request: "業務コードが組み立てたレガシー形式の要求", response: "業務コードがそのまま受け取るレガシー形式の応答" },
     payloads: {
       domainRequest: "新サービスの要求（業務モデル）",
@@ -119,6 +121,7 @@ export const copy = {
     boundary: { idle: "Idle", translating: "Translating", failed: "Translation failed (1 place)", updated: "Mapping fixed" },
     newServiceBroken: count => `Broken features: ${count}`,
     directTrack: "Direct call (legacy format as-is)",
+    sceneLegend: "Solid rail: request; dashed rail: response. Green is the business model and yellow is the legacy format. Movement is hidden when animation is off.",
     directPayloads: { request: "Legacy-format request built by the business code", response: "Legacy-format response received as-is by the business code" },
     payloads: {
       domainRequest: "Request from the new service (business model)",
