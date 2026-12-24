@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { BulkheadDemo } from "./Demo";
 
 export const bulkheadPattern = {
   id: "bulkhead",
@@ -9,7 +8,7 @@ export const bulkheadPattern = {
   category: "Reliability & Placement",
   wave: 5,
   model: "stepped",
-  Demo: BulkheadDemo,
+  loadDemo: () => import("./Demo").then(module => module.BulkheadDemo),
   summary: "処理用の枠を分け、負荷や処理遅延が別のワークロードに波及しにくくします。",
   objectives: [
     "合計枠数を増やさずに、共用プールと専用プールで重要処理の順番待ちを比較する。",

@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { GatewayAggregationDemo } from "./Demo";
 
 export const gatewayAggregationPattern = {
   id: "gateway-aggregation",
@@ -9,7 +8,7 @@ export const gatewayAggregationPattern = {
   category: "API & Integration",
   wave: 3,
   model: "stepped",
-  Demo: GatewayAggregationDemo,
+  loadDemo: () => import("./Demo").then(module => module.GatewayAggregationDemo),
   summary: "クライアントの 1 回の要求をゲートウェイが受け、複数のバックエンドを並列に呼び出して、1 つの応答にまとめて返します。",
   objectives: [
     "低速な回線で何度も往復するクライアントと、1 回の要求をゲートウェイが集約する構成を、同じ条件で比べる。",

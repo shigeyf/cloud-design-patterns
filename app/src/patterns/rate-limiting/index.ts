@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { RateLimitingDemo } from "./Demo";
 
 export const rateLimitingPattern = {
   id: "rate-limiting",
@@ -9,7 +8,7 @@ export const rateLimitingPattern = {
   category: "Load & Messaging",
   wave: 1,
   model: "stepped",
-  Demo: RateLimitingDemo,
+  loadDemo: () => import("./Demo").then(module => module.RateLimitingDemo),
   summary: "送信側で要求をキューに保持し、下流の容量に合わせて送信ペースを制御します。",
   objectives: [
     "同じ件数を届けるまでに、一括送信して拒否分を再送する方式と、送信前にペースを制御する方式で、API 呼び出し回数と 429 の件数を比較する。",

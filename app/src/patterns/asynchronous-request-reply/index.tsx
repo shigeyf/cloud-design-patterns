@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { AsynchronousRequestReplyDemo } from "./Demo";
 
 export const asynchronousRequestReplyPattern = {
   id: "asynchronous-request-reply",
@@ -9,7 +8,7 @@ export const asynchronousRequestReplyPattern = {
   category: "Asynchronous Processing",
   wave: 2,
   model: "stepped",
-  Demo: AsynchronousRequestReplyDemo,
+  loadDemo: () => import("./Demo").then(module => module.AsynchronousRequestReplyDemo),
   summary: "時間のかかる処理を 202 Accepted で受け付け、クライアントが状態 URL をポーリングして結果を受け取ります。接続を保持して待つ方式と比べます。",
   objectives: [
     "処理がクライアントのタイムアウトより長くかかる場合、接続を保持する方式では結果を受け取れず、非同期リクエスト・リプライでは受け取れることを確認する。",

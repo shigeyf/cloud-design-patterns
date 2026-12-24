@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { ValetKeyDemo } from "./Demo";
 
 export const valetKeyPattern = {
   id: "valet-key",
@@ -9,7 +8,7 @@ export const valetKeyPattern = {
   category: "Configuration & Access",
   wave: 6,
   model: "stepped",
-  Demo: ValetKeyDemo,
+  loadDemo: () => import("./Demo").then(module => module.ValetKeyDemo),
   summary: "アプリが利用者を確認して、特定のリソースだけに使える有効期限の短いキーを発行し、クライアントがそのキーでストレージへ直接アクセスできるようにします。",
   objectives: [
     "ファイルのデータがアプリを通る方式と、限定されたキーでクライアントが直接送る方式で、アプリを通るデータ量を比べる。",

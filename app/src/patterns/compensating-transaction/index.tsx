@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { CompensatingTransactionDemo } from "./Demo";
 
 export const compensatingTransactionPattern = {
   id: "compensating-transaction",
@@ -9,7 +8,7 @@ export const compensatingTransactionPattern = {
   category: "Data & Consistency",
   wave: 4,
   model: "stepped",
-  Demo: CompensatingTransactionDemo,
+  loadDemo: () => import("./Demo").then(module => module.CompensatingTransactionDemo),
   summary: "結果整合性の処理で途中のステップが失敗したとき、完了済みのステップの影響を打ち消す操作を、逆順・冪等・再試行可能な形で実行します。取り消せないステップには、業務上の別の修正で対応します。",
   objectives: [
     "同じ予約の失敗を、単純な取り消しと補償トランザクションで比較し、予約が残るかどうかを確認する。",

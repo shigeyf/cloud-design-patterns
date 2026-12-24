@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { GeodeDemo } from "./Demo";
 
 export const geodePattern = {
   id: "geode",
@@ -9,7 +8,7 @@ export const geodePattern = {
   category: "Reliability & Placement",
   wave: 5,
   model: "stepped",
-  Demo: GeodeDemo,
+  loadDemo: () => import("./Demo").then(module => module.GeodeDemo),
   summary: "同じ構成を複数の地域に置き、どの地域でもどのユーザーの要求も処理できるようにします。グローバルなルーターが最寄りの正常な地域へ要求を送り、データは地域間でレプリケーションします。",
   objectives: [
     "1 つのリージョンだけで処理する構成と、複数のジオードで処理する構成で、地域ごとのユーザーの遅延を比べる。",

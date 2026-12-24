@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { TransactionalOutboxDemo } from "./Demo";
 
 export const transactionalOutboxPattern = {
   id: "transactional-outbox",
@@ -9,7 +8,7 @@ export const transactionalOutboxPattern = {
   category: "Data & Consistency",
   wave: 4,
   model: "stepped",
-  Demo: TransactionalOutboxDemo,
+  loadDemo: () => import("./Demo").then(module => module.TransactionalOutboxDemo),
   summary: "状態の更新と、送信するメッセージの記録を同じトランザクションで保存し、別のリレーが後からメッセージを発行します。データベースの更新とメッセージ発行の不整合を防ぎます。",
   objectives: [
     "データベースの更新とメッセージ発行を別々に行うと、その間のクラッシュやブローカーの障害でメッセージが失われることを確認する。",

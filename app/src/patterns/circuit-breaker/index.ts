@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { BreakerDemo } from "./BreakerDemo";
 
 export const breakerPattern = {
   id: "circuit-breaker",
@@ -15,7 +14,7 @@ export const breakerPattern = {
     "バックエンドでの失敗と、バックエンドに到達する前の遮断を比較する。",
     "Retry と組み合わせ、遮断によって依存先への再試行が止まる場面を確認する。",
   ],
-  Demo: BreakerDemo,
+  loadDemo: () => import("./BreakerDemo").then(module => module.BreakerDemo),
   architecture: {
     description: "Azure API Management がバックエンドの失敗を観測します。設定した失敗条件に達すると、遮断時間が経過するまで Azure App Service に要求を送りません。",
     nodes: [

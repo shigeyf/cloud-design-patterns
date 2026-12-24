@@ -39,6 +39,8 @@ cd app
 npm run preview
 ```
 
+The catalog and its search metadata are included in the initial JavaScript. Each of the 45 demo implementations is a separate on-demand chunk; a direct pattern link loads only that demo and its shared dependencies. The detail page shows loading and retry states without hiding the lesson or architecture.
+
 The preview server is for local verification, not production hosting. For deployment and workflow changes, run these additional checks from the repository root with Bicep `0.49.2` and actionlint `1.7.12`, matching CI:
 
 ```sh

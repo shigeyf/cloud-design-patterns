@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { CacheAsideDemo } from "./Demo";
 
 export const cacheAsidePattern = {
   id: "cache-aside",
@@ -9,7 +8,7 @@ export const cacheAsidePattern = {
   category: "Data & Consistency",
   wave: 1,
   model: "stepped",
-  Demo: CacheAsideDemo,
+  loadDemo: () => import("./Demo").then(module => module.CacheAsideDemo),
   summary: "読み取り時にまずキャッシュを確認し、無いときだけデータベースから読んでキャッシュへ保存します。",
   objectives: [
     "同じ操作列で、毎回データベースを読む場合と、キャッシュを先に見る場合のデータベース読み取り回数を比較する。",
