@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { SchedulerAgentSupervisorDemo } from "./Demo";
 
 export const schedulerAgentSupervisorPattern = {
   id: "scheduler-agent-supervisor",
@@ -9,7 +8,7 @@ export const schedulerAgentSupervisorPattern = {
   category: "Reliability & Placement",
   wave: 5,
   model: "stepped",
-  Demo: SchedulerAgentSupervisorDemo,
+  loadDemo: () => import("./Demo").then(module => module.SchedulerAgentSupervisorDemo),
   summary: "複数のステップからなる分散処理を Scheduler、Agent、Supervisor の 3 つの役割で調整し、一時的な障害や処理の中断から回復します。回復できなければ完了済みの作業を取り消します。",
   objectives: [
     "状態を記録しない投げっぱなしの構成と、状態ストアと Supervisor を持つ構成を、同じエージェントの障害で比較する。",

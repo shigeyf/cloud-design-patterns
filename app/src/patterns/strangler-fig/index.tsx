@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { StranglerFigDemo } from "./Demo";
 
 export const stranglerFigPattern = {
   id: "strangler-fig",
@@ -9,7 +8,7 @@ export const stranglerFigPattern = {
   category: "API & Integration",
   wave: 3,
   model: "stepped",
-  Demo: StranglerFigDemo,
+  loadDemo: () => import("./Demo").then(module => module.StranglerFigDemo),
   summary: "レガシーシステムの前にファサードを置き、機能ごとにリクエストを新旧へ振り分けながら少しずつ移行します。移行した機能が増えるほど、レガシーは小さくなっていきます。",
   objectives: [
     "すべてを一度に切り替える方法と、機能ごとに切り替える方法で、不具合が起きたときの戻す範囲を比べる。",

@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { IndexTableDemo } from "./Demo";
 
 export const indexTablePattern = {
   id: "index-table",
@@ -9,7 +8,7 @@ export const indexTablePattern = {
   category: "Data & Consistency",
   wave: 4,
   model: "stepped",
-  Demo: IndexTableDemo,
+  loadDemo: () => import("./Demo").then(module => module.IndexTableDemo),
   summary: "主キーやパーティションキー以外の属性で頻繁に検索するとき、その属性から主キーを引ける索引用のテーブルを別に作り、全件走査を避けます。",
   objectives: [
     "同じ操作列で、全件を走査する場合と、索引テーブルで主キーを引いてから取得する場合の読み取りの処理件数を比較する。",

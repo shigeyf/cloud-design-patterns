@@ -39,6 +39,12 @@ describe("full catalog", () => {
     expect(names).toHaveLength(45);
   });
 
+  it("loads a component for each of the 45 registered demos on demand", async () => {
+    const demos = await Promise.all(patterns.map(pattern => pattern.loadDemo()));
+    expect(demos).toHaveLength(45);
+    expect(demos.every(demo => typeof demo === "function")).toBe(true);
+  });
+
   it("has unique stable IDs, content, references and Azure roles for every entry", () => {
     expect(new Set(patterns.map(pattern => pattern.id)).size).toBe(45);
     for (const pattern of patterns) {

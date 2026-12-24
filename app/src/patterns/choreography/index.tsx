@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { ChoreographyDemo } from "./ChoreographyDemo";
 
 export const choreographyPattern = {
   id: "choreography",
@@ -15,7 +14,7 @@ export const choreographyPattern = {
     "参加サービスの停止や追加が、中央の制御役の有無でどう違うかを確かめる。",
     "制御役がない代わりに、流れの追跡に相関 ID が必要になることを確認する。",
   ],
-  Demo: ChoreographyDemo,
+  loadDemo: () => import("./ChoreographyDemo").then(module => module.ChoreographyDemo),
   architecture: {
     description: "Service Bus のトピックをイベントバスにして、各サービスは自分のサブスクリプションからイベントを受け取ります。処理が終わった Functions は次のイベントを同じトピックへ発行し、制御役は置きません。",
     nodes: [

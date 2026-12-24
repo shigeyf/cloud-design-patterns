@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { LeaderElectionDemo } from "./Demo";
 
 export const leaderElectionPattern = {
   id: "leader-election",
@@ -9,7 +8,7 @@ export const leaderElectionPattern = {
   category: "Reliability & Placement",
   wave: 5,
   model: "stepped",
-  Demo: LeaderElectionDemo,
+  loadDemo: () => import("./Demo").then(module => module.LeaderElectionDemo),
   summary: "同じコードを実行する複数のインスタンスのうち 1 つだけをリーダーに選び、競合や重複を避けながら、リーダーが失敗したときは別のインスタンスに引き継ぎます。",
   objectives: [
     "調整のない構成や固定コーディネーターと、リースによるリーダー選出を、同じ障害で比較する。",

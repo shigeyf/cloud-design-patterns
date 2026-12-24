@@ -39,6 +39,8 @@ cd app
 npm run preview
 ```
 
+The catalog and its search metadata are included in the initial JavaScript. Each of the 45 demo implementations is a separate on-demand chunk; a direct pattern link loads only that demo and its shared dependencies. The detail page shows loading and retry states without hiding the lesson or architecture.
+
 The preview server is for local verification, not production hosting. For deployment and workflow changes, run these additional checks from the repository root with Bicep `0.49.2` and actionlint `1.7.12`, matching CI:
 
 ```sh
@@ -51,9 +53,9 @@ These checks use synthetic settings and mocked HTTP responses; they do not sign 
 
 ## Implementation and demo behavior
 
-Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. In `/#/patterns/retry`, select **Send one request** once: only the proxy retries 429 or 503 while its caller waits for a single response. The proxy lane's clock `t` advances during backoff and reaches the scheduled time as the retry leaves the proxy. **Reset** keeps the selected scenario and retry limit. When the request-flow diagrams do not both fit on screen, playback brings the lane that demonstrates the pattern into view. Demos respect the device’s reduced-motion preference without changing simulation results.
+Running `npm run build` in `app/` type-checks the project and creates `app/dist/`. `npm run preview` serves that production build locally. In `/#/patterns/retry`, select **Send one request** once: only the proxy retries 429 or 503 while its caller waits for a single response. The proxy lane's clock `t` advances during backoff and reaches the scheduled time as the retry leaves the proxy. **Reset** keeps the selected scenario and retry limit. When the request-flow diagrams do not both fit on screen, playback brings the lane that demonstrates the pattern into view. Animation defaults to on; a manual off choice is remembered and takes precedence over device motion preferences without changing simulation results.
 
-In the demos with moving request dots, playback controls bring the flow diagram into view if needed. If your device is set to reduce motion, the demo explains why the dots do not animate.
+In the demos with moving request dots, playback controls bring the flow diagram into view if needed. The detail-page animation checkbox controls them; when the device prefers reduced motion, the app explains that its enabled choice takes precedence. The shared `FlowParticles` component follows SVG route points in order (or in reverse for a response), supports arbitrary point and particle counts, and accepts playback delay, stagger, duration and pause. Use `routePath` for the corresponding rail to prevent geometry drift.
 
 In Rate Limiting, the send queue count follows the request animation. With 10 initial requests, a send limit of 4, and the initial 429 scenario enabled, 6 requests wait while 4 are in flight; the queue grows to 10 when the 4 rejected requests return. The Azure example combines durable buffering in Service Bus with pacing and downstream HTTP 429 handling implemented in the Functions worker. Service Bus does not apply a downstream API's Retry-After automatically.
 

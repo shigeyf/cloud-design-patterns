@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { MessagingBridgeDemo } from "./MessagingBridgeDemo";
 
 export const messagingBridgePattern = {
   id: "messaging-bridge",
@@ -15,7 +14,7 @@ export const messagingBridgePattern = {
     "壊れたメッセージや宛先の停止があっても、ブリッジが他のメッセージを止めず、失わないことを確かめる。",
     "ブリッジのクラッシュで重複が起きることを見て、受信側を冪等にする理由を理解する。",
   ],
-  Demo: MessagingBridgeDemo,
+  loadDemo: () => import("./MessagingBridgeDemo").then(module => module.MessagingBridgeDemo),
   architecture: {
     description: "オンプレミスのブローカーからメッセージを受信し、Service Bus へ再発行するブリッジを Azure Functions で実装します。送信側と受信側のコードは変更しません。",
     nodes: [

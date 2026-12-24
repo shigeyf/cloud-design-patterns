@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { BackendsForFrontendsDemo } from "./Demo";
 
 export const backendsForFrontendsPattern = {
   id: "backends-for-frontends",
@@ -9,7 +8,7 @@ export const backendsForFrontendsPattern = {
   category: "API & Integration",
   wave: 3,
   model: "stepped",
-  Demo: BackendsForFrontendsDemo,
+  loadDemo: () => import("./Demo").then(module => module.BackendsForFrontendsDemo),
   summary: "Web やモバイルなどクライアントの種類ごとに専用のバックエンドを用意し、それぞれに合わせた API として独立して進化させます。",
   objectives: [
     "1つの汎用バックエンドがクライアントごとの違いを妥協で吸収する場合と、クライアント別の BFF がそれぞれに最適化する場合を比較する。",

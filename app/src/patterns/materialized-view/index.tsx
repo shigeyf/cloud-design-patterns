@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { MaterializedViewDemo } from "./Demo";
 
 export const materializedViewPattern = {
   id: "materialized-view",
@@ -9,7 +8,7 @@ export const materializedViewPattern = {
   category: "Data & Consistency",
   wave: 4,
   model: "stepped",
-  Demo: MaterializedViewDemo,
+  loadDemo: () => import("./Demo").then(module => module.MaterializedViewDemo),
   summary: "照会のたびに複数のデータを結合・集計せず、読み取り用の結果をあらかじめ作っておき、照会ではその結果を読みます。",
   objectives: [
     "同じ操作列で、照会時に結合・集計する場合と、用意済みのビューを読む場合の処理行数を比較する。",

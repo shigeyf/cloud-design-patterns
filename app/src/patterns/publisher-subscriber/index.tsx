@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { PublisherSubscriberDemo } from "./Demo";
 
 export const publisherSubscriberPattern = {
   id: "publisher-subscriber",
@@ -9,7 +8,7 @@ export const publisherSubscriberPattern = {
   category: "Asynchronous Processing",
   wave: 1,
   model: "stepped",
-  Demo: PublisherSubscriberDemo,
+  loadDemo: () => import("./Demo").then(module => module.PublisherSubscriberDemo),
   summary: "イベントをトピックに 1 回発行し、複数の購読者へ非同期に配信します。購読者を直接呼び出す方式と比べます。",
   objectives: [
     "パブリッシャーが購読者の数や状態を知らなくても、イベントを複数の購読者に届けられることを確認する。",

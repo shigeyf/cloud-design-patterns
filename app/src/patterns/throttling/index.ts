@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { ThrottlingDemo } from "./Demo";
 
 export const throttlingPattern = {
   id: "throttling",
@@ -9,7 +8,7 @@ export const throttlingPattern = {
   category: "Load & Messaging",
   wave: 1,
   model: "stepped",
-  Demo: ThrottlingDemo,
+  loadDemo: () => import("./Demo").then(module => module.ThrottlingDemo),
   summary: "受け付け側で過剰な要求を拒否し、下流への負荷を安全な範囲に抑えます。",
   objectives: [
     "同じバーストと下流容量で、全件を転送する場合と、サーバー側で超過分を拒否する場合を比較する。",

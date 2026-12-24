@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { GatewayOffloadingDemo } from "./Demo";
 
 export const gatewayOffloadingPattern = {
   id: "gateway-offloading",
@@ -9,7 +8,7 @@ export const gatewayOffloadingPattern = {
   category: "API & Integration",
   wave: 3,
   model: "stepped",
-  Demo: GatewayOffloadingDemo,
+  loadDemo: () => import("./Demo").then(module => module.GatewayOffloadingDemo),
   summary: "TLS・認証・レート制限などの共通処理を、各サービスではなくゲートウェイで1回だけ実装します。",
   objectives: [
     "共通処理を各サービスで実装する場合と、ゲートウェイへ任せる場合で、認証の抜け漏れが起きる箇所を比較する。",

@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { QueueDemo } from "./QueueDemo";
 
 export const queuePattern = {
   id: "queue-based-load-leveling",
@@ -14,7 +13,7 @@ export const queuePattern = {
     "キューで受付と処理を分け、ワーカーが安全に処理できるペースで仕事を取り出す。",
     "到着が処理能力を上回り続けると待ちが積み上がり、容量に達すれば新規受付も拒否される。",
   ],
-  Demo: QueueDemo,
+  loadDemo: () => import("./QueueDemo").then(module => module.QueueDemo),
   architecture: {
     description: "リクエストが急増しても、Service Bus のキューが未処理の作業を保持します。Functions は受付とは別に、データベースが処理できるペースでキューから作業を取り出します。",
     nodes: [

@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { FederatedIdentityDemo } from "./Demo";
 
 export const federatedIdentityPattern = {
   id: "federated-identity",
@@ -9,7 +8,7 @@ export const federatedIdentityPattern = {
   category: "Configuration & Access",
   wave: 6,
   model: "stepped",
-  Demo: FederatedIdentityDemo,
+  loadDemo: () => import("./Demo").then(module => module.FederatedIdentityDemo),
   summary: "認証を信頼できる外部の ID プロバイダーに委任し、アプリはユーザーとパスワードを自前で管理せず、発行されたトークンを検証して受け入れます。",
   objectives: [
     "アプリごとにユーザーとパスワードを管理する場合と、ID プロバイダーに認証を任せる場合で、同じユーザーのサインイン回数とパスワードの保管場所を比べる。",

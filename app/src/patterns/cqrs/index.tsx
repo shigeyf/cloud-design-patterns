@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { CqrsDemo } from "./Demo";
 
 export const cqrsPattern = {
   id: "cqrs",
@@ -9,7 +8,7 @@ export const cqrsPattern = {
   category: "Data & Consistency",
   wave: 4,
   model: "stepped",
-  Demo: CqrsDemo,
+  loadDemo: () => import("./Demo").then(module => module.CqrsDemo),
   summary: "更新（コマンド）と参照（クエリ）のモデルを分け、それぞれの負荷と形に合わせて設計できるようにします。",
   objectives: [
     "同じ要求列で、1つのモデルがコマンドとクエリを両方処理する場合と、書き込み側と読み取り側を分けた場合の待ちを比較する。",

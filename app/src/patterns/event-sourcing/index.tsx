@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { EventSourcingDemo } from "./Demo";
 
 export const eventSourcingPattern = {
   id: "event-sourcing",
@@ -9,7 +8,7 @@ export const eventSourcingPattern = {
   category: "Data & Consistency",
   wave: 4,
   model: "stepped",
-  Demo: EventSourcingDemo,
+  loadDemo: () => import("./Demo").then(module => module.EventSourcingDemo),
   summary: "現在の状態を上書きせず、状態を変えた出来事（イベント）を追記して保存し、状態はイベントを再生して求めます。",
   objectives: [
     "同じ操作列で、現在値を上書きする方式とイベントを追記する方式を比べ、過去の状態に答えられるかどうかの違いを確認する。",

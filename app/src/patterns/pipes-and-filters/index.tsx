@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { PipesDemo } from "./PipesDemo";
 
 export const pipesAndFiltersPattern = {
   id: "pipes-and-filters",
@@ -9,7 +8,7 @@ export const pipesAndFiltersPattern = {
   category: "Asynchronous Processing",
   wave: 2,
   model: "stepped",
-  Demo: PipesDemo,
+  loadDemo: () => import("./PipesDemo").then(module => module.PipesDemo),
   summary: "複雑な処理を独立したフィルターに分け、パイプ（キュー）でつなぎます。段階ごとの並行処理と、遅い段階だけのスケールアウトを比べます。",
   objectives: [
     "全段階を 1 つにまとめた処理と、フィルターをパイプでつないだ処理を、同じ到着で比べる。",

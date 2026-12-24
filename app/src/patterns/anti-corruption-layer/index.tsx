@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { AntiCorruptionLayerDemo } from "./Demo";
 
 export const antiCorruptionLayerPattern = {
   id: "anti-corruption-layer",
@@ -9,7 +8,7 @@ export const antiCorruptionLayerPattern = {
   category: "API & Integration",
   wave: 3,
   model: "stepped",
-  Demo: AntiCorruptionLayerDemo,
+  loadDemo: () => import("./Demo").then(module => module.AntiCorruptionLayerDemo),
   summary: "新しいシステムの業務モデルと、レガシーや外部システムのモデルとの間に変換層を置き、旧モデルの癖が新しいコードへ入り込まないようにします。",
   objectives: [
     "変換層がない場合とある場合で、レガシーの形式を知っているコードの範囲を比べる。",

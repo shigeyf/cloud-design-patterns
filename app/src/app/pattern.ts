@@ -10,6 +10,8 @@ export type PatternCopy = {
   references: readonly { label: string; url: string }[];
 };
 
+export type DemoComponent = ComponentType<{ language: Language; reducedMotion: boolean }>;
+
 export interface Pattern extends PatternCopy {
   id: string;
   title: string;
@@ -17,7 +19,7 @@ export interface Pattern extends PatternCopy {
   category: string;
   wave: number;
   model: "stepped" | "switchable";
-  Demo: ComponentType<{ language: Language; reducedMotion: boolean }>;
+  loadDemo: () => Promise<DemoComponent>;
   english?: PatternCopy;
 }
 

@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { RetryDemo } from "./Demo";
 
 export const retryPattern = {
   id: "retry",
@@ -9,7 +8,7 @@ export const retryPattern = {
   category: "Load & Messaging",
   wave: 1,
   model: "stepped",
-  Demo: RetryDemo,
+  loadDemo: () => import("./Demo").then(module => module.RetryDemo),
   summary: "一時障害で失敗した要求を、待機してから上限付きで再試行します。",
   objectives: [
     "同じ障害条件で、API へ直接送る場合と、プロキシだけが再試行する場合を比較する。",

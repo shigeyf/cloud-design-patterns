@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { ComputeResourceConsolidationDemo } from "./Demo";
 
 export const computeResourceConsolidationPattern = {
   id: "compute-resource-consolidation",
@@ -9,7 +8,7 @@ export const computeResourceConsolidationPattern = {
   category: "Reliability & Placement",
   wave: 5,
   model: "stepped",
-  Demo: ComputeResourceConsolidationDemo,
+  loadDemo: () => import("./Demo").then(module => module.ComputeResourceConsolidationDemo),
   summary: "ほとんど遊んでいる小さなタスクを、専用の計算単位ごとに置くのをやめ、1 つの計算単位にまとめます。使用率が上がり、ホストの数に比例するコストと管理の手間を減らせます。",
   objectives: [
     "タスクごとに専用ホストを置く構成と、1 つの共有ホストへ統合した構成を、同じ負荷で比べる。",

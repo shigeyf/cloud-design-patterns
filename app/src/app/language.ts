@@ -28,6 +28,9 @@ export const appText = {
     back: "パターン一覧",
     objectives: "このデモで学ぶこと",
     demo: "操作デモ",
+    demoLoading: "デモを読み込んでいます…",
+    demoError: "デモを読み込めませんでした。接続を確認して再試行してください。",
+    demoRetry: "再試行",
     animationToggle: "アニメーションを有効にする",
     animationOverriding: "端末の「動きを減らす」設定にかかわらず、このアプリではアニメーションが有効です。ここでオフにしても端末の設定は変わりません。",
     architecture: "Azure での構成例",
@@ -57,6 +60,9 @@ export const appText = {
     back: "Pattern catalog",
     objectives: "What you’ll learn",
     demo: "Interactive demo",
+    demoLoading: "Loading the demo…",
+    demoError: "The demo could not be loaded. Check your connection and try again.",
+    demoRetry: "Retry",
     animationToggle: "Enable animations",
     animationOverriding: "Animations are on in this app even when your device is set to reduce motion. Turning them off here does not change your device setting.",
     architecture: "Example Azure architecture",
@@ -73,7 +79,7 @@ export const appText = {
 
 type AppText = {
   [key in "heading" | "lead" | "search" | "back" | "objectives" |
-    "demo" | "animationToggle" | "animationOverriding" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel" | "repositoryLabel"]: string;
+    "demo" | "demoLoading" | "demoError" | "demoRetry" | "animationToggle" | "animationOverriding" | "architecture" | "notes" | "legacy" | "notFound" | "choose" | "languageLabel" | "repositoryLabel"]: string;
 } & {
   count: (count: number) => string;
   shown: (count: number) => string;

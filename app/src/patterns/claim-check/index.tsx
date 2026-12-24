@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { ClaimCheckDemo } from "./Demo";
 
 export const claimCheckPattern = {
   id: "claim-check",
@@ -9,7 +8,7 @@ export const claimCheckPattern = {
   category: "Asynchronous Processing",
   wave: 2,
   model: "stepped",
-  Demo: ClaimCheckDemo,
+  loadDemo: () => import("./Demo").then(module => module.ClaimCheckDemo),
   summary: "大きな本文はメッセージに載せず外部に保存し、メッセージには小さな参照だけを載せます。",
   objectives: [
     "同じ本文を、メッセージに載せて送る場合と、Blob に保存して参照だけを送る場合で比べる。",

@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { CompetingConsumersDemo } from "./Demo";
 
 export const competingConsumersPattern = {
   id: "competing-consumers",
@@ -9,7 +8,7 @@ export const competingConsumersPattern = {
   category: "Asynchronous Processing",
   wave: 1,
   model: "stepped",
-  Demo: CompetingConsumersDemo,
+  loadDemo: () => import("./Demo").then(module => module.CompetingConsumersDemo),
   summary: "同じキューを複数のコンシューマーで取り合い、1 件ずつ分担して処理します。1 台の場合とバックログの消化を比べます。",
   objectives: [
     "メッセージは複数のコンシューマーのうち 1 台だけが受け取り、並行して処理されることで、バックログの消化が速くなることを確認する。",

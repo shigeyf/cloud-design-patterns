@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { GatekeeperDemo } from "./Demo";
 
 export const gatekeeperPattern = {
   id: "gatekeeper",
@@ -9,7 +8,7 @@ export const gatekeeperPattern = {
   category: "Configuration & Access",
   wave: 6,
   model: "stepped",
-  Demo: GatekeeperDemo,
+  loadDemo: () => import("./Demo").then(module => module.GatekeeperDemo),
   summary: "公開される入口と、業務処理やデータにアクセスするバックエンドを分け、入口で要求を認証・検証してから内部へ転送します。",
   objectives: [
     "バックエンドを直接公開する場合と、ゲートキーパーが先に検査する場合で、同じ要求列のうち不正な要求がどこまで届くかを比べる。",

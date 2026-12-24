@@ -1,6 +1,5 @@
 import { azureServices } from "../../app/azure-services";
 import type { Pattern } from "../../app/pattern";
-import { DeploymentStampsDemo } from "./Demo";
 
 export const deploymentStampsPattern = {
   id: "deployment-stamps",
@@ -9,7 +8,7 @@ export const deploymentStampsPattern = {
   category: "Reliability & Placement",
   wave: 5,
   model: "stepped",
-  Demo: DeploymentStampsDemo,
+  loadDemo: () => import("./Demo").then(module => module.DeploymentStampsDemo),
   summary: "データストアを含む構成一式を独立した複製（スタンプ）として複数用意し、各スタンプが決まった数のテナントを受け持つことで、拡張の上限を越え、障害や不具合の影響範囲（ブラストラディアス）を 1 スタンプに限ります。",
   objectives: [
     "同じテナントの増加を、1 つの環境で受ける構成と、スタンプに分ける構成で比べ、容量の余裕を確認する。",
