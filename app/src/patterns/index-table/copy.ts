@@ -24,6 +24,7 @@ export type IndexTableText = {
   data: string;
   dataRole: string;
   maintainer: string;
+  trafficLegend: readonly [string, string, string, string];
   idle: string;
   readWork: string;
   writeWork: string;
@@ -81,6 +82,7 @@ export const indexTableCopy = {
     data: "データ（主キーで配置）",
     dataRole: "顧客の正本（主キー: 顧客ID）",
     maintainer: "索引の保守",
+    trafficLegend: ["要求", "応答", "漏れのある応答", "索引の更新"],
     idle: "未実行",
     readWork: "読み取りの処理件数",
     writeWork: "書き込みの処理件数",
@@ -164,6 +166,7 @@ export const indexTableCopy = {
     data: "Data (placed by primary key)",
     dataRole: "Customers, source of truth (key: customer ID)",
     maintainer: "Index maintenance",
+    trafficLegend: ["Request", "Response", "Incomplete response", "Index update"],
     idle: "Not run",
     readWork: "Items processed by reads",
     writeWork: "Items processed by writes",

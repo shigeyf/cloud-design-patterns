@@ -1,11 +1,36 @@
 .hem-scenario { display: grid; gap: .5rem; }
 .hem-scenario .field { max-width: 24rem; }
-.hem-diagram .diagram-caption { font-size: 14px; }
-.hem-diagram .hem-rotation { font-weight: 700; }
-.hem-diagram .hem-healthy { fill: var(--good-tint); stroke: var(--good); }
-.hem-diagram .hem-failing { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-width: 3; }
-.hem-diagram .hem-out { stroke-dasharray: 6 4; }
-.hem-diagram .hem-route-out { stroke-dasharray: 3 6; opacity: .55; }
+.hem-diagram {
+  --hem-grid: color-mix(in srgb, var(--control) 15%, transparent);
+  background: repeating-linear-gradient(26.565deg, var(--hem-grid) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(153.435deg, var(--hem-grid) 0 1px, transparent 1px 18px),
+    var(--inset);
+}
+.hem-diagram text { font-size: 16px; }
+.hem-diagram .hem-scene-caption { fill: var(--muted); font-size: 14px; font-weight: 600; }
+.hem-diagram .hem-traffic-route, .hem-diagram .hem-probe-route { fill: none; stroke-linejoin: round; }
+.hem-diagram .hem-traffic-route { stroke: var(--control); stroke-width: 3; }
+.hem-diagram .hem-route-out { stroke-dasharray: 5 5; opacity: .55; }
+.hem-diagram .hem-probe-route { stroke: light-dark(#1763ab, #b0d7ff); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.hem-packet { opacity: 0; offset-distance: 0%; offset-rotate: 0deg; }
+.hem-packet circle { stroke: var(--inset); stroke-width: 2; }
+.hem-packet path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hem-packet-traffic circle { fill: var(--wait); }
+.hem-packet-traffic[data-outcome="error"] circle { fill: var(--bad); }
+.hem-packet-probe circle { fill: light-dark(#1763ab, #276dab); }
+.hem-packet-response circle { fill: #207d64; }
+.hem-packet-response[data-outcome="503"] circle { fill: #b53341; }
+.motion-enabled .hem-packet { animation: hem-travel 1.05s linear infinite; }
+.motion-enabled .hem-packet-response { animation-direction: reverse; }
+@keyframes hem-travel {
+  0% { opacity: 0; offset-distance: 0%; }
+  10%, 90% { opacity: 1; }
+  100% { opacity: 0; offset-distance: 100%; }
+}
+.hem-legend { display: flex; flex-wrap: wrap; gap: .25rem .75rem; color: var(--muted); }
+.hem-legend-traffic { color: var(--wait); }
+.hem-legend-probe { color: light-dark(#1763ab, #b0d7ff); }
+.hem-legend-response { color: var(--text); }
 .hem-instances { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; line-height: 1.45; }
 .hem-instances li { padding: .35rem .5rem; border-radius: .35rem; background: var(--inset); overflow-wrap: anywhere; }
 .hem-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr)); gap: .25rem; margin: 0; padding: 0; list-style: none; }

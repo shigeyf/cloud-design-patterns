@@ -17,7 +17,7 @@ const fields = [
   { key: "outage", min: 1, max: 12 },
 ] as const satisfies readonly Omit<NumberField<"lease" | "outage">, "label">[];
 
-export function LeaderElectionDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function LeaderElectionDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const { config, current, configure, controls } = useSimulation(leaderModel, defaultLeaderConfig);
   const text = leaderCopy[language];
   const observation = text.observations[observe(current)](observationContext(current, config));
@@ -52,7 +52,7 @@ export function LeaderElectionDemo({ language }: { language: Language; reducedMo
       <div className="comparison">
         {laneKinds.map(kind => (
           <Lane key={kind} kind={kind} lane={current[kind]} lease={kind === "election" ? current.election.lease : undefined}
-            step={current.step} config={config} text={text} />
+            step={current.step} config={config} text={text} reducedMotion={reducedMotion} />
         ))}
       </div>
       <Card as="section" className="panel observation">

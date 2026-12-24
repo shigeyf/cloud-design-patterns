@@ -5,45 +5,12 @@ import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { useSimulation } from "../../simulation/useSimulation";
 import { copy, type StranglerCopy } from "./copy";
+import { StranglerScene } from "./StranglerScene";
 import {
   defaultStranglerConfig, evaluateLane, narrate, normalizeConfig, sliceCounts, sliceIds, stranglerModel,
-  type LaneOutcome, type StranglerConfig,
+  type StranglerConfig,
 } from "./model";
 import "./demo.css";
-
-function Target({ kind, share, label }: { kind: "legacy" | "new"; share: number; label: string }) {
-  return (
-    <div className="strangler-fig-target" data-target={kind}>
-      <strong>{label}</strong>
-      <span className="strangler-fig-share">{share}%</span>
-      <span className="strangler-fig-bar" aria-hidden="true"><i style={{ width: `${share}%` }} /></span>
-    </div>
-  );
-}
-
-function Route({ facade, outcome, text }: { facade: boolean; outcome: LaneOutcome; text: StranglerCopy }) {
-  const [switchName, switchRole] = facade ? text.facadeNode : text.switchNode;
-  return (
-    <div className="strangler-fig-flow" data-request-flow={facade ? "primary" : "baseline"}>
-      <div className="strangler-fig-route">
-        <div className="strangler-fig-node">
-          <strong>{text.users[0]}</strong>
-          <small>{text.users[1]}</small>
-        </div>
-        <span className="strangler-fig-track" aria-hidden="true" />
-        <div className="strangler-fig-node" data-kind={facade ? "facade" : "switch"}>
-          <strong>{switchName}</strong>
-          <small>{switchRole}</small>
-        </div>
-        <span className="strangler-fig-track" aria-hidden="true" />
-        <div className="strangler-fig-targets">
-          <Target kind="legacy" share={100 - outcome.newShare} label={text.legacy} />
-          <Target kind="new" share={outcome.newShare} label={text.newSystem} />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function Lane({ title, note, facade, config, step, text }: {
   title: string; note: string; facade: boolean; config: StranglerConfig; step: number; text: StranglerCopy;
@@ -55,7 +22,7 @@ function Lane({ title, note, facade, config, step, text }: {
         <h3>{title}</h3>
         <p className="muted">{note}</p>
       </div>
-      <Route facade={facade} outcome={outcome} text={text} />
+      <StranglerScene key={step} facade={facade} outcome={outcome} text={text} />
       <div className="strangler-fig-table">
         <h4>{text.tableHeading}</h4>
         <ul role="list">

@@ -32,6 +32,7 @@ export type ShardingText = {
   served: string;
   rejected: string;
   peak: string;
+  trafficLegend: string;
   observationTitle: string;
   summary: (state: ShardingState) => string;
   observation: (state: ShardingState, config: ShardingConfig) => string;
@@ -73,6 +74,7 @@ export const shardingCopy = {
     served: "処理できた要求",
     rejected: "能力超過で拒否",
     peak: "1ノードの最大負荷（直近）",
+    trafficLegend: "黄: 要求、緑: 処理、赤: 能力超過。球は各経路の要求グループを表します。動きをオフにしても結果は下に表示されます。",
     observationTitle: "観察",
     summary: ({ step, single, sharded }) => step === 0
       ? "未開始。"
@@ -131,6 +133,7 @@ export const shardingCopy = {
     served: "Requests served",
     rejected: "Rejected over capacity",
     peak: "Peak load on one node (latest)",
+    trafficLegend: "Yellow: request, green: served, red: over capacity. Each dot represents a group of requests on that route. Results remain below when motion is off.",
     observationTitle: "What to notice",
     summary: ({ step, single, sharded }) => step === 0
       ? "Not started."

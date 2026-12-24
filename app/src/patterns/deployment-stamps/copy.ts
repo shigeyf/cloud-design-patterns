@@ -15,6 +15,10 @@ export type StampsCopy = {
   lanes: Record<LaneKind, readonly [title: string, description: string]>;
   tenants: string;
   router: readonly [string, string];
+  request: string;
+  response: string;
+  slowResponse: string;
+  failedResponse: string;
   unitName: (kind: LaneKind, index: number) => string;
   conditions: Record<Scenario | "healthy" | "held", string>;
   notDeployed: string;
@@ -51,6 +55,10 @@ export const stampsCopy = {
     },
     tenants: "テナント",
     router: ["ルーター", "+ 対応表"],
+    request: "リクエスト",
+    response: "応答",
+    slowResponse: "遅い応答",
+    failedResponse: "失敗応答",
     unitName: (kind, index) => kind === "single" ? "単一のデプロイ" : `スタンプ ${index + 1}`,
     conditions: { healthy: "正常", outage: "停止", rollout: "不良リリース", noisy: "ノイジーネイバー", held: "展開を保留" },
     notDeployed: "未デプロイ",
@@ -103,6 +111,10 @@ export const stampsCopy = {
     },
     tenants: "Tenants",
     router: ["Router", "+ directory"],
+    request: "Request",
+    response: "Response",
+    slowResponse: "Slow response",
+    failedResponse: "Failed response",
     unitName: (kind, index) => kind === "single" ? "One deployment" : `Stamp ${index + 1}`,
     conditions: { healthy: "Healthy", outage: "Outage", rollout: "Bad release", noisy: "Noisy neighbor", held: "Release held" },
     notDeployed: "Not deployed",

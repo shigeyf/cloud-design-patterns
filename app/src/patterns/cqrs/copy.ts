@@ -29,6 +29,11 @@ export type CqrsText = {
   behindBadge: (behind: number) => string;
   waiting: (commands: number, queries: number) => string;
   projection: (lane: Lane, lag: number) => string;
+  projectionLabel: string;
+  trafficLegend: string;
+  commandLabel: string;
+  queryLabel: string;
+  sharedLabel: string;
   idle: string;
   result: (lane: Lane) => string;
   longestQueryWait: string;
@@ -74,6 +79,11 @@ export const cqrsCopy = {
     behindBadge: behind => `最新より ${behind} 版遅れ`,
     waiting: (commands, queries) => `待機中: コマンド ${commands} 件 · クエリ ${queries} 件`,
     projection: ({ pending, tick }, lag) => `射影（非同期・遅延 ${lag} ステップ）: 未反映の変更 ${pending.length} 件${tick.projected > 0 ? ` · 今回 ${tick.projected} 件を反映` : ""}`,
+    projectionLabel: "書き込み → 読み取り",
+    commandLabel: "書き込みモデル",
+    queryLabel: "読み取りモデル",
+    sharedLabel: "共有モデル",
+    trafficLegend: "実線: コマンド（橙）・クエリ（青）／破線: 応答（緑、古い版は橙）・射影（紫）。丸の数字は件数。動きが無効な場合も下の結果で確認できます。",
     idle: "未実行",
     result: ({ tick }) => `処理済み: クエリ ${tick.doneReads} 件${tick.staleReads > 0 ? `（古い版 ${tick.staleReads} 件）` : ""} · コマンド ${tick.doneWrites} 件`,
     longestQueryWait: "クエリの最長待ち（ステップ）",
@@ -128,6 +138,11 @@ export const cqrsCopy = {
     behindBadge: behind => `${behind} ${behind === 1 ? "version" : "versions"} behind`,
     waiting: (commands, queries) => `Waiting: ${commands} commands · ${queries} queries`,
     projection: ({ pending, tick }, lag) => `Projection (async, lag ${lag} steps): ${pending.length} changes not applied yet${tick.projected > 0 ? ` · applied ${tick.projected} now` : ""}`,
+    projectionLabel: "Write → read",
+    commandLabel: "Write model",
+    queryLabel: "Read model",
+    sharedLabel: "Shared model",
+    trafficLegend: "Solid: commands (orange), queries (blue). Dashed: responses (green; orange when stale) and projection (purple). Circles show counts. Results remain available when motion is off.",
     idle: "Not run",
     result: ({ tick }) => `Done: ${tick.doneReads} queries${tick.staleReads > 0 ? ` (${tick.staleReads} older version)` : ""} · ${tick.doneWrites} commands`,
     longestQueryWait: "Longest query wait (steps)",

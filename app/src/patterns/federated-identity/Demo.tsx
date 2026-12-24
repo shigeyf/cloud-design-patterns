@@ -6,6 +6,7 @@ import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { useSimulation } from "../../simulation/useSimulation";
 import { caption, copy, eventName, type FederatedCopy } from "./copy";
+import { IdentityScene } from "./IdentityScene";
 import { appCounts, defaultSettings, federatedModel, replay, scenarios } from "./model";
 import type { FederatedEvent, FederatedState, Lane, Outcome } from "./model";
 import "./demo.css";
@@ -15,29 +16,14 @@ type LaneName = "without" | "with";
 
 const outcomeTone: Record<Outcome, Tone | undefined> = { prompt: "good", silent: "good", allowed: "bad", denied: "wait", disabled: "wait", idle: undefined };
 
-function Hop({ tone, step }: { tone?: Tone; step: number }) {
-  return (
-    <span className={`fi-hop${tone ? ` active ${tone}` : ""}`} aria-hidden="true">
-      {tone && <i key={step} className={`fi-chip ${tone}`} />}
-    </span>
-  );
-}
-
 const targetApp = (event: FederatedEvent | null) => event && (event.kind === "open" || event.kind === "return") ? event.app : null;
 
-/** Without an identity provider the user talks to each app. With one, only a still-valid token (or a fresh sign-in) reaches the apps. */
-function hopTones(event: FederatedEvent | null, outcome: Outcome | null): [Tone | undefined, Tone | undefined] {
-  if (!event || !outcome || !outcomeTone[outcome] || targetApp(event) === null) return [undefined, undefined];
-  return [outcomeTone[outcome], outcome === "denied" ? undefined : outcomeTone[outcome]];
-}
-
-function LaneCard({ name, title, hint, states, step, text }: {
-  name: LaneName; title: string; hint: string; states: readonly FederatedState[]; step: number; text: FederatedCopy;
+function LaneCard({ name, title, hint, states, step, text, reducedMotion }: {
+  name: LaneName; title: string; hint: string; states: readonly FederatedState[]; step: number; text: FederatedCopy; reducedMotion: boolean;
 }) {
   const { last, ...lanes } = states[step];
   const lane: Lane = lanes[name];
   const federated = name === "with";
-  const [front, inner] = hopTones(last, lane.outcome);
   const target = targetApp(last);
   const sessionText = text.sessions[name];
   return (
@@ -45,11 +31,11 @@ function LaneCard({ name, title, hint, states, step, text }: {
       <h3>{title}</h3>
       <p>{hint}</p>
       <div className="fi-flow" data-request-flow={federated ? "primary" : "baseline"}>
+        <IdentityScene federated={federated} event={last} lane={lane} step={step} text={text} reducedMotion={reducedMotion} />
         <div className="fi-node">
           <strong>{text.user}</strong>
           <small>{text.userRole}</small>
         </div>
-        <Hop tone={front} step={step} />
         {federated && <>
           <div className="fi-node fi-idp">
             <strong>{text.idp}</strong>
@@ -57,7 +43,6 @@ function LaneCard({ name, title, hint, states, step, text }: {
             <span>{text.userState}: <b className={lane.userEnabled ? "good" : "bad"}>{lane.userEnabled ? text.userEnabled : text.userDisabled}</b></span>
             <span>{text.ssoState}: <b>{lane.sso ? text.yes : text.no}</b></span>
           </div>
-          <Hop tone={inner} step={step} />
         </>}
         <ul className="fi-apps" aria-label={title}>
           {lane.sessions.map((session, app) => (
@@ -91,7 +76,7 @@ function LaneCard({ name, title, hint, states, step, text }: {
   );
 }
 
-export function FederatedIdentityDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function FederatedIdentityDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = copy[language];
   const { config, current, configure, controls } = useSimulation(federatedModel, defaultSettings, 1600);
   const states = useMemo(() => replay(config, current.step), [config, current.step]);
@@ -121,8 +106,8 @@ export function FederatedIdentityDemo({ language }: { language: Language; reduce
       </Card>
       <PlaybackControls {...controls} language={language} summary={summary} />
       <div className="comparison">
-        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} text={text} />
-        <LaneCard name="with" title={text.withPattern} hint={text.withHint} states={states} step={current.step} text={text} />
+        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} text={text} reducedMotion={reducedMotion} />
+        <LaneCard name="with" title={text.withPattern} hint={text.withHint} states={states} step={current.step} text={text} reducedMotion={reducedMotion} />
       </div>
       <Card as="section" className="panel observation">
         <h3>{text.observationTitle}</h3>

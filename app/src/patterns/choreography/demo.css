@@ -1,27 +1,23 @@
 .choreo-demo .diagram text { font-size: 16px; }
 .choreo-demo .diagram .diagram-caption { font-size: 13px; }
-.choreo-demo .diagram.choreo-bus text { font-size: 14px; }
-.choreo-demo .diagram.choreo-bus .diagram-caption { font-size: 12px; }
-
-.choreo-demo .diagram .choreo-down,
-.choreo-demo .diagram .choreo-stopped {
-  fill: color-mix(in srgb, var(--bad) 22%, var(--surface));
-  stroke: var(--bad);
-  stroke-width: 3;
+.choreo-demo .choreo-scene .choreo-rail { stroke-width: 3; }
+.choreo-demo .choreo-scene text {
+  paint-order: stroke;
+  stroke: var(--inset);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
-
-.choreo-demo .diagram .choreo-new {
-  fill: var(--wait-tint);
-  stroke: var(--wait);
-  stroke-width: 3;
-}
-
-.choreo-demo .diagram .choreo-placeholder {
-  fill: transparent;
-  stroke-dasharray: 6 4;
-}
-
-.choreo-demo .diagram .choreo-muted-text { fill: var(--muted); }
+.choreo-demo .choreo-topic text { stroke: none; }
+.choreo-demo .choreo-shadow { fill: color-mix(in srgb, var(--text) 13%, transparent); }
+.choreo-demo .choreo-placeholder .iso-node,
+.choreo-demo .choreo-placeholder .choreo-shadow { opacity: .3; }
+.choreo-demo .choreo-placeholder text { fill: var(--muted); }
+.choreo-demo .choreo-topic polygon { stroke: var(--control); stroke-width: 1.5; stroke-linejoin: round; }
+.choreo-demo .choreo-topic-top { fill: color-mix(in srgb, var(--wait) 40%, var(--surface)); }
+.choreo-demo .choreo-topic-front { fill: color-mix(in srgb, var(--wait) 22%, var(--surface)); }
+.choreo-demo .choreo-topic-side { fill: color-mix(in srgb, var(--wait) 55%, var(--surface)); }
+.choreo-demo .choreo-topic-line { stroke: var(--wait); stroke-width: 2; stroke-dasharray: 5 5; }
+.choreo-demo .choreo-held { fill: var(--wait); stroke: var(--surface); stroke-width: 2; }
 .choreo-demo .diagram .choreo-bad-text { fill: var(--bad); }
 .choreo-demo .diagram .choreo-wait-text { fill: var(--wait); }
 

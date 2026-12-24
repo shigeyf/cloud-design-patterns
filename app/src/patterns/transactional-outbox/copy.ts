@@ -22,6 +22,7 @@ export type OutboxText = {
   orders: (orders: readonly string[]) => string;
   outboxRow: (orders: readonly string[]) => string;
   sameTransaction: string;
+  trafficLegend: string;
   relay: string;
   relayRole: string;
   broker: string;
@@ -72,6 +73,7 @@ export const outboxCopy = {
     orders: orders => `注文: ${orders.length > 0 ? orders.join(", ") : "なし"}`,
     outboxRow: orders => `outbox（未送信）: ${orders.length > 0 ? orders.join(", ") : "なし"}`,
     sameTransaction: "同じトランザクション",
+    trafficLegend: "黄: 要求・配送 ／ 緑: コミット応答 ／ 赤: 失敗応答 ／ 紫: 再配送。動きは下のアニメーション設定で切り替えられます。",
     relay: "リレー",
     relayRole: "未送信を読んで送信し、送信済みを記録（例: Azure Functions の Cosmos DB トリガー）",
     broker: "メッセージブローカー",
@@ -164,6 +166,7 @@ export const outboxCopy = {
     orders: orders => `Orders: ${orders.length > 0 ? orders.join(", ") : "none"}`,
     outboxRow: orders => `Outbox (unsent): ${orders.length > 0 ? orders.join(", ") : "none"}`,
     sameTransaction: "Same transaction",
+    trafficLegend: "Yellow: request or delivery / Green: commit response / Red: failure response / Purple: redelivery. Motion can be changed below.",
     relay: "Relay",
     relayRole: "Reads unsent records, publishes them, and records them as sent (for example, an Azure Functions Cosmos DB trigger)",
     broker: "Message broker",

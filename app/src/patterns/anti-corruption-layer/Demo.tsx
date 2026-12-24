@@ -4,69 +4,16 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { useSimulation } from "../../simulation/useSimulation";
+import { AclScene } from "./AclScene";
 import { copy, type AclCopy } from "./copy";
 import {
   aclModel, affectedFeatures, consumers, defaultAclConfig, domainName, evaluateLane, maxFeatures, payloadsFor, phaseAt,
-  type AclConfig, type AclPhase, type LaneOutcome, type LegacyChange, type Payload,
+  type AclConfig, type LegacyChange, type Payload,
 } from "./model";
 import "./demo.css";
 
 const changes: readonly LegacyChange[] = ["stable", "renamed", "status-added"];
 const featureCounts = Array.from({ length: maxFeatures }, (_, index) => index + 1);
-const flowingPhases: readonly AclPhase[] = ["request", "response", "change", "fix"];
-const hop = 480;
-
-function Dot({ track, reverse, delay, tone }: {
-  track: "first" | "second" | "direct"; reverse: boolean; delay: number; tone: "neutral" | "good" | "bad";
-}) {
-  return (
-    <i className={`anti-corruption-layer-dot anti-corruption-layer-dot-${track} anti-corruption-layer-dot-${tone}`}
-      data-reverse={reverse || undefined} style={{ animationDelay: `${delay}ms` }} />
-  );
-}
-
-function Route({ layered, step, outcome, text }: { layered: boolean; step: number; outcome: LaneOutcome; text: AclCopy }) {
-  const phase = phaseAt(step);
-  const flowing = flowingPhases.includes(phase);
-  const reverse = phase !== "request";
-  const tone = phase === "change" ? "bad" : phase === "request" ? "neutral" : "good";
-  const stoppedAtLayer = layered && phase === "change";
-  const layerState = outcome.boundary === "failed" ? "broken" : outcome.boundary === "updated" ? "fixed" : "ok";
-  return (
-    <div className="anti-corruption-layer-flow" data-request-flow={layered ? "primary" : "baseline"}>
-      <div className={`anti-corruption-layer-route${layered ? " anti-corruption-layer-route-layered" : ""}`}>
-        <div className="anti-corruption-layer-node" data-state={outcome.broken > 0 ? "broken" : "ok"}>
-          <strong>{text.newService[0]}</strong>
-          <small>{text.newService[1]}</small>
-          {outcome.broken > 0 && <span className="anti-corruption-layer-badge">{text.newServiceBroken(outcome.broken)}</span>}
-        </div>
-        {layered ? <>
-          <span className="anti-corruption-layer-track anti-corruption-layer-track-first" aria-hidden="true">
-            {flowing && !stoppedAtLayer && <Dot key={`first-${step}`} track="first" reverse={reverse} delay={reverse ? hop : 0} tone={tone} />}
-          </span>
-          <div className="anti-corruption-layer-node anti-corruption-layer-layer" data-state={layerState}>
-            <strong>{text.layer[0]}</strong>
-            <small>{text.layer[1]}</small>
-            {outcome.boundary && <span className="anti-corruption-layer-badge">{text.boundary[outcome.boundary]}</span>}
-          </div>
-          <span className="anti-corruption-layer-track anti-corruption-layer-track-second" aria-hidden="true">
-            {flowing && <Dot key={`second-${step}`} track="second" reverse={reverse} delay={reverse ? 0 : hop} tone={tone} />}
-          </span>
-        </> : (
-          <span className="anti-corruption-layer-track anti-corruption-layer-track-direct" aria-hidden="true">
-            <small className="anti-corruption-layer-track-label">{text.directTrack}</small>
-            {flowing && <Dot key={`direct-${step}`} track="direct" reverse={reverse} delay={0} tone={tone} />}
-          </span>
-        )}
-        <div className="anti-corruption-layer-node">
-          <strong>{text.legacy[0]}</strong>
-          <small>{text.legacy[1]}</small>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Record({ payload, layered, text }: { payload: Payload; layered: boolean; text: AclCopy }) {
   const label = layered ? text.payloads[payload.kind]
     : payload.kind === "legacyRequest" ? text.directPayloads.request : text.directPayloads.response;
@@ -99,7 +46,7 @@ function Lane({ title, note, layered, config, step, text }: {
         <h3>{title}</h3>
         <p className="muted">{note}</p>
       </div>
-      <Route layered={layered} step={step} outcome={outcome} text={text} />
+      <AclScene layered={layered} step={step} outcome={outcome} text={text} />
       <div className="anti-corruption-layer-records">
         {payloads.length > 0
           ? payloads.map(payload => <Record key={payload.kind} payload={payload} layered={layered} text={text} />)
@@ -130,7 +77,7 @@ function Lane({ title, note, layered, config, step, text }: {
 
 export function AntiCorruptionLayerDemo({ language }: { language: Language }) {
   const text = copy[language];
-  const { config, current, configure, controls } = useSimulation(aclModel, defaultAclConfig);
+  const { config, current, configure, controls } = useSimulation(aclModel, defaultAclConfig, 1400);
   const phase = phaseAt(current.step);
   const observation = text.outcome(phase, config.change, affectedFeatures(config).length);
   return (
@@ -158,6 +105,7 @@ export function AntiCorruptionLayerDemo({ language }: { language: Language }) {
         <p className="muted anti-corruption-layer-wide">{text.instructions}</p>
       </Card>
       <PlaybackControls {...controls} language={language} summary={`${text.phaseSummary[phase]} ${observation}`} />
+      <p className="muted anti-corruption-layer-legend">{text.sceneLegend}</p>
       <div className="comparison">
         <Lane title={text.without} note={text.withoutNote} layered={false} config={config} step={current.step} text={text} />
         <Lane title={text.withLayer} note={text.withNote} layered config={config} step={current.step} text={text} />

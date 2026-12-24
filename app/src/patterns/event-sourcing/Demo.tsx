@@ -3,12 +3,12 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
-import { RequestBatch } from "../../simulation/RequestBatch";
 import { SettingsForm } from "../../simulation/SettingsForm";
 import { useSimulation } from "../../simulation/useSimulation";
 import { eventSourcingCopy, type EventSourcingText } from "./copy";
-import { defaultEventSourcingConfig, eventSourcingModel, replayedCount, scripts } from "./model";
+import { defaultEventSourcingConfig, eventSourcingModel, scripts } from "./model";
 import type { EventSourcingState, Scenario } from "./model";
+import { EventScene } from "./EventScene";
 import "./demo.css";
 
 const scenarios = Object.keys(scripts) as Scenario[];
@@ -31,24 +31,26 @@ function Metric({ label, value, tone }: { label: string; value: string; tone: "g
 }
 
 function OverwriteLane({ state, text }: { state: EventSourcingState; text: EventSourcingText }) {
-  const { step, last, balance, asked } = state;
+  const { last, balance, asked } = state;
   const question = last !== null && (last.operation.kind === "asOf" || last.operation.kind === "rebuild");
   return (
     <Card as="section" className="panel lane es-lane" aria-label={text.overwrite}>
       <h3>{text.overwrite}</h3>
       <p className="muted">{text.overwriteHint}</p>
-      <div className="es-flow" data-request-flow="baseline">
-        <Node title={text.client} role={text.clientRole} />
-        <RequestBatch key={`in-${step}`} batches={[{ count: last ? 1 : 0, tone: question ? "good" : "wait" }]} />
+      <div className="es-flow">
+        <EventScene state={state} sourced={false} />
+        <div className="es-scene-labels"><strong>{text.client}</strong><strong>{text.row}</strong><strong>{text.noHistory}</strong></div>
         <small className="es-call">{last ? text.operation(last.operation) : "—"}</small>
-        <Node title={text.row} role={text.rowRole} touched={last?.overwrite.kind === "updated"}>
-          <ul>
-            <li>{text.balance(balance)}</li>
-            {last?.overwrite.kind === "updated" && <li className="bad">{text.previous(last.overwrite.before)}</li>}
-          </ul>
-        </Node>
-        <RequestBatch key={`out-${step}`} stage={1} batches={[{ count: question ? 1 : 0, tone: "bad" }]} />
-        <Node title={text.noHistory} role={text.noHistoryRole} absent />
+        <div className="es-details">
+          <Node title={text.client} role={text.clientRole} />
+          <Node title={text.row} role={text.rowRole} touched={last?.overwrite.kind === "updated"}>
+            <ul>
+              <li>{text.balance(balance)}</li>
+              {last?.overwrite.kind === "updated" && <li className="bad">{text.previous(last.overwrite.before)}</li>}
+            </ul>
+          </Node>
+          <Node title={text.noHistory} role={text.noHistoryRole} absent />
+        </div>
       </div>
       <p className={last ? (question ? "bad" : "muted") : "muted"}>
         {last ? <><strong>{text.operation(last.operation)}</strong>: {text.overwriteResult(last.overwrite, last.operation)}</> : text.idle}
@@ -63,7 +65,7 @@ function OverwriteLane({ state, text }: { state: EventSourcingState; text: Event
 }
 
 function SourcedLane({ state, text }: { state: EventSourcingState; text: EventSourcingText }) {
-  const { step, last, events, snapshots, asked, replayed } = state;
+  const { last, events, snapshots, asked, replayed } = state;
   const outcome = last?.sourced;
   const replay = outcome ? outcome.replay : null;
   const appended = outcome?.kind === "appended" ? outcome.event.seq : null;
@@ -72,31 +74,33 @@ function SourcedLane({ state, text }: { state: EventSourcingState; text: EventSo
     <Card as="section" className="panel lane es-lane" aria-label={text.sourced}>
       <h3>{text.sourced}</h3>
       <p className="muted">{text.sourcedHint}</p>
-      <div className="es-flow" data-request-flow="primary">
-        <Node title={text.client} role={text.clientRole} />
-        <RequestBatch key={`in-${step}`} batches={[{ count: last ? 1 : 0, tone: outcome && outcome.kind !== "appended" ? "good" : "wait" }]} />
+      <div className="es-flow">
+        <EventScene state={state} sourced />
+        <div className="es-scene-labels"><strong>{text.client}</strong><strong>{text.log}</strong><strong>{text.derived}</strong></div>
         <small className="es-call">{last ? text.operation(last.operation) : "—"}</small>
-        <Node title={text.log} role={text.logRole} touched={appended !== null}>
-          {events.length === 0 ? <p className="muted">{text.emptyLog}</p> : (
-            <ol className="es-log">
-              {events.flatMap(event => {
-                const replayed = replay !== null && event.seq > replay.from && event.seq <= replay.to;
-                const snapshot = snapshots.find(item => item.seq === event.seq);
-                return [
-                  <li key={event.seq} className={event.seq === appended ? "es-new" : replayed ? "es-replayed" : undefined}>
-                    {text.event(event)}
-                  </li>,
-                  ...(snapshot ? [<li key={`snapshot-${event.seq}`} className="es-snapshot">{text.snapshot(snapshot.seq, snapshot.balance)}</li>] : []),
-                ];
-              })}
-            </ol>
-          )}
-        </Node>
-        <RequestBatch key={`replay-${step}`} stage={1} batches={[{ count: replay ? Math.min(replayedCount(replay), 8) : 0, tone: "good" }]} />
-        <small className="es-call">{text.replayRange(replay)}</small>
-        <Node title={text.derived} role={text.derivedRole} touched={outcome !== undefined}>
-          <ul><li>{text.derivedValue(outcome, balance)}</li></ul>
-        </Node>
+        <div className="es-details">
+          <Node title={text.client} role={text.clientRole} />
+          <Node title={text.log} role={text.logRole} touched={appended !== null}>
+            {events.length === 0 ? <p className="muted">{text.emptyLog}</p> : (
+              <ol className="es-log">
+                {events.flatMap(event => {
+                  const replayed = replay !== null && event.seq > replay.from && event.seq <= replay.to;
+                  const snapshot = snapshots.find(item => item.seq === event.seq);
+                  return [
+                    <li key={event.seq} className={event.seq === appended ? "es-new" : replayed ? "es-replayed" : undefined}>
+                      {text.event(event)}
+                    </li>,
+                    ...(snapshot ? [<li key={`snapshot-${event.seq}`} className="es-snapshot">{text.snapshot(snapshot.seq, snapshot.balance)}</li>] : []),
+                  ];
+                })}
+              </ol>
+            )}
+          </Node>
+          <small className="es-call">{text.replayRange(replay)}</small>
+          <Node title={text.derived} role={text.derivedRole} touched={outcome !== undefined}>
+            <ul><li>{text.derivedValue(outcome, balance)}</li></ul>
+          </Node>
+        </div>
       </div>
       <p className={outcome ? "good" : "muted"}>
         {last && outcome ? <><strong>{text.operation(last.operation)}</strong>: {text.sourcedResult(outcome)}</> : text.idle}
@@ -112,7 +116,7 @@ function SourcedLane({ state, text }: { state: EventSourcingState; text: EventSo
 
 export function EventSourcingDemo({ language }: { language: Language; reducedMotion: boolean }) {
   const text = eventSourcingCopy[language];
-  const { config, current, configure, controls } = useSimulation(eventSourcingModel, defaultEventSourcingConfig, 2200);
+  const { config, current, configure, controls } = useSimulation(eventSourcingModel, defaultEventSourcingConfig, 3600);
 
   return (
     <div className="demo es-demo">
@@ -132,6 +136,7 @@ export function EventSourcingDemo({ language }: { language: Language; reducedMot
       <SettingsForm fields={[{ ...snapshotField, label: text.snapshotEvery }]} applied={config} defaults={defaultEventSourcingConfig}
         language={language} onApply={({ snapshotEvery }) => configure({ ...config, snapshotEvery })} />
       <PlaybackControls {...controls} language={language} summary={text.summary(current)} />
+      <p className="muted es-legend">{text.sceneLegend}</p>
       <Card className="panel">
         <h3>{text.scriptTitle}</h3>
         <p className="muted">{text.scriptHelp(config.snapshotEvery)}</p>

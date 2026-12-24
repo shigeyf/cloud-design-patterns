@@ -1,97 +1,120 @@
-import { FlowParticles } from "../../simulation/FlowParticles";
+import { IsometricNode } from "../../simulation/IsometricNode";
 import type { GeodeCopy } from "./copy";
-import { regions, requestsPerRegion } from "./model";
-import type { Backend, GeodeConfig, Lane } from "./model";
+import { convergenceStep, writeStep } from "./model";
+import type { GeodeConfig, Lane } from "./model";
 
-const tops = [4, 66, 128, 190] as const;
-const rowHeight = 56;
-const center = (index: number) => tops[index] + rowHeight / 2;
-const middle = 125;
-const userWidth = 106;
-const userEdge = userWidth + 2;
-const nodeX = 250;
-const nodeWidth = 148;
+type Point = readonly [number, number];
+type DiagramProps = { lane: Lane; step: number; config: GeodeConfig; text: GeodeCopy; reducedMotion: boolean };
 
-type DiagramProps = { lane: Lane; step: number; config: GeodeConfig; text: GeodeCopy };
+const rows = [80, 200, 320, 440] as const;
+const userX = 52;
+const backendX = 480;
+const routerY = 260;
+const pathFor = (points: readonly Point[]) => points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
 
-function Users({ lane, text }: { lane: Lane; text: GeodeCopy }) {
+function Packet({ points, kind, failed, reducedMotion }: {
+  points: readonly Point[];
+  kind: "request" | "response" | "replication";
+  failed?: boolean;
+  reducedMotion: boolean;
+}) {
+  const path = pathFor(points);
+  // A stationary marker keeps the active route legible when motion is disabled.
+  const middle = points[Math.floor(points.length / 2)];
+  return (
+    <g className={`geo-packet geo-packet-${kind}${failed ? " geo-packet-failed" : ""}`}
+      data-packet={kind} data-outcome={failed ? "failed" : "success"}
+      transform={reducedMotion ? `translate(${middle[0]} ${middle[1]})` : undefined}>
+      {!reducedMotion && <animateMotion path={path} dur="1.1s" repeatCount="indefinite" />}
+      <circle r={kind === "replication" ? 5 : 6} />
+      {kind === "response" && <path d={failed ? "M-2.5-2.5l5 5m0-5-5 5" : "M-3 0l2 2 4-4"} />}
+      {kind === "replication" && <path d="M-2 0h4m-2-2v4" />}
+    </g>
+  );
+}
+
+function Scene({ lane, step, config, text, reducedMotion, multi }: DiagramProps & { multi: boolean }) {
   const started = lane.history.length > 0;
-  return lane.users.map((user, index) => (
-    <g key={index}>
-      <rect className="diagram-node" x="2" y={tops[index]} width={userWidth} height={rowHeight} rx="8" />
-      <text className="geo-title" x="8" y={tops[index] + 18}>{text.regions[index]}</text>
-      <text className="diagram-caption" x="8" y={tops[index] + 34}>
-        {started ? text.targetText(user.target === null ? null : text.regions[lane.backends[user.target].region]) : "—"}
-      </text>
-      <text className={`diagram-caption ${!started ? "" : user.latency === null ? "geo-bad" : "geo-strong"}`} x="8" y={tops[index] + 50}>
-        {started ? text.latencyText(user.latency) : "—"}
-      </text>
-    </g>
-  ));
-}
-
-function backendStatus(backend: Backend) {
-  return backend.down ? "down" : "up";
-}
-
-function Particles({ lane, step, points }: { lane: Lane; step: number; points: (user: number, target: number | null) => [number, number][] }) {
+  const backendRows = multi ? rows : [routerY];
+  const routes = lane.users.map((user, index): Point[] => {
+    const targetY = user.target === null ? routerY : backendRows[user.target];
+    return multi
+      ? user.target === null
+        ? [[94, rows[index] - 5], [225, routerY - 5]]
+        : [[94, rows[index] - 5], [225, routerY - 5], [305, routerY - 5], [438, targetY - 5]]
+      : [[94, rows[index] - 5], [215, routerY - 5], [438, routerY - 5]];
+  });
+  const winningWrite = lane.writes.at(-1);
+  const replication = multi && config.scenario === "writes" && step >= writeStep && step < convergenceStep(config) && winningWrite
+    ? lane.backends.flatMap((backend, index) => backend.value === winningWrite.value ? [] : [{
+      target: index,
+      points: [[530, rows[winningWrite.backend] - 5], [548, rows[winningWrite.backend] - 5], [548, rows[index] - 5], [530, rows[index] - 5]] as Point[],
+    }])
+    : [];
   return (
-    <g key={step}>
-      {lane.history.length > 0 && lane.users.map((user, index) => (
-        <FlowParticles key={index} count={requestsPerRegion} tone={user.latency === null ? "bad" : "good"} points={points(index, user.target)} />
-      ))}
-    </g>
-  );
-}
-
-export function SingleDiagram({ lane, step, config, text }: DiagramProps) {
-  const backend = lane.backends[0];
-  const status = backendStatus(backend);
-  return (
-    <svg className="diagram geo-diagram" viewBox="0 0 400 250" aria-hidden="true" data-request-flow="baseline">
-      <Users lane={lane} text={text} />
-      {tops.map((_, index) => <path key={index} className="route" d={`M${userEdge} ${center(index)} H200 V${middle}`} />)}
-      <path className="route" d={`M200 ${middle} H${nodeX} M${nodeX - 8} ${middle - 6} L${nodeX} ${middle} L${nodeX - 8} ${middle + 6}`} />
-      <rect className={`diagram-node geo-${status}`} x={nodeX} y="60" width={nodeWidth} height="130" rx="8" />
-      <text className="geo-title" x={nodeX + 8} y="86">{text.regions[backend.region]}</text>
-      <text className="diagram-caption" x={nodeX + 8} y="108">{text.statuses[status]}</text>
-      <text className="diagram-caption" x={nodeX + 8} y="130">{text.requestsText(backend.requests)}</text>
-      {config.scenario === "writes" && <text className="diagram-caption geo-strong" x={nodeX + 8} y="152">{text.valueText(text.valueNames[backend.value])}</text>}
-      <Particles lane={lane} step={step} points={user => [[userEdge, center(user)], [200, center(user)], [200, middle], [nodeX, middle]]} />
-    </svg>
-  );
-}
-
-export function GeodesDiagram({ lane, step, config, text }: DiagramProps) {
-  return (
-    <svg className="diagram geo-diagram" viewBox="0 0 400 250" aria-hidden="true" data-request-flow="primary">
-      <Users lane={lane} text={text} />
-      {tops.map((_, index) => <path key={index} className="route" d={`M${userEdge} ${center(index)} H118 V${middle} H130`} />)}
-      <rect className="diagram-node" x="130" y="75" width="76" height="100" rx="8" />
-      <text className="geo-title" x="168" y="100" textAnchor="middle">{text.router[0]}</text>
-      <text className="diagram-caption" x="168" y="117" textAnchor="middle">{text.router[1]}</text>
-      {regions.map((_, index) => {
-        const backend = lane.backends[index];
-        const status = backend ? backendStatus(backend) : "off";
-        return (
+    <>
+      <svg className="diagram geo-diagram" viewBox="0 0 560 505" aria-hidden="true"
+        data-request-flow={multi ? "primary" : "baseline"}>
+        {routes.map((points, index) => (
+          <path key={index} className={`geo-route${started && lane.users[index].latency === null ? " geo-route-failed" : ""}`}
+            d={pathFor(points)} data-route-user={index} data-route-target={started ? lane.users[index].target ?? "none" : "pending"} />
+        ))}
+        {multi && !started && lane.backends.map((_, index) => (
+          <path key={index} className="geo-route geo-route-idle" d={pathFor([[305, routerY - 5], [438, rows[index] - 5]])} />
+        ))}
+        {replication.map(({ target, points }) => (
+          <path key={target} className="geo-replication-route" data-replication-target={target} d={pathFor(points)} />
+        ))}
+        {rows.map((y, index) => (
           <g key={index}>
-            <path className={`route${status === "up" ? "" : " geo-route-off"}`}
-              d={`M206 ${middle} H228 V${center(index)} H${nodeX - 8} M${nodeX - 8} ${center(index) - 6} L${nodeX} ${center(index)} L${nodeX - 8} ${center(index) + 6}`} />
-            <rect className={`diagram-node geo-${status}`} x={nodeX} y={tops[index]} width={nodeWidth} height={rowHeight} rx="8" />
-            <text className="geo-title" x={nodeX + 8} y={tops[index] + 18}>{text.regions[index]}</text>
-            <text className="diagram-caption" x={nodeX + 8} y={tops[index] + 34}>{text.statuses[status]}</text>
-            {backend && (
-              <text className="diagram-caption geo-strong" x={nodeX + 8} y={tops[index] + 50}>
-                {config.scenario === "writes" ? text.valueText(text.valueNames[backend.value]) : text.requestsText(backend.requests)}
-              </text>
-            )}
+            <IsometricNode x={userX} y={y} kind="caller" scale={1.05} />
+            <text className="geo-device-label" x={userX} y={y + 36} textAnchor="middle">{text.regions[index]}</text>
+            <text className="geo-device-detail" x={userX} y={y + 52} textAnchor="middle">
+              {started ? text.latencyText(lane.users[index].latency) : text.users}
+            </text>
           </g>
-        );
-      })}
-      <Particles lane={lane} step={step}
-        points={(user, target) => target === null
-          ? [[userEdge, center(user)], [118, center(user)], [118, middle], [130, middle]]
-          : [[userEdge, center(user)], [118, middle], [228, center(target)], [nodeX, center(target)]]} />
-    </svg>
+        ))}
+        {multi && <>
+          <IsometricNode x={265} y={routerY} kind="gateway" scale={1.1} />
+          <text className="geo-device-label" x="265" y={routerY + 36} textAnchor="middle">{text.router[0]}</text>
+          <text className="geo-device-detail" x="265" y={routerY + 52} textAnchor="middle">{text.router[1]}</text>
+        </>}
+        {lane.backends.map((backend, index) => {
+          const y = backendRows[index];
+          return (
+            <g key={index} data-backend={index} data-status={backend.down ? "down" : "up"} data-value={backend.value}>
+              <IsometricNode x={backendX} y={y} kind="server" scale={1.2} state={backend.down ? "bad" : "good"} />
+              <text className="geo-device-label" x={backendX} y={y + 38} textAnchor="middle">{text.regions[backend.region]}</text>
+              <text className={`geo-device-detail${backend.down ? " geo-bad" : ""}`} x={backendX} y={y + 54} textAnchor="middle">
+                {backend.down ? text.statuses.down : config.scenario === "writes"
+                  ? text.valueText(text.valueNames[backend.value]) : text.requestsText(backend.requests)}
+              </text>
+            </g>
+          );
+        })}
+        {started && <g key={step}>
+          {routes.map((points, index) => (
+            <g key={index} data-user-packets={index} data-target={lane.users[index].target ?? "none"}>
+              <Packet points={points} kind="request" reducedMotion={reducedMotion} />
+              <Packet points={[...points].reverse()} kind="response" failed={lane.users[index].latency === null} reducedMotion={reducedMotion} />
+            </g>
+          ))}
+          {replication.map(({ target, points }) => <Packet key={target} points={points} kind="replication" reducedMotion={reducedMotion} />)}
+        </g>}
+      </svg>
+      <p className="geo-legend">
+        <span><i className="geo-legend-request" />{text.packetLegend[0]}</span>
+        <span><i className="geo-legend-response" />{text.packetLegend[1]}</span>
+        {multi && config.scenario === "writes" && <span><i className="geo-legend-replication" />{text.packetLegend[2]}</span>}
+      </p>
+    </>
   );
+}
+
+export function SingleDiagram(props: DiagramProps) {
+  return <Scene {...props} multi={false} />;
+}
+
+export function GeodesDiagram(props: DiagramProps) {
+  return <Scene {...props} multi />;
 }

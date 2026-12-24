@@ -1,7 +1,12 @@
-.cc-demo .diagram .cc-message { fill: var(--wait); stroke: none; }
-.cc-demo .diagram .cc-message.cc-retry { fill: var(--bad); }
-.cc-demo .diagram .cc-consumer.cc-busy { fill: color-mix(in srgb, var(--wait) 18%, var(--surface)); }
-.cc-demo .diagram .cc-consumer.cc-down { fill: color-mix(in srgb, var(--bad) 15%, var(--surface)); }
+.cc-demo .cc-routes { fill: none; stroke: var(--control); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cc-demo .cc-output-route { stroke: var(--good); }
+.cc-demo .cc-output-end { fill: var(--good); stroke: var(--good); }
+.cc-demo .cc-queue { --iso-material: light-dark(#c9965f, #d5ab7c); }
+.cc-demo .cc-slot { fill: color-mix(in srgb, var(--iso-material) 45%, transparent); stroke: color-mix(in srgb, var(--iso-material) 70%, #192536); stroke-width: .5; }
+.cc-demo .cc-queued-message { --iso-material: light-dark(#f5cd79, #eac578); }
+.cc-demo .cc-queued-message.cc-redelivery { --iso-material: light-dark(#d66c76, #eb9a9d); }
+.cc-demo .diagram .cc-worker-label { font-size: 10px; }
+.cc-demo .diagram .particle { r: 5px; }
 
 .cc-demo .metrics {
   grid-template-columns: repeat(2, minmax(0, 1fr));

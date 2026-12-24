@@ -4,12 +4,13 @@ import type { GeodeCopy } from "./copy";
 import { GeodesDiagram, SingleDiagram } from "./Diagrams";
 import type { GeodeConfig, Lane as LaneState, LaneKind } from "./model";
 
-export function Lane({ kind, lane, step, config, text }: {
+export function Lane({ kind, lane, step, config, text, reducedMotion }: {
   kind: LaneKind;
   lane: LaneState;
   step: number;
   config: GeodeConfig;
   text: GeodeCopy;
+  reducedMotion: boolean;
 }) {
   const [title, description] = text.lanes[kind];
   const Diagram = kind === "single" ? SingleDiagram : GeodesDiagram;
@@ -18,7 +19,7 @@ export function Lane({ kind, lane, step, config, text }: {
     <Card as="section" className="panel lane geo-lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">{description}</p>
-      <Diagram lane={lane} step={step} config={config} text={text} />
+      <Diagram lane={lane} step={step} config={config} text={text} reducedMotion={reducedMotion} />
       <ul className="geo-lines" role="list">
         {lane.history.length > 0 && lane.users.map((user, index) => (
           <li key={index}>

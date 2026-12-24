@@ -26,6 +26,9 @@ export type BffCopy = {
   bffHint: string;
   clients: Record<ClientId, string>;
   clientList: string;
+  sceneMobile: string;
+  sceneServices: string;
+  sceneFlow: string;
   sharedBackend: string;
   sharedBackendHint: string;
   bffNames: Record<ClientId, string>;
@@ -62,6 +65,9 @@ export const bffCopy = {
     bffHint: "Web 向けとモバイル向けで、レスポンスと変更を分ける",
     clients: { web: "Web ブラウザー", mobile: "モバイルアプリ" },
     clientList: "クライアント",
+    sceneMobile: "モバイル",
+    sceneServices: "業務サービス",
+    sceneFlow: "黄：要求 →　緑：応答 ←　赤：形式の不一致",
     sharedBackend: "汎用バックエンド",
     sharedBackendHint: "全クライアント共通の API",
     bffNames: { web: "Web 向け BFF", mobile: "モバイル向け BFF" },
@@ -77,14 +83,14 @@ export const bffCopy = {
     failedResponse: "✕ 失敗：想定外の形式",
     meterLabel: (sent, used) => `受信 ${sent} 単位のうち、使用 ${used} 単位`,
     contract: version => `レビュー形式 v${version}`,
-    legend: "球の色",
+    legend: "状態の色",
     notStarted: "まだ開始していません。",
     observation: "観察",
     scenarios: {
       needs: {
         name: "クライアントごとに必要なデータが違う",
         description: "Web は商品ページの全情報（12 単位）を必要とし、モバイルは概要（2 単位）だけで足ります。同じ条件でそれぞれ1回ずつ要求します。",
-        legend: [["good", "要求"]],
+        legend: [["good", "正常な応答"]],
         metrics: ["Web が受信した量（単位）", "モバイルが受信した量（単位）", "モバイルで使われなかった量（単位）"],
         start: "「1ステップ」を押すと、Web、モバイルの順に1回ずつ要求します。",
         progress: "汎用バックエンドは、Web に必要な量をモバイルにも返します。BFF は、クライアントごとに必要な量を返します。",
@@ -94,7 +100,7 @@ export const bffCopy = {
       "slow-network": {
         name: "低速なモバイル回線",
         description: "モバイルが低速な回線で3画面を続けて開きます。必要な量は 2・4・2 単位で、回線は 1 仮想秒あたり 2 単位とします。",
-        legend: [["good", "モバイルの要求"]],
+        legend: [["good", "正常な応答"]],
         metrics: ["モバイルが受信した量（単位）", "モバイルの待ち時間（仮想秒）", "モバイルで使われなかった量（単位）"],
         start: "「1ステップ」を押すと、モバイルが画面を1つずつ開きます。",
         progress: "使わないデータも回線を通るため、画面を開くたびに待ち時間が積み重なります。",
@@ -104,7 +110,7 @@ export const bffCopy = {
       "web-change": {
         name: "Web 向けの変更",
         description: "Web チームがレビューの返却形式を変更します（v1 → v2）。更新していないモバイルアプリは v1 のまま動いています。",
-        legend: [["wait", "変更作業"], ["good", "要求"], ["bad", "失敗した要求"]],
+        legend: [["wait", "変更作業"], ["good", "正常な応答"], ["bad", "形式の不一致"]],
         metrics: ["調整が必要なチーム", "形式が変わったクライアント", "失敗したモバイル要求"],
         start: "「1ステップ」を押すと、変更の依頼、リリース、Web の要求、モバイルの要求の順に進みます。",
         progress: "共通のバックエンドを変えると、変更は全クライアントに及びます。BFF なら、変更を Web 向けだけに閉じ込められます。",
@@ -132,6 +138,9 @@ export const bffCopy = {
     bffHint: "Separates responses and changes for web and mobile",
     clients: { web: "Web browser", mobile: "Mobile app" },
     clientList: "Clients",
+    sceneMobile: "Mobile",
+    sceneServices: "Services",
+    sceneFlow: "Yellow: request →  Green: response ←  Red: format mismatch",
     sharedBackend: "General-purpose backend",
     sharedBackendHint: "One API for every client",
     bffNames: { web: "Web BFF", mobile: "Mobile BFF" },
@@ -147,14 +156,14 @@ export const bffCopy = {
     failedResponse: "✕ Failed: unexpected format",
     meterLabel: (sent, used) => `${used} of ${sent} received units used`,
     contract: version => `Reviews format v${version}`,
-    legend: "Dot colors",
+    legend: "State colors",
     notStarted: "Not started.",
     observation: "Observation",
     scenarios: {
       needs: {
         name: "Clients need different data",
         description: "Web needs the full product page (12 units); mobile needs only a summary (2 units). Each client makes one request under the same conditions.",
-        legend: [["good", "Request"]],
+        legend: [["good", "Successful response"]],
         metrics: ["Received by web (units)", "Received by mobile (units)", "Unused by mobile (units)"],
         start: "Select “Next step” to send one request from web, then one from mobile.",
         progress: "The general-purpose backend returns what web needs to mobile as well. Each BFF returns what its own client needs.",
@@ -164,7 +173,7 @@ export const bffCopy = {
       "slow-network": {
         name: "Mobile on a slow network",
         description: "Mobile opens three screens in a row over a slow link. It needs 2, 4, and 2 units, and the link carries 2 units per virtual second.",
-        legend: [["good", "Mobile request"]],
+        legend: [["good", "Successful response"]],
         metrics: ["Received by mobile (units)", "Mobile waiting time (virtual s)", "Unused by mobile (units)"],
         start: "Select “Next step” to open one mobile screen at a time.",
         progress: "Unused data still crosses the link, so the waiting time adds up with every screen.",
@@ -174,7 +183,7 @@ export const bffCopy = {
       "web-change": {
         name: "A web-only change",
         description: "The web team changes the reviews format (v1 to v2). The mobile app has not been updated and still expects v1.",
-        legend: [["wait", "Change work"], ["good", "Request"], ["bad", "Failed request"]],
+        legend: [["wait", "Change work"], ["good", "Successful response"], ["bad", "Format mismatch"]],
         metrics: ["Teams to coordinate", "Clients whose format changed", "Failed mobile requests"],
         start: "Select “Next step” to go through the change request, release, a web request, and a mobile request.",
         progress: "Changing a shared backend reaches every client. With BFFs, the change stays within the web side.",

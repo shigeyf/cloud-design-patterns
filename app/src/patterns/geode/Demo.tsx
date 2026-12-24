@@ -18,7 +18,7 @@ const fields = [
   { key: "lag", min: 1, max: 3 },
 ] as const satisfies readonly Omit<NumberField<"geodes" | "duration" | "lag">, "label">[];
 
-export function GeodeDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function GeodeDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const { config, current, configure, controls } = useSimulation(geodeModel, defaultGeodeConfig);
   const text = geodeCopy[language];
   const observation = text.observations[observe(current, config)](current, config);
@@ -52,7 +52,7 @@ export function GeodeDemo({ language }: { language: Language; reducedMotion: boo
       )}
       <div className="comparison">
         {laneKinds.map(kind => (
-          <Lane key={kind} kind={kind} lane={current[kind]} step={current.step} config={config} text={text} />
+          <Lane key={kind} kind={kind} lane={current[kind]} step={current.step} config={config} text={text} reducedMotion={reducedMotion} />
         ))}
       </div>
       <Card as="section" className="panel observation">

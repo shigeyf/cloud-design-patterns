@@ -28,6 +28,7 @@ export type OffloadCopy = {
   missing: string;
   noGateway: string;
   legend: string;
+  routeHint: string;
   serviceList: string;
   notStarted: string;
   observation: string;
@@ -69,6 +70,7 @@ export const offloadCopy = {
     missing: "✕ 認証 未実装",
     noGateway: "ゲートウェイなし：要求はそのままサービスへ",
     legend: "球の色",
+    routeHint: "実線：要求・更新　／　点線：応答（✓ 成功、× 拒否）",
     serviceList: "サービス",
     notStarted: "まだ開始していません。",
     observation: "観察",
@@ -145,6 +147,7 @@ export const offloadCopy = {
     missing: "✕ Authentication missing",
     noGateway: "No gateway: requests go straight to the services",
     legend: "Dot colors",
+    routeHint: "Solid: request or renewal · dashed: response (✓ success, × rejected)",
     serviceList: "Services",
     notStarted: "Not started yet.",
     observation: "Observation",

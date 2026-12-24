@@ -27,7 +27,7 @@ function summary(text: AmbassadorCopy, { call, direct, ambassador }: CallRecord)
   return text.announcement(call, describe(direct), text.announceGuarded(describe(ambassador), ambassador.attempts.length));
 }
 
-export function AmbassadorDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function AmbassadorDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = copy[language];
   const { config, current, configure, controls } = useSimulation(ambassadorModel, defaultAmbassadorConfig, playbackInterval);
   const last = current.calls.at(-1);
@@ -58,8 +58,8 @@ export function AmbassadorDemo({ language }: { language: Language; reducedMotion
       </Card>
       <PlaybackControls {...controls} language={language} summary={last ? summary(text, last) : text.idle} />
       <div className="comparison">
-        <AmbassadorLane lane="direct" calls={current.calls} step={current.step} text={text} />
-        <AmbassadorLane lane="ambassador" calls={current.calls} step={current.step} text={text} />
+        <AmbassadorLane lane="direct" calls={current.calls} step={current.step} text={text} reducedMotion={reducedMotion} />
+        <AmbassadorLane lane="ambassador" calls={current.calls} step={current.step} text={text} reducedMotion={reducedMotion} />
       </div>
       <Card as="section" className="panel observation">
         <h3>{text.observation}</h3>

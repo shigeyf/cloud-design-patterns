@@ -7,32 +7,14 @@ import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { useSimulation } from "../../simulation/useSimulation";
 import { caption, copy, type EdgeCopy } from "./copy";
 import { defaultSettings, edgeModel, outages, replay, scenarios } from "./model";
-import type { EdgeEvent, EdgeState, Lane } from "./model";
+import type { EdgeState, Lane } from "./model";
+import { EdgeScene } from "./EdgeScene";
 import "./demo.css";
 
-type Tone = "good" | "bad" | "wait";
 type LaneName = "without" | "with";
 
-/** The hop is only used when the device actually talks to the cloud (or tries to). */
-function hopTone(event: EdgeEvent | null, name: LaneName): Tone | undefined {
-  switch (event) {
-    case "online": case "up": case "sync": return "good";
-    case "down": return "bad";
-    case "reboot": case "work": return name === "without" ? "bad" : undefined;
-    default: return undefined;
-  }
-}
-
-function Hop({ tone, down, step }: { tone?: Tone; down: boolean; step: number }) {
-  return (
-    <span className={`ewc-hop${down ? " down" : ""}${tone ? ` active ${tone}` : ""}`} aria-hidden="true">
-      {tone && <i key={step} className={`ewc-chip ${tone}`} />}
-    </span>
-  );
-}
-
-function LaneCard({ name, title, hint, states, step, text }: {
-  name: LaneName; title: string; hint: string; states: readonly EdgeState[]; step: number; text: EdgeCopy;
+function LaneCard({ name, title, hint, states, step, text, reducedMotion }: {
+  name: LaneName; title: string; hint: string; states: readonly EdgeState[]; step: number; text: EdgeCopy; reducedMotion: boolean;
 }) {
   const { last, ...lanes } = states[step];
   const lane: Lane = lanes[name];
@@ -43,13 +25,15 @@ function LaneCard({ name, title, hint, states, step, text }: {
       <h3>{title}</h3>
       <p>{hint}</p>
       <div className="ewc-flow" data-request-flow={name === "with" ? "primary" : "baseline"}>
+        <EdgeScene lane={lane} name={name} event={last} step={step} reducedMotion={reducedMotion} />
+        <div className="ewc-scene-labels" aria-hidden="true"><strong>{text.cloud}</strong><strong>{text.edge}</strong></div>
+        <div className="ewc-details">
         <div className="ewc-node">
           <strong>{text.cloud}</strong>
           <small>{text.cloudRole}</small>
           <span>{text.desired}: <code>{text.config(lane.cloud)}</code></span>
           {name === "with" && <span>{text.reportedLabel}: <code>{lane.reported === null ? text.none : `v${lane.reported}`}</code></span>}
         </div>
-        <Hop tone={hopTone(last, name)} down={!lane.link} step={step} />
         <div className={`ewc-node ewc-edge ewc-${name}`}>
           <strong>{text.edge}</strong>
           <small>{text.edgeRole}</small>
@@ -58,6 +42,7 @@ function LaneCard({ name, title, hint, states, step, text }: {
           <span>{text.inUse}: <code>{lane.applied === null ? text.none : text.config(lane.applied)}</code></span>
           {staleConfig && <small className="wait">{text.stale}</small>}
           {name === "with" && <span>{text.localCopy}: <b>{lane.localCopy ? text.localCopyYes : text.localCopyNo}</b></span>}
+        </div>
         </div>
       </div>
       <p className="ewc-caption">{last ? caption(text, last, name, lane) : text.ready}</p>
@@ -74,7 +59,7 @@ function LaneCard({ name, title, hint, states, step, text }: {
   );
 }
 
-export function EdgeConfigDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function EdgeConfigDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = copy[language];
   const { config, current, configure, controls } = useSimulation(edgeModel, defaultSettings, 1600);
   const states = useMemo(() => replay(config, current.step), [config, current.step]);
@@ -101,11 +86,12 @@ export function EdgeConfigDemo({ language }: { language: Language; reducedMotion
           </div>
         </div>
         <p className="muted">{text.scenarios[config.scenario][1]}</p>
+        <p className="muted">{text.routeGuide}</p>
       </Card>
       <PlaybackControls {...controls} language={language} summary={summary} />
       <div className="comparison">
-        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} text={text} />
-        <LaneCard name="with" title={text.withPattern} hint={text.withHint} states={states} step={current.step} text={text} />
+        <LaneCard name="without" title={text.without} hint={text.withoutHint} states={states} step={current.step} text={text} reducedMotion={reducedMotion} />
+        <LaneCard name="with" title={text.withPattern} hint={text.withHint} states={states} step={current.step} text={text} reducedMotion={reducedMotion} />
       </div>
       <Card as="section" className="panel observation">
         <h3>{text.observationTitle}</h3>

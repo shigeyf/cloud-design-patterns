@@ -1,38 +1,35 @@
-.bridge-demo .diagram text { font-size: 13px; }
-.bridge-demo .diagram .diagram-caption { font-size: 12px; }
-
-.bridge-demo .diagram .bridge-box {
-  fill: var(--good-tint);
-  stroke: var(--good);
-  stroke-width: 3;
-}
-
-.bridge-demo .diagram .bridge-down {
-  fill: color-mix(in srgb, var(--bad) 22%, var(--surface));
-  stroke: var(--bad);
-  stroke-width: 3;
-}
-
-.bridge-demo .diagram .bridge-dlq {
-  fill: transparent;
-  stroke: var(--bad);
-  stroke-dasharray: 6 4;
-}
-
-.bridge-demo .diagram .bridge-bad-text { fill: var(--bad); }
-.bridge-demo .diagram .bridge-wait-text { fill: var(--wait); }
-
 .bridge-demo .metrics {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   overflow-wrap: anywhere;
 }
-
 .bridge-demo .traffic p { flex-basis: 100%; }
-
+.bridge-diagram .bridge-rail { fill: none; stroke: var(--control); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.bridge-diagram .bridge-rail-bad { stroke: var(--bad); stroke-dasharray: 8 6; }
+.bridge-diagram .bridge-rail-dlq { stroke-width: 3; }
+.bridge-diagram .bridge-stop circle { fill: var(--surface); stroke: var(--bad); stroke-width: 3; }
+.bridge-diagram .bridge-stop path { fill: none; stroke: var(--bad); stroke-width: 3; stroke-linecap: round; }
+.bridge-diagram .bridge-format { fill: var(--muted); font-size: 15px; font-weight: 700; }
+.bridge-queued rect { fill: var(--wait); stroke: var(--inset); stroke-width: 1; }
+.bridge-queued path { fill: none; stroke: var(--inset); stroke-width: 1; }
+.bridge-packet { display: none; }
+.motion-enabled .bridge-packet { display: block; offset-rotate: 0deg; animation: bridge-travel 850ms linear both; }
+.bridge-packet circle { fill: var(--good); stroke: var(--inset); stroke-width: 2; }
+.bridge-packet-wait circle { fill: var(--wait); }
+.bridge-packet-bad circle { fill: var(--bad); }
+.bridge-packet path { fill: none; stroke: var(--inset); stroke-width: 1.2; }
+@keyframes bridge-travel {
+  0% { offset-distance: 0%; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+.bridge-scene-labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; text-align: center; font-size: .75rem; line-height: 1.3; overflow-wrap: anywhere; }
+.bridge-scene-labels strong, .bridge-scene-labels span { display: block; }
+.bridge-scene-labels .bridge-dlq-label { grid-column: 1 / -1; }
+.bridge-scene-labels .bridge-dlq-label strong { display: inline; }
+.bridge-bad-text { color: var(--bad); }
+.bridge-wait-text { color: var(--wait); }
 @media (width > 51rem) {
   .bridge-demo .comparison { row-gap: .45rem; }
-  .bridge-demo .lane {
-    grid-row: span 5;
-    grid-template-rows: subgrid;
-  }
+  .bridge-demo .lane { grid-row: span 5; grid-template-rows: subgrid; }
 }

@@ -37,9 +37,9 @@ function observation(text: PipesText, state: PipesState, { scenario, settings }:
   return scenario === "scaleOut" && settings.slowInstances > 1 && settings.slowDuration > 1 ? observations.scaledOut : observations.flowing;
 }
 
-function Lane({ kind, title, description, state, lane, stages, text }: {
+function Lane({ kind, title, description, state, lane, previous, stages, text }: {
   kind: "monolith" | "pipeline"; title: string; description: string; state: PipesState; lane: LaneState;
-  stages: readonly Stage[]; text: PipesText;
+  previous: LaneState | null; stages: readonly Stage[]; text: PipesText;
 }) {
   const { step } = state;
   const workers = kind === "pipeline" ? stages.reduce((sum, stage) => sum + stage.instances, 0) : 1;
@@ -49,7 +49,7 @@ function Lane({ kind, title, description, state, lane, stages, text }: {
     <Card as="section" className="panel lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">{description}</p>
-      <PipesDiagram kind={kind} step={step} lane={lane} stages={stages} arrived={state.arrived} text={text} />
+      <PipesDiagram kind={kind} step={step} lane={lane} previous={previous} stages={stages} arrived={state.arrived} text={text} />
       <dl className="metrics">
         <div><dt>{text.completed}</dt><dd className="good">{lane.completed} / {messageCount}</dd></div>
         <div><dt>{text.working}</dt><dd>{join(lane.stages.map(stage => stage.working))}</dd></div>
@@ -71,7 +71,7 @@ function Lane({ kind, title, description, state, lane, stages, text }: {
 export function PipesDemo({ language }: { language: Language }) {
   const text = pipesCopy[language];
   const scenarioId = useId();
-  const { config, current, controls, configure } = useSimulation(pipesModel, defaults, playbackInterval);
+  const { config, current, previous, controls, configure } = useSimulation(pipesModel, defaults, playbackInterval);
   const { scenario, settings } = config;
   const stages = laneStages(config);
   const workers = stages.pipeline.reduce((sum, stage) => sum + stage.instances, 0);
@@ -97,9 +97,9 @@ export function PipesDemo({ language }: { language: Language }) {
       </Card>
       <div className="comparison">
         <Lane kind="monolith" title={text.monolith} description={text.monolithDescription} state={current}
-          lane={current.monolith} stages={stages.pipeline} text={text} />
+          lane={current.monolith} previous={previous?.monolith ?? null} stages={stages.pipeline} text={text} />
         <Lane kind="pipeline" title={text.pipeline} description={text.pipelineDescription(workers)} state={current}
-          lane={current.pipeline} stages={stages.pipeline} text={text} />
+          lane={current.pipeline} previous={previous?.pipeline ?? null} stages={stages.pipeline} text={text} />
       </div>
       <Card className="panel observation">
         <h3>{text.observationTitle}</h3>

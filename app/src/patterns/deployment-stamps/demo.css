@@ -1,17 +1,29 @@
 .ds-scenario { display: grid; gap: .5rem; }
 .ds-scenario .field { max-width: 24rem; }
-.ds-diagram .ds-title { font-size: 15px; }
-.ds-diagram .diagram-caption { font-size: 14px; }
-.ds-diagram .ds-strong { fill: var(--text); font-weight: 700; }
-.ds-diagram .ds-over-label { fill: var(--wait); font-weight: 700; }
-.ds-diagram .ds-healthy { fill: var(--good-tint); stroke: var(--good); }
-.ds-diagram .ds-failing { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-width: 3; }
-.ds-diagram .ds-held { fill: var(--wait-tint); stroke: var(--wait); stroke-dasharray: 6 4; }
-.ds-diagram .ds-off { stroke-dasharray: 4 5; opacity: .6; }
-.ds-diagram .ds-route-off { stroke-dasharray: 3 6; opacity: .45; }
-.ds-diagram .ds-tenant { fill: var(--good); stroke: none; }
-.ds-diagram .ds-tenant.ds-hit { fill: var(--bad); }
-.ds-diagram .ds-tenant.ds-over { fill: var(--wait-tint); stroke: var(--wait); stroke-width: 2; }
+.ds-diagram { overflow: visible; }
+.ds-diagram .ds-label { font-size: 15px; font-weight: 700; }
+.ds-diagram .ds-detail { fill: var(--muted); font-size: 13px; font-weight: 500; }
+.ds-device-off { opacity: .48; }
+.ds-rail path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ds-rail .ds-request-rail { stroke: var(--control); stroke-width: 3; }
+.ds-rail .ds-response-rail { stroke: var(--control); stroke-width: 2; stroke-dasharray: 5 5; }
+.ds-rail-off { opacity: .3; }
+.ds-rail-off .ds-request-rail { stroke-dasharray: 4 5; }
+.ds-packet { display: none; offset-rotate: 0deg; }
+.motion-enabled .ds-packet { display: inline; animation: ds-travel 2.8s linear infinite; }
+.ds-packet circle { stroke: var(--surface); stroke-width: 2; }
+.ds-request-packet circle { fill: #f4bc32; }
+.ds-request-packet .ds-glint { fill: #fff7cc; stroke: none; }
+.ds-response-good circle { fill: var(--good); }
+.ds-response-wait circle { fill: var(--wait); }
+.ds-response-bad circle { fill: var(--bad); }
+.ds-response-packet path { fill: none; stroke: white; stroke-width: 2; stroke-linecap: round; }
+@keyframes ds-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.ds-legend { display: flex; flex-wrap: wrap; gap: .25rem .8rem; margin: 0; font-size: .75rem; }
+.ds-key-request { color: light-dark(#805300, #ffd25e); }
+.ds-key-response { color: var(--good); }
+.ds-key-wait { color: var(--wait); }
+.ds-key-failure { color: var(--bad); }
 .ds-units { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; line-height: 1.45; }
 .ds-units li { padding: .35rem .5rem; border-radius: .35rem; background: var(--inset); overflow-wrap: anywhere; }
 .ds-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr)); gap: .25rem; margin: 0; padding: 0; list-style: none; }

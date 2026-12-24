@@ -48,11 +48,46 @@
   background: currentcolor;
 }
 .backends-for-frontends-meter i.bad { background: transparent; }
+.bff-scene {
+  min-width: 0;
+  border: 1px solid var(--control);
+  border-radius: .6rem;
+  background: radial-gradient(ellipse at center, var(--surface), var(--inset));
+  overflow: hidden;
+}
+.bff-stage { display: block; width: 100%; height: auto; }
+.bff-ground { fill: color-mix(in srgb, var(--control) 13%, transparent); stroke: var(--control); stroke-width: 1; }
+.bff-rail-bed { fill: none; stroke: var(--inset); stroke-width: 8; }
+.bff-rail { fill: none; stroke: var(--control); stroke-width: 2.5; stroke-dasharray: 6 3; }
+.bff-route[data-active] .bff-rail { stroke: var(--text); stroke-dasharray: none; }
+.bff-phone { --iso-material: light-dark(#5eb9a8, #67c3b4); }
+.bff-phone-button { fill: #edf6ff; }
+.bff-scene-labels { fill: var(--text); font-size: 13px; font-weight: 700; text-anchor: middle; }
+.bff-flow-key { margin: 0; padding: 0 .4rem .4rem; color: var(--muted); font-size: .75rem !important; text-align: center; }
+.bff-packet {
+  opacity: 0;
+  offset-path: var(--bff-path);
+  offset-rotate: 0deg;
+  fill: light-dark(#f0a628, #ffd164);
+  stroke: #724508;
+  stroke-width: 1.4;
+}
+.bff-packet[data-response] { fill: var(--good); stroke: var(--inset); }
+.bff-packet[data-failed] { fill: var(--bad); }
+.bff-packet path { fill: none; stroke: light-dark(#fff, #172033); stroke-width: 1.8; stroke-linecap: round; }
+.bff-packet .bff-glint { fill: #fff6d8; stroke: none; }
+.motion-enabled .bff-packet { animation: bff-travel 650ms linear both; animation-delay: calc(var(--bff-stage) * 650ms); }
+.motion-enabled .bff-packet[data-response] { animation-direction: reverse; }
+@keyframes bff-travel {
+  from { offset-distance: 0%; opacity: 0; }
+  12%, 88% { opacity: 1; }
+  to { offset-distance: 100%; opacity: 0; }
+}
 @media (width > 51rem) {
   .backends-for-frontends-demo .comparison { row-gap: .45rem; }
   .backends-for-frontends-lane {
     /* Share heading, flow, status and metrics rows across both lanes. */
-    grid-row: span 9;
+    grid-row: span 8;
     grid-template-rows: subgrid;
   }
 }

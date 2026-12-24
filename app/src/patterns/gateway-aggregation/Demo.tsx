@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { useSimulation } from "../../simulation/useSimulation";
+import { AggregationScene } from "./AggregationScene";
 import { aggregationCopy } from "./copy";
 import type { AggregationCopy } from "./copy";
 import { aggregationModel, defaultAggregationConfig, directView, gatewayView, planAggregation, services } from "./model";
@@ -33,7 +34,7 @@ function Bars({ segments, horizon, clock }: { segments: readonly Segment[]; hori
   );
 }
 
-function Lane({ kind, plan, clock, text }: { kind: "direct" | "gateway"; plan: Plan; clock: number; text: AggregationCopy }) {
+function Lane({ kind, plan, clock, previous, text }: { kind: "direct" | "gateway"; plan: Plan; clock: number; previous: number; text: AggregationCopy }) {
   const viaGateway = kind === "gateway";
   const gateway: GatewayPlan = plan.gateway;
   const view: LaneView = viaGateway ? gatewayView(gateway, clock) : directView(plan.direct, clock);
@@ -60,6 +61,7 @@ function Lane({ kind, plan, clock, text }: { kind: "direct" | "gateway"; plan: P
   return (
     <Card as="section" aria-label={title} className="panel lane gateway-aggregation-lane">
       <h3>{title}</h3>
+      <AggregationScene kind={kind} plan={plan} clock={clock} previous={previous} text={text} />
       <div className="gateway-aggregation-chart" data-request-flow={viaGateway ? "primary" : "baseline"}
         style={{ "--now": clock / plan.horizon * 100 } as CSSProperties}>
         <ul className="gateway-aggregation-rows">
@@ -117,7 +119,7 @@ function Choice<Value extends string>({ id, label, hint, value, options, labels,
 
 export function GatewayAggregationDemo({ language }: { language: Language }) {
   const text = aggregationCopy[language];
-  const { config, current, configure, controls } = useSimulation(aggregationModel, defaultAggregationConfig, 700);
+  const { config, current, previous, configure, controls } = useSimulation(aggregationModel, defaultAggregationConfig, 700);
   const plan = planAggregation(config);
   const { clock, complete, step } = current;
   const observation = step === 0 ? text.ready : complete ? text.result(config, plan) : text.watch[config.condition];
@@ -146,9 +148,10 @@ export function GatewayAggregationDemo({ language }: { language: Language }) {
           {legendKinds.map(kind => <li key={kind}><i className={`gateway-aggregation-swatch gateway-aggregation-${kind}`} />{text.legend[kind]}</li>)}
         </ul>
       </div>
+      <p className="muted">{text.sceneHelp}</p>
       <div className="comparison">
-        <Lane kind="direct" plan={plan} clock={clock} text={text} />
-        <Lane kind="gateway" plan={plan} clock={clock} text={text} />
+        <Lane kind="direct" plan={plan} clock={clock} previous={previous?.clock ?? clock} text={text} />
+        <Lane kind="gateway" plan={plan} clock={clock} previous={previous?.clock ?? clock} text={text} />
       </div>
       <Card as="section" aria-label={text.observation} className="panel observation">
         <p>{observation}</p>
