@@ -1,56 +1,74 @@
-import { FlowParticles } from "../../simulation/FlowParticles";
+import type { CSSProperties } from "react";
+import { IsometricBlock } from "../../simulation/IsometricNode";
 import type { PipesText } from "./copy";
 import { messageCount, pipeBacklogThreshold } from "./model";
 import type { LaneState, Stage } from "./model";
 
-const center = 160;
-const pipeHeight = 34;
-const rowHeight = 42;
-const pitch = 96;
-const sourceCenter = 19;
-const doneY = 332;
-const maxDots = 5;
-const particleTiming = { duration: 1100, stagger: 200 };
+export const playbackInterval = 2400;
 
-// Longer than the last staggered particle so a step is not replaced mid-flight.
-export const playbackInterval = 1800;
+const x = 170;
+const source = 20;
+const output = 500;
+const filterY = (index: number) => 145 + index * 140;
+const filterPort = (index: number) => filterY(index) - 25;
+const pipePort = (index: number) => filterY(index) - 86;
+const path = (from: number, to: number) => `M${x} ${from} L${x} ${to}`;
 
-const pipeY = (index: number) => 44 + index * pitch;
-const rowY = (index: number) => pipeY(index) + pipeHeight + 10;
-const pipeCenter = (index: number) => pipeY(index) + pipeHeight / 2;
-const rowCenter = (index: number) => rowY(index) + rowHeight / 2;
-const arrow = (from: number, to: number) => `M${center} ${from} V${to - 1} M${center - 5} ${to - 6} L${center} ${to - 1} L${center + 5} ${to - 6}`;
-
-function Pipe({ index, label, depth }: { index: number; label: string; depth: number }) {
-  return (
-    <g>
-      <rect className={`diagram-queue${depth >= pipeBacklogThreshold ? " pipe-backlog" : ""}`} x="20" y={pipeY(index)} width="280" height={pipeHeight} rx="8" />
-      <text className="diagram-caption" x="30" y={pipeY(index) + 22}>{label}</text>
-      {Array.from({ length: messageCount }, (_, slot) => (
-        <rect className={`slot${slot < depth ? " filled" : ""}`} key={slot} x={100 + slot * 20} y={pipeY(index) + 10} width="16" height="14" rx="3" />
-      ))}
-      <text x="290" y={pipeY(index) + 23} textAnchor="end">{depth}</text>
-    </g>
-  );
-}
-
-function Filter({ index, name, duration, instances, working, text }: {
-  index: number; name: string; duration: number; instances: number; working: number; text: PipesText;
+function Packet({ from, to, count, delay, tone, event }: {
+  from: number; to: number; count: number; delay: number; tone: "wait" | "good"; event: string;
 }) {
-  const y = rowY(index);
+  return Array.from({ length: Math.min(count, 4) }, (_, index) => (
+    <circle key={index} r="6" className={`particle pipes-packet ${tone}`} data-event={event}
+      style={{ offsetPath: `path('${path(from, to)}')`, animationDelay: `${delay + index * 100}ms` } satisfies CSSProperties} />
+  ));
+}
+
+function Pipe({ index, depth, pipeline, text }: { index: number; depth: number; pipeline: boolean; text: PipesText }) {
   return (
-    <g>
-      <rect className={`diagram-node${working > 0 ? " filter-active" : ""}`} x="20" y={y} width="280" height={rowHeight} rx="8" />
-      <text x="30" y={y + 26}>{name}</text>
-      {Array.from({ length: Math.min(instances, maxDots) }, (_, dot) => (
-        <circle className={`instance${dot < working ? " busy" : ""}`} key={dot} cx={128 + dot * 18} cy={y + 21} r="6" />
+    <g transform={`translate(${x} ${pipePort(index) + 10})`} className="pipes-tray"
+      data-depth={depth} data-backlog={depth >= pipeBacklogThreshold}>
+      <IsometricBlock u={-22} v={-17} z={0} width={44} depth={34} height={7} />
+      {Array.from({ length: Math.min(depth, messageCount) }, (_, slot) => (
+        <circle key={slot} className="pipes-waiting-record" cx={-19 + (slot % 4) * 11} cy={-11 + Math.floor(slot / 4) * 8} r="4" />
       ))}
-      <text className="diagram-caption" x="290" y={y + 26} textAnchor="end">{text.steps(duration)}</text>
+      <text className="diagram-caption pipes-tray-label" x="-54" y="-10" textAnchor="end">
+        {pipeline ? text.pipe(index + 1) : text.queue}
+      </text>
+      <text className="pipes-depth" x="-54" y="6" textAnchor="end">{depth}</text>
     </g>
   );
 }
 
-// The one monolithic worker is inside exactly one segment at a time.
+function Filter({ index, stage, working, pipeline, text }: {
+  index: number; stage: Stage; working: number; pipeline: boolean; text: PipesText;
+}) {
+  const instances = pipeline ? stage.instances : 1;
+  return (
+    <g transform={`translate(${x} ${filterY(index)})`} className="pipes-filter"
+      data-stage={index} data-working={working} data-instances={instances}>
+      <g className="pipes-filter-base"><IsometricBlock u={-38} v={-30} z={0} width={76} depth={60} height={7} /></g>
+      <IsometricBlock u={-31} v={-23} z={7} width={62} depth={46} height={24} />
+      <g transform="matrix(1 .5 -1 .5 0 -31)" className="pipes-filter-top">
+        <rect x="-18" y="-14" width="36" height="28" rx="3" />
+        {index === 0 ? <path d="M-11 0l7 7 15-15" /> :
+          index === 1 ? <path d="M-12 -6h24M-12 0h24M-12 6h24" /> :
+            <path d="M-10 3h20M0 8V-8m-6 6 6-6 6 6" />}
+      </g>
+      <g transform="matrix(1 .5 0 1 -54 -35)" className="pipes-display">
+        <rect x="4" y="3" width="40" height="13" rx="2" />
+        {Array.from({ length: Math.min(instances, 5) }, (_, dot) => (
+          <circle key={dot} cx={9 + dot * 7} cy="9.5" r="2.4" className={dot < working ? "busy" : ""} />
+        ))}
+      </g>
+      <path className="pipes-machine-track" d="M0 -39 V-11" />
+      <text x="77" y="-28">{text.filters[index]}</text>
+      <text className="diagram-caption" x="77" y="-11">{text.steps(stage.duration)}</text>
+      <text className="diagram-caption" x="77" y="5">{working} / {instances}</text>
+    </g>
+  );
+}
+
+// The monolith has a single worker, whose remaining time identifies its current segment.
 function activeSegment(lane: LaneState, stages: readonly Stage[]) {
   const [processor] = lane.stages;
   if (processor.finished.length > 0) return stages.length - 1;
@@ -61,54 +79,65 @@ function activeSegment(lane: LaneState, stages: readonly Stage[]) {
   return stages.findIndex(stage => (passed += stage.duration) >= elapsed);
 }
 
-export function PipesDiagram({ kind, step, lane, stages, arrived, text }: {
-  kind: "monolith" | "pipeline"; step: number; lane: LaneState; stages: readonly Stage[]; arrived: number; text: PipesText;
+export function PipesDiagram({ kind, step, lane, previous, stages, arrived, text }: {
+  kind: "monolith" | "pipeline"; step: number; lane: LaneState; previous: LaneState | null;
+  stages: readonly Stage[]; arrived: number; text: PipesText;
 }) {
   const pipeline = kind === "pipeline";
   const segment = pipeline ? -1 : activeSegment(lane, stages);
-  const lastRow = stages.length - 1;
-  const lastStage = lane.stages[lane.stages.length - 1];
+  const previousSegment = !pipeline && previous ? activeSegment(previous, stages) : -1;
+  const last = stages.length - 1;
+  const lastState = lane.stages.at(-1)!;
   return (
-    <svg className="diagram" viewBox="0 0 320 366" aria-hidden="true" data-request-flow={pipeline ? "primary" : "baseline"}>
-      {!pipeline && <rect className="monolith-box" x="10" y={rowY(0) - 8} width="300" height={rowY(lastRow) + rowHeight - rowY(0) + 16} rx="12" />}
-      <path className="route" d={arrow(32, pipeY(0))} />
-      <path className="route" d={arrow(pipeY(0) + pipeHeight, rowY(0))} />
-      {stages.slice(1).map((_, offset) => {
-        const index = offset + 1;
-        return pipeline ? (
-          <g key={index}>
-            <path className="route" d={arrow(rowY(offset) + rowHeight, pipeY(index))} />
-            <path className="route" d={arrow(pipeY(index) + pipeHeight, rowY(index))} />
-          </g>
-        ) : (
-          <g key={index}>
-            <path className="route" d={arrow(rowY(offset) + rowHeight, rowY(index))} />
-            <text className="diagram-caption" x="172" y={rowY(index) - 20}>{text.inProcess}</text>
-          </g>
-        );
-      })}
-      <path className="route" d={arrow(rowY(lastRow) + rowHeight, doneY)} />
-      <rect className="diagram-node" x="110" y="6" width="100" height="26" rx="8" />
-      <text className="diagram-caption" x={center} y="24" textAnchor="middle">{text.arrived(arrived)}</text>
-      <Pipe index={0} label={pipeline ? text.pipe(1) : text.queue} depth={lane.stages[0].waiting.length} />
-      {pipeline && lane.stages.slice(1).map((state, offset) => (
-        <Pipe key={offset} index={offset + 1} label={text.pipe(offset + 2)} depth={state.waiting.length} />
+    <svg className="diagram pipes-scene" viewBox="0 0 340 530" aria-hidden="true"
+      data-request-flow={pipeline ? "primary" : "baseline"}>
+      {!pipeline && <g className="pipes-chassis">
+        <path className="pipes-chassis-side" d="M92 111 L108 102 L108 450 L92 459 Z" />
+        <path className="pipes-chassis-front" d="M92 459 L224 459 L240 450 L108 450 Z" />
+        <path className="pipes-chassis-top" d="M108 102 L240 102 L240 450 L108 450 Z" />
+      </g>}
+      <path className="pipes-rail" data-rail="input" d={path(source, pipePort(0))} />
+      {stages.map((_, index) => (
+        <g key={index}>
+          {(pipeline || index === 0) && <path className="pipes-rail" data-rail={`stage-${index}`}
+            d={path(pipePort(index), filterPort(index))} />}
+          {index < last && <path className="pipes-rail" data-rail={`link-${index}`}
+            d={path(filterPort(index), pipeline ? pipePort(index + 1) : filterPort(index + 1))} />}
+        </g>
       ))}
-      {stages.map((stage, index) => (
-        <Filter key={index} index={index} name={text.filters[index]} duration={stage.duration}
-          instances={pipeline ? stage.instances : 1} working={pipeline ? lane.stages[index].working : Number(index === segment)} text={text} />
-      ))}
-      <rect className="diagram-node" x="110" y={doneY} width="100" height="26" rx="8" />
-      <text className="diagram-caption" x={center} y={doneY + 18} textAnchor="middle">{text.done(lane.completed)}</text>
-      <g key={step}>
-        {lane.stages.map((state, index) => (
-          <g key={index}>
-            <FlowParticles count={state.incoming} points={[[center, index === 0 ? sourceCenter : rowCenter(index - 1)], [center, pipeCenter(index)]]} tone="wait" timing={particleTiming} />
-            <FlowParticles count={state.started} points={[[center, pipeCenter(index)], [center, rowCenter(index)]]} tone="good" timing={particleTiming} />
-          </g>
-        ))}
-        <FlowParticles count={lastStage.finished.length} points={[[center, rowCenter(lastRow)], [center, doneY + 13]]} tone="good" timing={particleTiming} />
+      <path className="pipes-rail" data-rail="output" d={path(filterPort(last), output)} />
+      <g transform={`translate(${x} ${source + 8})`} className="pipes-terminal">
+        <IsometricBlock u={-18} v={-14} z={0} width={36} depth={28} height={10} />
       </g>
+      <text className="diagram-caption" x="225" y="18">{text.arrived(arrived)}</text>
+      {!pipeline && <text className="diagram-caption" x="15" y="190">{text.inProcess}</text>}
+      {stages.map((stage, index) => (
+        <g key={index}>
+          {(pipeline || index === 0) && <Pipe index={index} depth={lane.stages[pipeline ? index : 0].waiting.length} pipeline={pipeline} text={text} />}
+          <Filter index={index} stage={stage} working={pipeline ? lane.stages[index].working : Number(index === segment)}
+            pipeline={pipeline} text={text} />
+        </g>
+      ))}
+      <g transform={`translate(${x} ${output + 10})`} className="pipes-terminal">
+        <IsometricBlock u={-18} v={-14} z={0} width={36} depth={28} height={10} />
+      </g>
+      <text className="diagram-caption" x="225" y="504">{text.done(lane.completed)}</text>
+      {previous && <g key={step}>
+        {lane.stages.map((state, index) => {
+          const newlyStarted = Math.max(0, state.started - previous.stages[index].waiting.length);
+          const from = index === 0 ? source : filterPort(index - 1);
+          return <g key={index}>
+            <Packet from={from} to={pipePort(index)} count={state.incoming} delay={0} tone="wait" event={`incoming-${index}`} />
+            <Packet from={pipePort(index)} to={filterPort(index)} count={state.started}
+              delay={newlyStarted ? 650 : 0} tone="good" event={`started-${index}`} />
+          </g>;
+        })}
+        {!pipeline && previousSegment >= 0 && segment > previousSegment && (
+          <Packet from={filterPort(previousSegment)} to={filterPort(segment)} count={1} delay={0} tone="good" event="internal" />
+        )}
+        <Packet from={filterPort(last)} to={output} count={lastState.finished.length}
+          delay={pipeline && lastState.started ? 1300 : 650} tone="good" event="completed" />
+      </g>}
     </svg>
   );
 }

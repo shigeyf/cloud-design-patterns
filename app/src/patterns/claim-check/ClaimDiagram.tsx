@@ -1,74 +1,98 @@
-import { FlowParticles } from "../../simulation/FlowParticles";
+import type { CSSProperties } from "react";
+import { IsometricBlock, IsometricNode } from "../../simulation/IsometricNode";
 import type { ClaimText } from "./copy";
 import { claimSize, heldInBroker, orphanCount } from "./model";
 import type { ClaimLane } from "./model";
 
-export const particleTiming = { duration: 1600, stagger: 0 };
+type Point = readonly [number, number];
+const path = (points: readonly Point[]) => `M${points.join(" L")}`;
+const intake = [[105, 110], [202, 110]] as const;
+const dispatch = [[298, 110], [395, 110]] as const;
+const write = [[58, 140], [58, 207], [203, 207]] as const;
+const retrieve = [[442, 140], [442, 207], [297, 207]] as const;
+const reject = [[105, 110], [156, 110], [156, 166]] as const;
 
-const producerOut: readonly [number, number] = [110, 60];
-const brokerCenter: readonly [number, number] = [255, 60];
-const consumerIn: readonly [number, number] = [390, 60];
-const blobIn: readonly [number, number] = [160, 158];
-const blobOut: readonly [number, number] = [340, 158];
-const meterWidth = 120;
+function Packet({ route, kind, event, delay = 0, duration = 650 }: {
+  route: readonly Point[]; kind: "payload" | "reference" | "failure"; event: string; delay?: number; duration?: number;
+}) {
+  return <g className={`claim-packet claim-packet-${kind}`} data-event={event}
+    style={{ offsetPath: `path('${path(route)}')`, animationDelay: `${delay}ms`, animationDuration: `${duration}ms` } satisfies CSSProperties}>
+    {kind === "payload" ? <><rect x="-9" y="-7" width="18" height="14" rx="2" /><path d="M-5-3h10M-5 1h7" /></> :
+      kind === "reference" ? <><circle r="7" /><path d="M-3 0h6M1-2l2 2-2 2" /></> :
+        <><circle r="7" /><path d="M-3-3l6 6m0-6-6 6" /></>}
+  </g>;
+}
+
+function Broker({ state }: { state?: "bad" | "wait" | "good" }) {
+  return <g transform="translate(250 110)" className="iso-node claim-broker" data-state={state}>
+    <g className="iso-base"><IsometricBlock u={-27} v={-27} z={0} width={54} depth={54} height={6} /></g>
+    <IsometricBlock u={-23} v={-21} z={6} width={46} depth={42} height={26} />
+    <IsometricBlock u={-20} v={-18} z={32} width={40} depth={36} height={8} />
+    <g transform="matrix(1 .5 0 1 -42 -32)">
+      <rect x="5" y="4" width="35" height="15" rx="2" className="iso-panel" />
+      <path d="M10 9h5m4 0h15M10 14h5m4 0h15" className="iso-mark" />
+    </g>
+  </g>;
+}
+
+function Storage({ orphans, count }: { orphans: number; count: number }) {
+  return <g transform="translate(250 207)" className="iso-node claim-storage" data-orphans={orphans} data-blobs={count}>
+    <g className="iso-base"><IsometricBlock u={-26} v={-22} z={0} width={52} depth={44} height={6} /></g>
+    <IsometricBlock u={-22} v={-18} z={6} width={44} depth={36} height={30} />
+    <IsometricBlock u={-24} v={-20} z={36} width={48} depth={40} height={5} />
+    <g transform="matrix(1 .5 0 1 -39 -29)">
+      <rect x="4" y="3" width="32" height="19" rx="2" className="iso-panel" />
+      <path d="M9 8h21M9 13h21M9 18h21" className="iso-mark" />
+    </g>
+    {orphans > 0 && <circle className="claim-warning" cx="30" cy="-35" r="7" />}
+  </g>;
+}
 
 type DiagramProps = {
-  lane: ClaimLane;
-  claim: boolean;
-  step: number;
-  size: number;
-  limit: number;
-  text: ClaimText;
+  lane: ClaimLane; claim: boolean; step: number; size: number; limit: number; text: ClaimText;
 };
 
 export function ClaimDiagram({ lane, claim, step, size, limit, text }: DiagramProps) {
-  const crashed = lane.outcome === "crashed";
-  const message = crashed ? null : claim ? claimSize : size;
-  const over = message !== null && message > limit;
-  const fill = message === null || step === 0 ? 0 : Math.min(message / limit, 1);
-  const orphans = orphanCount(lane);
+  const crashed = step > 0 && lane.outcome === "crashed";
+  const delivered = step > 0 && lane.outcome === "delivered";
+  const rejected = step > 0 && lane.outcome === "rejected";
   const redeemed = lane.redeemed;
   const sameStep = redeemed?.sentAt === step;
-  const delivered = lane.outcome === "delivered";
-  const consumed = redeemed && !sameStep;
-  return (
-    <svg className="diagram" viewBox="0 0 500 190" aria-hidden="true" data-request-flow={claim ? "primary" : "baseline"}>
-      <path className="route" d="M110 60 H180 M171 54 L180 60 L171 66 M330 60 H390 M381 54 L390 60 L381 66" />
+  const orphans = orphanCount(lane);
+  const message = claim ? claimSize : size;
+  const retrieveDelay = sameStep ? 1300 : 650;
+  return <div className="claim-scene" aria-hidden="true">
+    <svg className="diagram claim-stage" viewBox="0 0 500 245" data-request-flow={claim ? "primary" : "baseline"}>
+      <path className="route claim-rail" data-rail="intake" d={path(intake)} />
+      <path className="route claim-rail" data-rail="dispatch" d={path(dispatch)} />
+      <path className="route claim-arrow" d="M179 105l8 5-8 5 M373 105l8 5-8 5" />
       {claim ? <>
-        <path className="route" d="M60 90 V158 H160 M151 152 L160 158 L151 164 M440 90 V158 H340" />
-        <rect className={`diagram-queue claim-blob${orphans > 0 ? " claim-orphans" : ""}`} x="160" y="132" width="180" height="52" rx="8" />
-        <text x="250" y="154" textAnchor="middle">{text.blobStorage}</text>
-        <text className="diagram-caption" x="250" y="174" textAnchor="middle">{text.blobCaption(lane.blobs.length, orphans)}</text>
-        {redeemed?.result === "expired" && <text className="diagram-caption failure-caption" x="432" y="130" textAnchor="end">{text.expired}</text>}
+        <path className="route claim-rail claim-payload-rail" data-rail="write" d={path(write)} />
+        <path className="route claim-rail claim-payload-rail" data-rail="retrieve" d={path(retrieve)} />
+        <path className="route claim-arrow" d="M181 202l8 5-8 5 M320 202l-8 5 8 5" />
       </> : <>
-        <path className="route failure-route" d="M150 60 V150 M145 145 l10 10 m0 -10 l-10 10" />
-        <text className="diagram-caption failure-caption" x="168" y="156">{text.rejected}</text>
+        <path className="route failure-route" data-rail="reject" d={path(reject)} />
+        {rejected && <><path className="claim-stop" d="M150 161l12 12m0-12-12 12" /><text className="diagram-caption failure-caption" x="169" y="174">{text.rejected}</text></>}
       </>}
-      <rect className={`diagram-node${crashed ? " claim-crashed" : ""}`} x="10" y="30" width="100" height="60" rx="8" />
-      <text x="60" y="55" textAnchor="middle">{text.producer}</text>
-      <text className={`diagram-caption${crashed ? " failure-caption" : ""}`} x="60" y="77" textAnchor="middle">
-        {step === 0 ? "—" : crashed ? text.crashed : text.payloadCaption(size)}
-      </text>
-      <rect className="diagram-queue" x="180" y="20" width="150" height="90" rx="8" />
-      <text x="255" y="42" textAnchor="middle">{text.broker}</text>
-      <rect className="slot" x="195" y="52" width={meterWidth} height="12" rx="3" />
-      {fill > 0 && <rect className={`slot filled${over ? " claim-over" : ""}`} x="195" y="52" width={meterWidth * fill} height="12" rx="3" />}
-      <text className={`diagram-caption${over ? " failure-caption" : ""}`} x="255" y="84" textAnchor="middle">
-        {message === null || step === 0 ? `— / ${limit}` : text.messageSize(message, limit)}
-      </text>
-      <text className="diagram-caption" x="255" y="102" textAnchor="middle">{text.held(heldInBroker(lane))}</text>
-      <rect className="diagram-node" x="390" y="30" width="100" height="60" rx="8" />
-      <text x="440" y="66" textAnchor="middle">{text.consumer}</text>
+      <IsometricNode x={58} y={110} scale={1.18} kind="caller" state={crashed ? "bad" : undefined} />
+      <Broker state={rejected ? "bad" : lane.pending.length ? "wait" : undefined} />
+      <IsometricNode x={442} y={110} scale={1.18} kind="server" state={redeemed?.result === "expired" ? "bad" : redeemed ? "good" : undefined} />
+      {claim && <Storage orphans={orphans} count={lane.blobs.length} />}
       {step > 0 && <g key={step}>
-        {claim && <FlowParticles points={[[60, 90], [60, 158], blobIn]} tone="wait" timing={particleTiming} />}
-        {delivered && <FlowParticles
-          points={sameStep ? [producerOut, brokerCenter, consumerIn] : [producerOut, [180, 60], brokerCenter]}
-          tone="good" timing={particleTiming} />}
-        {consumed && <FlowParticles points={[brokerCenter, [330, 60], consumerIn]} tone="good" timing={particleTiming} />}
-        {!claim && lane.outcome === "rejected" && <FlowParticles points={[producerOut, [150, 60], [150, 150]]} tone="bad" timing={particleTiming} />}
-        {claim && redeemed?.result === "processed" && <FlowParticles points={[blobOut, [440, 158], [440, 90]]} tone="wait" timing={particleTiming} />}
-        {claim && redeemed?.result === "expired" && <FlowParticles points={[[440, 90], [440, 158], blobOut]} tone="bad" timing={particleTiming} />}
+        {claim && <Packet route={write} kind="payload" event="write" />}
+        {delivered && <Packet route={sameStep ? [...intake, ...dispatch] : intake} kind={claim ? "reference" : "payload"} event="send" delay={claim ? 650 : 0} />}
+        {rejected && <Packet route={reject} kind="failure" event="reject" />}
+        {redeemed && !sameStep && <Packet route={dispatch} kind={claim ? "reference" : "payload"} event="dispatch" />}
+        {claim && redeemed && <Packet route={retrieve} kind="reference" event="retrieve" delay={retrieveDelay} duration={350} />}
+        {claim && redeemed?.result === "processed" && <Packet route={[...retrieve].reverse()} kind="payload" event="retrieved" delay={retrieveDelay + 350} duration={350} />}
+        {claim && redeemed?.result === "expired" && <Packet route={[...retrieve].reverse()} kind="failure" event="expired" delay={retrieveDelay + 350} duration={350} />}
       </g>}
     </svg>
-  );
+    <div className="claim-scene-labels">
+      <div><strong>{text.producer}</strong><span className={crashed ? "bad" : undefined}>{step === 0 ? "—" : crashed ? text.crashed : text.payloadCaption(size)}</span></div>
+      <div><strong>{text.broker}</strong><span className={rejected ? "bad" : undefined}>{step === 0 || crashed ? `— / ${limit}` : text.messageSize(message, limit)}</span><span>{text.held(heldInBroker(lane))}</span></div>
+      <div><strong>{text.consumer}</strong>{redeemed?.result === "expired" && <span className="bad">{text.expired}</span>}</div>
+      {claim && <div className="claim-storage-label"><strong>{text.blobStorage}</strong><span className={orphans ? "bad" : undefined}>{text.blobCaption(lane.blobs.length, orphans)}</span></div>}
+    </div>
+  </div>;
 }

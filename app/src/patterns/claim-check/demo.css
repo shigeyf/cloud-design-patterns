@@ -13,16 +13,29 @@
   }
 }
 
-.claim-demo .diagram .claim-over { fill: var(--bad); }
-
-.claim-demo .diagram .claim-crashed {
-  fill: color-mix(in srgb, var(--bad) 18%, var(--surface));
-  stroke: var(--bad);
-  stroke-width: 3;
+.claim-stage .claim-rail { stroke-width: 3; }
+.claim-stage .claim-payload-rail { stroke: var(--wait); }
+.claim-stage .claim-arrow { stroke-width: 2; }
+.claim-stage .claim-stop { fill: none; stroke: var(--bad); stroke-width: 3; }
+.claim-broker { --iso-material: light-dark(#dfa86c, #eac28c); }
+.claim-broker[data-state="bad"] { --iso-material: light-dark(#da8288, #e99b9c); }
+.claim-broker[data-state="wait"] { --iso-material: light-dark(#c6a463, #d8be85); }
+.claim-storage { --iso-material: light-dark(#799ac5, #8caedb); }
+.claim-storage[data-orphans]:not([data-orphans="0"]) { --iso-material: light-dark(#c09a74, #d2ad89); }
+.claim-warning { fill: var(--bad); stroke: var(--inset); stroke-width: 2; }
+.claim-packet { display: none; }
+.motion-enabled .claim-packet { display: block; offset-rotate: 0deg; animation: claim-travel linear both; }
+.claim-packet rect, .claim-packet circle { fill: var(--good); stroke: var(--inset); stroke-width: 2; }
+.claim-packet-payload rect { fill: var(--wait); }
+.claim-packet-failure circle { fill: var(--bad); }
+.claim-packet path { fill: none; stroke: var(--inset); stroke-width: 1.6; stroke-linecap: round; }
+@keyframes claim-travel {
+  0% { offset-distance: 0%; opacity: 0; }
+  5% { opacity: 1; }
+  95% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
 }
-
-.claim-demo .diagram .claim-orphans {
-  stroke: var(--bad);
-  stroke-width: 3;
-  stroke-dasharray: 6 4;
-}
+.claim-scene-labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; text-align: center; font-size: .75rem; line-height: 1.3; overflow-wrap: anywhere; }
+.claim-scene-labels div { min-width: 0; }
+.claim-scene-labels strong, .claim-scene-labels span { display: block; }
+.claim-storage-label { grid-column: 1 / -1; }

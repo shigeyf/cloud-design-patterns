@@ -3,7 +3,7 @@ import { consumeRate, downFrom, downTo, joinStep, publishWindow, redeploySteps }
 import type { PubSubLane, PubSubScenario, PubSubSettings, PubSubState, Subscriber, SubscriberStatus } from "./model";
 
 export type PubSubText = Record<
-  "scenario" | "purpose" | "assumption" | "direct" | "topic" | "directDescription" | "topicDescription" | "publisher" | "topicName" |
+  "scenario" | "purpose" | "assumption" | "direct" | "topic" | "directDescription" | "topicDescription" | "publisher" | "topicName" | "subscription" |
   "thisStep" | "published" | "calls" | "changes" | "delivered" | "undelivered" | "backlog" | "legendDelivered" | "legendPublished" | "legendMissed" |
   "subscribersTitle" | "observationTitle",
   string
@@ -42,6 +42,7 @@ export const pubSubCopy = {
     topicDescription: "パブリッシャーは 1 回発行するだけです。サブスクリプションがメッセージを保持し、購読者が受け取れるときに配信します。",
     publisher: "発行元",
     topicName: "トピック",
+    subscription: "購読",
     status: { up: "稼働", down: "停止中", absent: "未追加", pending: "未対応" },
     subscriber: index => `購読者 ${index + 1}`,
     publishedNow: (count, sum) => `イベントを ${count} 件発行（累計 ${sum} 件）`,
@@ -93,6 +94,7 @@ export const pubSubCopy = {
     topicDescription: "The publisher publishes once. Subscriptions hold the messages and deliver them whenever the subscriber can receive.",
     publisher: "Publisher",
     topicName: "Topic",
+    subscription: "Subscription",
     status: { up: "running", down: "down", absent: "not added", pending: "not wired" },
     subscriber: index => `Subscriber ${index + 1}`,
     publishedNow: (count, sum) => `Published ${count} events (${sum} total)`,

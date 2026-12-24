@@ -1,6 +1,7 @@
-.ps-demo .diagram .ps-small { font-size: 15px; }
-.ps-demo .diagram .ps-down .ps-subscriber { fill: color-mix(in srgb, var(--bad) 15%, var(--surface)); }
-.ps-demo .diagram .ps-pending .ps-subscriber { fill: color-mix(in srgb, var(--wait) 18%, var(--surface)); }
+.ps-demo .ps-rails { fill: none; stroke: var(--control); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ps-demo .ps-subscription { --iso-material: light-dark(#c9965f, #d5ab7c); }
+.ps-demo .ps-stored-message { --iso-material: light-dark(#f5cd79, #eac578); }
+.ps-demo .diagram .ps-node-label { font-size: 10px; }
 .ps-demo .diagram .ps-absent { opacity: .5; }
 
 .ps-demo .metrics {
