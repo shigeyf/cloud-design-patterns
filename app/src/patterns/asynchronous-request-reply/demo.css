@@ -1,3 +1,19 @@
+.ar-scene { min-width: 0; }
+.ar-demo .ar-stage { background-size: 18px 18px; }
+.ar-stage .ar-ground { fill: none; stroke: var(--control); stroke-width: 1; opacity: .2; }
+.ar-stage .ar-rail { fill: none; stroke: var(--control); stroke-width: 3; }
+.ar-stage .ar-response-rail { stroke-dasharray: 6 5; }
+.ar-stage[data-connection="held"] .ar-rail { stroke: var(--wait); }
+.ar-stage[data-connection="closed"] .ar-response-rail { stroke: var(--bad); opacity: .65; }
+.ar-stage .ar-arrows { fill: none; stroke: var(--control); stroke-width: 2; }
+.ar-stage .ar-break { fill: none; stroke: var(--bad); stroke-width: 4; }
+.ar-stage .ar-progress-track { fill: var(--inset); stroke: var(--control); }
+.ar-stage .ar-progress.ar-wait { fill: var(--wait); }
+.ar-stage .ar-progress.ar-good { fill: var(--good); }
+.ar-stage .ar-progress.ar-bad { fill: var(--bad); }
+.ar-stage .ar-delayed .particle { animation-delay: 700ms !important; }
+.ar-scene-labels { display: flex; justify-content: space-between; gap: .5rem; padding: .2rem .5rem; font-size: .8rem; }
+.ar-timeline { margin-top: .15rem; }
 .ar-demo .diagram .ar-track { fill: var(--inset); stroke: none; }
 .ar-demo .diagram .ar-bar { stroke: none; }
 .ar-demo .diagram .ar-wait { fill: var(--wait); }

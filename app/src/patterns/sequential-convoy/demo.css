@@ -18,6 +18,37 @@
 .convoy-demo .diagram .lock { fill: var(--good); font-weight: 700; }
 .convoy-demo .diagram .diagram-caption.bad { fill: var(--bad); font-weight: 700; }
 
+.convoy-demo .convoy-box { --material: light-dark(#c2aa80, #bba67e); stroke: color-mix(in srgb, var(--material) 45%, #18283d); stroke-width: 1.4; stroke-linejoin: round; }
+.convoy-demo .convoy-top { fill: color-mix(in srgb, var(--material) 55%, #f5f8ff); }
+.convoy-demo .convoy-front { fill: color-mix(in srgb, var(--material) 26%, var(--surface)); }
+.convoy-demo .convoy-side { fill: color-mix(in srgb, var(--material) 60%, #233450); }
+.convoy-demo .convoy-consumer { --material: light-dark(#7da9cd, #81aed9); }
+.convoy-demo .convoy-consumer.active { --material: light-dark(#62b9a2, #76cbbb); }
+.convoy-demo .convoy-consumer.down { --material: light-dark(#da8288, #e99b9c); }
+.convoy-demo .convoy-results { --material: light-dark(#a993d4, #ad94e1); }
+.convoy-demo .convoy-route { fill: none; stroke: var(--control); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.convoy-demo .convoy-queue-row > rect { fill: color-mix(in srgb, var(--tone) 9%, var(--surface)); stroke: color-mix(in srgb, var(--tone) 55%, var(--control)); }
+.convoy-demo .convoy-queue-row > text { fill: var(--tone); }
+.convoy-demo .convoy-led { fill: var(--good); stroke: var(--surface); stroke-width: 1; }
+.convoy-demo [data-state="down"] .convoy-led { fill: var(--bad); }
+.convoy-demo .convoy-vent { fill: none; stroke: var(--control); stroke-width: 1; stroke-dasharray: 4 3; }
+.convoy-demo .convoy-moving { animation: convoy-travel 1s linear both; pointer-events: none; }
+.convoy-demo .convoy-moving[data-phase="dispatch"] { animation-name: convoy-dispatch; }
+.motion-disabled .convoy-demo .convoy-moving { display: none; animation: none; }
+@keyframes convoy-travel {
+  0% { transform: translate(var(--from-x), var(--from-y)); }
+  15% { transform: translate(var(--turn-x), var(--turn-y)); }
+  85% { transform: translate(var(--bend-x), var(--bend-y)); }
+  99% { opacity: 1; }
+  100% { transform: translate(var(--to-x), var(--to-y)); opacity: 0; }
+}
+@keyframes convoy-dispatch {
+  0% { transform: translate(var(--from-x), var(--from-y)); }
+  85% { transform: translate(var(--turn-x), var(--turn-y)); }
+  99% { opacity: 1; }
+  100% { transform: translate(var(--to-x), var(--to-y)); opacity: 0; }
+}
+
 .convoy-demo .g0 { --tone: var(--g0); }
 .convoy-demo .g1 { --tone: var(--g1); }
 .convoy-demo .g2 { --tone: var(--g2); }

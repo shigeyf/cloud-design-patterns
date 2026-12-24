@@ -35,12 +35,6 @@
 .priority-demo .diagram .pq-normal { fill: var(--wait); stroke: var(--wait); }
 .priority-demo .diagram .pq-low { fill: var(--surface); stroke: var(--control); }
 
-.priority-demo .diagram .pq-starved {
-  stroke: var(--bad);
-  stroke-width: 3;
-  stroke-dasharray: 6 4;
-}
-
 .priority-demo .pq-key::before {
   content: "";
   display: inline-block;
@@ -55,3 +49,24 @@
 .priority-demo .pq-key.pq-high::before { background: var(--text); border-color: var(--text); }
 .priority-demo .pq-key.pq-normal::before { background: var(--wait); border-color: var(--wait); }
 .priority-demo .pq-key.pq-low::before { background: var(--surface); border-color: var(--control); }
+
+.priority-demo .pq-scene { min-width: 0; border: 1px solid var(--line); border-radius: .55rem; background: var(--inset); }
+.priority-demo .pq-scene .diagram { border: 0; border-radius: .55rem .55rem 0 0; }
+.priority-demo .diagram .pq-rail { stroke-width: 3; stroke-linejoin: round; }
+.priority-demo .diagram .pq-active-rail { stroke: var(--good); }
+.priority-demo .pq-rack { stroke: color-mix(in srgb, var(--wait) 55%, #192536); stroke-width: 1.5; stroke-linejoin: round; }
+.priority-demo .pq-rack-top { fill: color-mix(in srgb, var(--wait) 45%, #f5f8ff); }
+.priority-demo .pq-rack-front { fill: color-mix(in srgb, var(--wait) 48%, var(--surface)); }
+.priority-demo .pq-rack-side { fill: color-mix(in srgb, var(--wait) 55%, #233450); }
+.priority-demo .pq-rack.pq-starved .pq-rack-front { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 3; }
+.priority-demo .diagram :is(.pq-rack-title, .pq-rack-count, .pq-rack-more) { fill: var(--text); stroke: none; font-size: 10px; font-weight: 700; }
+.priority-demo .diagram .pq-selected { fill: var(--good); stroke: var(--surface); stroke-width: 2; }
+.motion-enabled .priority-demo .diagram .pq-packet { animation-name: pq-rail-travel; }
+@keyframes pq-rail-travel {
+  0% { opacity: 0; offset-distance: 0%; }
+  12%, 94% { opacity: 1; }
+  100% { opacity: 0; offset-distance: 100%; }
+}
+.priority-demo .pq-scene-labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem; padding: 0 .25rem .55rem; text-align: center; font-size: .75rem; overflow-wrap: anywhere; }
+.priority-demo .pq-scene-labels span { display: grid; align-content: start; }
+.priority-demo .pq-scene-labels small { color: var(--muted); font-size: inherit; }

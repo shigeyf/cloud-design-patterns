@@ -3,12 +3,12 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useId } from "react";
 import type { Language } from "../../app/language";
-import { FlowParticles } from "../../simulation/FlowParticles";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { SettingsForm } from "../../simulation/SettingsForm";
 import type { NumberField } from "../../simulation/SettingsForm";
 import { useSimulation } from "../../simulation/useSimulation";
 import { consumerCopy } from "./copy";
+import { ConsumerScene } from "./ConsumerScene";
 import type { ConsumerText } from "./copy";
 import { arrivalWindow, consumerModel, defaultConsumerSettings, inFlight, remaining } from "./model";
 import type { ConsumerConfig, ConsumerScenario, ConsumerSettings, ConsumerState, Lane } from "./model";
@@ -21,64 +21,14 @@ const fields = [
 ] as const satisfies readonly Omit<NumberField<keyof ConsumerSettings>, "label">[];
 
 const defaults: ConsumerConfig = { scenario: "scale", settings: defaultConsumerSettings };
-const rowPitch = 34;
-const squareSize = 18;
-const squareGap = 4;
-const perRow = 5;
+type DiagramProps = { lane: Lane; previous: Lane | null; step: number; group: boolean; text: ConsumerText };
 
-type DiagramProps = { lane: Lane; previous: Lane | null; step: number; rows: number; text: ConsumerText };
-
-function ConsumerDiagram({ lane, previous, step, rows, text }: DiagramProps) {
-  const height = Math.max(150, 24 + rows * rowPitch);
-  const middle = height / 2;
-  const top = middle - (lane.consumers.length * rowPitch - 6) / 2;
-  const rowCenter = (index: number) => top + index * rowPitch + 14;
-  const maxSquares = Math.floor((height - 20 - 46 - 26) / (squareSize + squareGap)) * perRow;
-  const shown = lane.queue.slice(0, maxSquares);
-  const hidden = lane.queue.length - shown.length;
-  const bus = lane.consumers.length > 1 ? `M306 ${rowCenter(0)} V${rowCenter(lane.consumers.length - 1)}` : "";
-  return (
-    <svg className="diagram" viewBox={`0 0 500 ${height}`} aria-hidden="true" data-request-flow={rows > 1 || lane.consumers.length > 1 ? "primary" : "baseline"}>
-      <path className="route" d={`M94 ${middle} H124 M276 ${middle} H306 ${bus} ${lane.consumers.map((_, index) => `M306 ${rowCenter(index)} H320`).join(" ")}`} />
-      <rect className="diagram-node" x="10" y={middle - 34} width="84" height="68" rx="8" />
-      <text x="52" y={middle - 6} textAnchor="middle">{text.producer}</text>
-      <text className="diagram-caption" x="52" y={middle + 18} textAnchor="middle">+{lane.arrived}</text>
-      <rect className="diagram-queue" x="126" y="10" width="150" height={height - 20} rx="8" />
-      <text x="201" y="34" textAnchor="middle">{text.queue}</text>
-      {shown.map((message, index) => (
-        <rect key={message.id} className={`cc-message${message.deliveries > 0 ? " cc-retry" : ""}`}
-          x={146 + (index % perRow) * (squareSize + squareGap)} y={46 + Math.floor(index / perRow) * (squareSize + squareGap)}
-          width={squareSize} height={squareSize} rx="3" />
-      ))}
-      <text className="diagram-caption" x="201" y={height - 18} textAnchor="middle">{lane.queue.length}{hidden > 0 ? ` (+${hidden})` : ""}</text>
-      {lane.consumers.map((consumer, index) => (
-        <g key={index}>
-          <rect className={`diagram-node cc-consumer cc-${consumer.status}`} x="320" y={top + index * rowPitch} width="150" height="28" rx="6" />
-          <text className="diagram-caption" x="328" y={rowCenter(index) + 5}>
-            C{index + 1} · {consumer.status === "busy" && consumer.message ? text.busy(consumer.message.id) : consumer.status === "down" ? text.down : text.idle}
-          </text>
-        </g>
-      ))}
-      {previous && <g key={step}>
-        <FlowParticles count={lane.arrived} points={[[94, middle], [124, middle], [170, middle]]} tone="wait" />
-        {lane.claimed.map(index => (
-          <FlowParticles key={`claim-${index}`} tone="wait" points={[[276, middle], [306, middle], [306, rowCenter(index)], [320, rowCenter(index)]]} />
-        ))}
-        {lane.finished.map(({ consumer }) => (
-          <FlowParticles key={`done-${consumer}`} tone="good" points={[[400, rowCenter(consumer)], [470, rowCenter(consumer)], [494, rowCenter(consumer)]]} />
-        ))}
-        {lane.returned > 0 && <FlowParticles tone="bad" points={[[320, rowCenter(0)], [306, rowCenter(0)], [276, middle], [201, middle]]} />}
-      </g>}
-    </svg>
-  );
-}
-
-function LaneCard({ title, description, lane, previous, step, rows, text }: DiagramProps & { title: string; description: string }) {
+function LaneCard({ title, description, lane, previous, step, group, text }: DiagramProps & { title: string; description: string }) {
   return (
     <Card as="section" className="panel lane" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted">{description}</p>
-      <ConsumerDiagram lane={lane} previous={previous} step={step} rows={rows} text={text} />
+      <ConsumerScene lane={lane} previous={previous} step={step} group={group} text={text} />
       <p>{text.thisStep}: <span className="good">{text.laneStep(lane)}</span></p>
       <dl className="metrics">
         <div><dt>{text.totalCompleted}</dt><dd className="good">{lane.completed}</dd></div>
@@ -137,9 +87,9 @@ export function CompetingConsumersDemo({ language }: { language: Language }) {
       </Card>
       <div className="comparison">
         <LaneCard text={text} title={text.single} description={text.singleDescription} lane={single}
-          previous={previous?.single ?? null} step={step} rows={settings.consumers} />
+          previous={previous?.single ?? null} step={step} group={false} />
         <LaneCard text={text} title={text.group(settings.consumers)} description={text.groupDescription(settings.consumers)} lane={group}
-          previous={previous?.group ?? null} step={step} rows={settings.consumers} />
+          previous={previous?.group ?? null} step={step} group />
       </div>
       <Card className="panel observation">
         <h3>{text.observationTitle}</h3>
