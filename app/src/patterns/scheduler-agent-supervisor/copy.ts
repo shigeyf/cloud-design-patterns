@@ -26,6 +26,8 @@ export type SupervisorCopy = {
   agentStates: Record<AgentState, string>;
   taskStates: Record<TaskStatus, string>;
   taskLabel: string;
+  scheduler: string;
+  store: string;
   agent: string;
   supervisor: { title: string; watching: string; deadline: (step: number) => string; retries: (used: number, max: number) => string };
   stepMeta: (attempts: number, deadline: number | null) => string;
@@ -85,6 +87,8 @@ export const supervisorCopy = {
     agentStates: { idle: "待機", working: "処理中", crashed: "応答なし", slow: "処理が遅れている" },
     taskStates: { running: "実行中", completed: "完了", compensating: "取り消し中", cancelled: "取り消し済み" },
     taskLabel: "タスク",
+    scheduler: "Scheduler",
+    store: "状態ストア",
     agent: "エージェント",
     supervisor: {
       title: "Supervisor",
@@ -154,6 +158,8 @@ export const supervisorCopy = {
     agentStates: { idle: "Idle", working: "Working", crashed: "Not responding", slow: "Working slowly" },
     taskStates: { running: "Running", completed: "Completed", compensating: "Undoing", cancelled: "Undone" },
     taskLabel: "Task",
+    scheduler: "Scheduler",
+    store: "State store",
     agent: "Agent",
     supervisor: {
       title: "Supervisor",

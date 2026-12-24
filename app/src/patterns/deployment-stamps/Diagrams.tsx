@@ -1,84 +1,98 @@
-import { FlowParticles } from "../../simulation/FlowParticles";
+import type { CSSProperties } from "react";
+import { IsometricNode } from "../../simulation/IsometricNode";
 import { conditionOf } from "./copy";
 import type { StampsCopy } from "./copy";
 import { isDeployed } from "./model";
-import type { Lane, StampsConfig, UnitStatus } from "./model";
+import type { Lane, StampsConfig, Unit } from "./model";
 
-const stampTops = [2, 59, 116, 173] as const;
-const stampHeight = 54;
-const nodeX = 250;
-const nodeWidth = 146;
-const stampCenter = (index: number) => stampTops[index] + stampHeight / 2;
-const dotPitch = 13;
-const dotsPerRow = 10;
+type Tone = "good" | "wait" | "bad";
 
-function Tenants({ x, y, count, limit, status }: { x: number; y: number; count: number; limit: number; status: UnitStatus }) {
-  return Array.from({ length: count }, (_, index) => (
-    <rect key={index} width="10" height="10" rx="2"
-      className={`ds-tenant${status === "failing" ? " ds-hit" : ""}${index >= limit ? " ds-over" : ""}`}
-      x={x + (index % dotsPerRow) * dotPitch} y={y + Math.floor(index / dotsPerRow) * dotPitch} />
-  ));
+function toneOf(unit: Unit, capacity: number): Tone {
+  return unit.status === "failing" ? "bad" : unit.status === "held" || unit.tenants > capacity ? "wait" : "good";
 }
 
-function nodeClass(status: UnitStatus) {
-  return `diagram-node ds-${status}`;
+function responseTone(unit: Unit, capacity: number): Tone {
+  return unit.status === "failing" ? "bad" : unit.tenants > capacity ? "wait" : "good";
 }
 
-export function SingleDiagram({ lane, step, config, text }: { lane: Lane; step: number; config: StampsConfig; text: StampsCopy }) {
+function Rail({ request, response, tone, active = true, delay = 0 }: {
+  request: string; response: string; tone: Tone; active?: boolean; delay?: number;
+}) {
+  return (
+    <g className={active ? "ds-rail" : "ds-rail ds-rail-off"} data-active={active} data-outcome={tone}>
+      <path className="ds-request-rail" d={request} />
+      <path className="ds-response-rail" d={response} />
+      {active && <>
+        <g className="ds-packet ds-request-packet" data-packet="request"
+          style={{ offsetPath: `path('${request}')`, animationDelay: `${delay}s` } as CSSProperties}>
+          <circle r="8" /><circle className="ds-glint" cx="-2.5" cy="-2.5" r="2" />
+        </g>
+        <g className={`ds-packet ds-response-packet ds-response-${tone}`} data-packet="response" data-outcome={tone}
+          style={{ offsetPath: `path('${response}')`, animationDelay: `${delay + 1.15}s` } as CSSProperties}>
+          <circle r="7" /><path d={tone === "bad" ? "M-3-3l6 6m0-6-6 6" : "M-3 0l2 2 4-4"} />
+        </g>
+      </>}
+    </g>
+  );
+}
+
+function Caption({ x, y, name, detail }: { x: number; y: number; name: string; detail?: string }) {
+  return <text x={x} y={y} textAnchor="middle" className="ds-label">
+    <tspan x={x}>{name}</tspan>{detail && <tspan x={x} dy="17" className="ds-detail">{detail}</tspan>}
+  </text>;
+}
+
+function Legend({ text }: { text: StampsCopy }) {
+  return <p className="ds-legend"><span className="ds-key-request">● {text.request}</span><span className="ds-key-response">● {text.response}</span><span className="ds-key-wait">● {text.slowResponse}</span><span className="ds-key-failure">● {text.failedResponse}</span></p>;
+}
+
+export function SingleDiagram({ lane, config, text }: { lane: Lane; step: number; config: StampsConfig; text: StampsCopy }) {
   const unit = lane.units[0];
-  const over = Math.max(0, unit.tenants - config.capacity);
-  const tone = unit.status === "failing" ? "bad" : over > 0 ? "wait" : "good";
-  return (
-    <svg className="diagram ds-diagram" viewBox="0 0 400 230" aria-hidden="true" data-request-flow="baseline">
-      <path className="route" d="M82 115 H250 M242 109 L250 115 L242 121" />
-      <rect className="diagram-node" x="4" y="85" width="78" height="60" rx="8" />
-      <text className="ds-title" x="43" y="121" textAnchor="middle">{text.tenants}</text>
-      <rect className={nodeClass(unit.status)} x={nodeX} y="40" width={nodeWidth} height="150" rx="8" />
-      <text className="ds-title" x="323" y="65" textAnchor="middle">{text.unitName("single", 0)}</text>
-      <text className="diagram-caption" x="323" y="87" textAnchor="middle">{unit.tenants} / {config.capacity}</text>
-      <text className="diagram-caption" x="323" y="107" textAnchor="middle">{conditionOf(text, unit.status, config.scenario)}</text>
-      {over > 0 && <text className="diagram-caption ds-over-label" x="323" y="127" textAnchor="middle">{text.overLimit(over)}</text>}
-      <Tenants x={nodeX + 8} y={139} count={unit.tenants} limit={config.capacity} status={unit.status} />
-      <g key={step}>
-        <FlowParticles count={unit.tenants} tone={tone} points={[[84, 115], [140, 115], [200, 115], [nodeX, 115]]} />
+  const tone = toneOf(unit, config.capacity);
+  return <>
+    <svg className="diagram ds-diagram" viewBox="0 0 480 245" aria-hidden="true" data-request-flow="baseline">
+      <g>
+        <Rail request="M124 144 H312" response="M312 160 H124" tone={responseTone(unit, config.capacity)} />
       </g>
+      <IsometricNode x={80} y={152} kind="caller" />
+      <IsometricNode x={383} y={152} kind="server" scale={1.6} state={tone} />
+      <Caption x={80} y={192} name={text.tenants} />
+      <Caption x={383} y={202} name={text.unitName("single", 0)} detail={`${unit.tenants} / ${config.capacity} · ${conditionOf(text, unit.status, config.scenario)}`} />
     </svg>
-  );
+    <Legend text={text} />
+  </>;
 }
 
-export function StampsDiagram({ lane, step, config, text }: { lane: Lane; step: number; config: StampsConfig; text: StampsCopy }) {
-  return (
-    <svg className="diagram ds-diagram" viewBox="0 0 400 230" aria-hidden="true" data-request-flow="primary">
-      <path className="route" d="M82 115 H112 M104 109 L112 115 L104 121" />
-      <rect className="diagram-node" x="4" y="85" width="78" height="60" rx="8" />
-      <text className="ds-title" x="43" y="121" textAnchor="middle">{text.tenants}</text>
-      <rect className="diagram-node" x="112" y="85" width="98" height="60" rx="8" />
-      <text className="ds-title" x="161" y="110" textAnchor="middle">{text.router[0]}</text>
-      <text className="diagram-caption ds-strong" x="161" y="132" textAnchor="middle">{text.router[1]}</text>
-      {lane.units.map((unit, index) => {
-        const top = stampTops[index];
-        const deployed = isDeployed(unit);
-        return (
-          <g key={index}>
-            <path className={`route${deployed ? "" : " ds-route-off"}`} d={`M210 115 H230 V${stampCenter(index)} H${nodeX}`} />
-            <rect className={deployed ? nodeClass(unit.status) : "diagram-node ds-off"} x={nodeX} y={top} width={nodeWidth} height={stampHeight} rx="8" />
-            <text className="ds-title" x={nodeX + 8} y={top + 19}>{text.unitName("stamps", index)}</text>
-            {deployed
-              ? <>
-                  <text className="diagram-caption" x={nodeX + nodeWidth - 8} y={top + 19} textAnchor="end">{unit.tenants}/{config.capacity}</text>
-                  <text className="diagram-caption" x={nodeX + 8} y={top + 35}>{conditionOf(text, unit.status, config.scenario)}</text>
-                  <Tenants x={nodeX + 8} y={top + 41} count={unit.tenants} limit={config.capacity} status={unit.status} />
-                </>
-              : <text className="diagram-caption" x={nodeX + 8} y={top + 40}>{text.notDeployed}</text>}
-          </g>
-        );
-      })}
-      <g key={step}>
-        {lane.units.map((unit, index) => isDeployed(unit) && (
-          <FlowParticles key={index} count={unit.tenants} tone={unit.status === "failing" ? "bad" : "good"}
-            points={[[84, 115], [166, 115], [226, stampCenter(index)], [nodeX, stampCenter(index)]]} />
-        ))}
+const stampY = [88, 208, 328, 448] as const;
+
+export function StampsDiagram({ lane, config, text }: { lane: Lane; step: number; config: StampsConfig; text: StampsCopy }) {
+  return <>
+    <svg className="diagram ds-diagram" viewBox="0 0 480 515" aria-hidden="true" data-request-flow="primary">
+      <g>
+        {lane.units.map((unit, index) => {
+          const deployed = isDeployed(unit);
+          const y = stampY[index];
+          const tone = responseTone(unit, config.capacity);
+          return <g key={index} data-stamp={index + 1} data-status={deployed ? unit.status : "off"}>
+            <Rail request={`M219 262 H280 V${y - 7} H344`} response={`M344 ${y + 7} H292 V278 H219`}
+              tone={tone} active={deployed} delay={index * .35} />
+            {deployed && <Rail request="M99 262 H131" response="M131 278 H99" tone={tone} delay={index * .35} />}
+          </g>;
+        })}
       </g>
+      <IsometricNode x={55} y={270} kind="caller" />
+      <IsometricNode x={175} y={270} kind="gateway" />
+      <Caption x={55} y={308} name={text.tenants} />
+      <Caption x={175} y={308} name={text.router[0]} detail={text.router[1]} />
+      {lane.units.map((unit, index) => {
+        const deployed = isDeployed(unit);
+        return <g key={index} className={deployed ? undefined : "ds-device-off"}>
+          <IsometricNode x={389} y={stampY[index]} kind="server" state={deployed ? toneOf(unit, config.capacity) : undefined} />
+          <Caption x={389} y={stampY[index] + 36} name={text.unitName("stamps", index)}
+            detail={deployed ? `${unit.tenants}/${config.capacity} · ${conditionOf(text, unit.status, config.scenario)}` : text.notDeployed} />
+        </g>;
+      })}
     </svg>
-  );
+    <Legend text={text} />
+  </>;
 }

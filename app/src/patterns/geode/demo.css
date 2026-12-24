@@ -1,13 +1,22 @@
 .geo-scenario { display: grid; gap: .5rem; }
 .geo-scenario .field { max-width: 24rem; }
-.geo-diagram .geo-title { font-size: 15px; }
-.geo-diagram .diagram-caption { font-size: 14px; }
-.geo-diagram .geo-strong { fill: var(--text); font-weight: 700; }
+.geo-diagram .geo-device-label { font-size: 15px; font-weight: 700; }
+.geo-diagram .geo-device-detail { fill: var(--muted); font-size: 13px; font-weight: 600; }
 .geo-diagram .geo-bad { fill: var(--bad); font-weight: 700; }
-.geo-diagram .geo-up { fill: var(--good-tint); stroke: var(--good); }
-.geo-diagram .geo-down { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-width: 3; }
-.geo-diagram .geo-off { stroke-dasharray: 4 5; opacity: .6; }
-.geo-diagram .geo-route-off { stroke-dasharray: 3 6; opacity: .45; }
+.geo-route { fill: none; stroke: var(--control); stroke-width: 2.5; opacity: .7; }
+.geo-route-failed { stroke: var(--bad); stroke-dasharray: 6 4; opacity: 1; }
+.geo-route-idle { stroke-dasharray: 4 5; }
+.geo-replication-route { fill: none; stroke: var(--wait); stroke-width: 3; stroke-dasharray: 5 4; }
+.geo-packet circle { fill: var(--good); stroke: var(--surface); stroke-width: 2; }
+.geo-packet-response circle { fill: var(--control); }
+.geo-packet-replication circle { fill: var(--wait); }
+.geo-packet-failed circle { fill: var(--bad); }
+.geo-packet path { fill: none; stroke: white; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.geo-legend { display: flex; flex-wrap: wrap; gap: .3rem .75rem; color: var(--muted); font-size: .75rem !important; }
+.geo-legend span { display: inline-flex; align-items: center; gap: .3rem; }
+.geo-legend i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--good); }
+.geo-legend .geo-legend-response { background: var(--control); }
+.geo-legend .geo-legend-replication { background: var(--wait); }
 .geo-lines { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; line-height: 1.45; }
 .geo-lines li { padding: .35rem .5rem; border-radius: .35rem; background: var(--inset); overflow-wrap: anywhere; }
 .geo-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr)); gap: .25rem; margin: 0; padding: 0; list-style: none; }

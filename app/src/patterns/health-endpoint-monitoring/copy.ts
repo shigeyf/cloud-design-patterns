@@ -19,6 +19,10 @@ export type HealthCopy = {
   conditions: Record<Scenario | "healthy", string>;
   rotation: readonly [inRotation: string, excluded: string];
   probe: (kind: ProbeKind, result: Probe) => string;
+  probePending: string;
+  trafficLegend: string;
+  probeLegend: string;
+  responseLegend: string;
   instanceLine: (name: string, condition: string, probe: string, failed: number, threshold: number, rotation: string, routed: number, errors: number) => string;
   metrics: readonly [served: string, errors: string, excluded: string];
   history: string;
@@ -52,6 +56,10 @@ export const healthCopy = {
     conditions: { healthy: "正常", crash: "プロセス停止", dependency: "SQL 接続不可", shared: "SQL 停止" },
     rotation: ["受信中", "除外中"],
     probe: (kind, result) => `${kind === "ping" ? "/ping" : "/health"} → ${result === "timeout" ? "応答なし" : result}`,
+    probePending: "未確認",
+    trafficLegend: "利用者の要求",
+    probeLegend: "ヘルス確認",
+    responseLegend: "確認の応答（応答なしは戻らない）",
     instanceLine: (name, condition, probe, failed, threshold, rotation, routed, errors) =>
       `${name}: ${condition}。確認結果 ${probe}（連続失敗 ${Math.min(failed, threshold)} / ${threshold}）。${rotation}。今回の要求 ${routed} 件のうち ${errors} 件が失敗。`,
     metrics: ["成功した要求", "失敗した要求", "除外中のインスタンス"],
@@ -97,6 +105,10 @@ export const healthCopy = {
     conditions: { healthy: "Healthy", crash: "Process down", dependency: "SQL unreachable", shared: "SQL down" },
     rotation: ["In rotation", "Excluded"],
     probe: (kind, result) => `${kind === "ping" ? "/ping" : "/health"} → ${result === "timeout" ? "no response" : result}`,
+    probePending: "Not checked",
+    trafficLegend: "User request",
+    probeLegend: "Health probe",
+    responseLegend: "Probe response (none on timeout)",
     instanceLine: (name, condition, probe, failed, threshold, rotation, routed, errors) =>
       `${name}: ${condition}. Probe ${probe} (${Math.min(failed, threshold)} of ${threshold} consecutive failures). ${rotation}. ${errors} of ${routed} requests this interval failed.`,
     metrics: ["Succeeded requests", "Failed requests", "Excluded instances"],

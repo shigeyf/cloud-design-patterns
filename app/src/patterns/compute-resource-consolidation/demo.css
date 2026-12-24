@@ -1,19 +1,28 @@
 .crc-scenario { display: grid; gap: .5rem; }
 .crc-scenario .field { max-width: 24rem; }
-.crc-diagram .diagram-caption { font-size: 14px; }
-.crc-diagram .crc-spike { stroke: var(--wait); stroke-width: 3; stroke-dasharray: 6 4; }
-.crc-diagram .crc-short { stroke: var(--bad); stroke-width: 3; }
-.crc-diagram .crc-host { fill: var(--surface); }
-.crc-diagram .crc-fill { fill: var(--good); }
+.crc-diagram {
+  --crc-grid: color-mix(in srgb, var(--control) 18%, transparent);
+  background: repeating-linear-gradient(26.565deg, var(--crc-grid) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(153.435deg, var(--crc-grid) 0 1px, transparent 1px 18px), var(--inset);
+}
+.crc-diagram text { font-size: 15px; }
+.crc-diagram .diagram-caption { font-size: 13px; }
 .crc-diagram .crc-unserved { fill: var(--bad); font-weight: 700; }
-.crc-diagram .crc-segment { stroke: var(--surface); stroke-width: 1; }
-.crc-diagram .crc-segment-label { font-size: 14px; }
-.crc-diagram .crc-segment-0 { fill: color-mix(in srgb, var(--good) 22%, var(--surface)); }
-.crc-diagram .crc-segment-1 { fill: color-mix(in srgb, var(--wait) 22%, var(--surface)); }
-.crc-diagram .crc-segment-2 { fill: color-mix(in srgb, var(--good) 40%, var(--surface)); }
-.crc-diagram .crc-segment-3 { fill: color-mix(in srgb, var(--wait) 40%, var(--surface)); }
-.crc-diagram .crc-segment-4 { fill: color-mix(in srgb, var(--good) 58%, var(--surface)); }
-.crc-diagram .crc-segment-5 { fill: color-mix(in srgb, var(--wait) 58%, var(--surface)); }
+.crc-rail { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.crc-rail-request { stroke: light-dark(#3376ac, #92c9f8); stroke-width: 3; }
+.crc-rail-response { stroke: var(--control); stroke-width: 2.5; stroke-dasharray: 5 5; }
+.crc-packet { opacity: 0; offset-path: var(--crc-path); offset-rotate: 0deg; offset-anchor: 0 0; }
+.crc-packet > circle { fill: light-dark(#f0a628, #ffd164); stroke: #724508; stroke-width: 1.5; }
+.crc-packet .crc-glint { fill: #fff6d8; stroke: none; }
+.crc-packet-response > circle { fill: var(--good); stroke: var(--surface); }
+.crc-packet-response path { fill: none; stroke: white; stroke-width: 2; }
+.motion-enabled .crc-packet { animation: crc-travel 500ms linear both; }
+.motion-enabled .crc-packet-response { animation-delay: 500ms; }
+@keyframes crc-travel {
+  from { offset-distance: 0%; opacity: 0; }
+  8%, 92% { opacity: 1; }
+  to { offset-distance: 100%; opacity: 0; }
+}
 .crc-tasks { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; line-height: 1.45; }
 .crc-tasks li { padding: .35rem .5rem; border-radius: .35rem; background: var(--inset); overflow-wrap: anywhere; }
 .crc-tasks .crc-task-short { box-shadow: inset .2rem 0 var(--bad); }
