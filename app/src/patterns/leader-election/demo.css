@@ -1,14 +1,14 @@
 .le-scenario { display: grid; gap: .5rem; }
 .le-scenario .field { max-width: 32rem; }
-.le-diagram .diagram-caption { font-size: 14px; }
+.diagram.le-diagram text { font-size: 15px; }
+.diagram.le-diagram .diagram-caption { font-size: 12px; }
 .le-diagram .le-role { font-weight: 700; }
-.le-diagram .le-active { fill: var(--good-tint); stroke: var(--good); stroke-width: 3; }
-.le-diagram .le-standby { stroke-dasharray: 6 4; }
-.le-diagram .le-failing, .le-diagram .le-stale { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-width: 3; }
-.le-diagram .le-stale { stroke-dasharray: 6 4; }
-.le-diagram .le-lease { fill: var(--wait-tint); stroke: var(--wait); stroke-width: 3; }
-.le-diagram .le-lease.le-expired { stroke-dasharray: 6 4; }
-.le-diagram .le-route-idle { stroke-dasharray: 3 6; opacity: .45; }
+.le-diagram .le-route { fill: none; stroke: var(--control); stroke-width: 2; stroke-dasharray: 3 6; opacity: .35; }
+.le-diagram [data-active="true"] .le-route { stroke: var(--good); stroke-width: 3; stroke-dasharray: none; opacity: .9; }
+.le-diagram [data-active="true"] .le-route-lease { stroke: var(--wait); }
+.le-diagram [data-active="true"][data-problem="true"] .le-route { stroke: var(--bad); }
+.diagram.le-diagram .particle { animation-duration: 480ms; }
+.le-diagram .le-response .particle { animation-delay: 500ms !important; }
 .le-instances { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; line-height: 1.45; }
 .le-instances li { padding: .35rem .5rem; border-radius: .35rem; background: var(--inset); overflow-wrap: anywhere; }
 .le-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.6rem, 1fr)); gap: .25rem; margin: 0; padding: 0; list-style: none; }

@@ -18,7 +18,7 @@ const fields = [
 ] as const satisfies readonly Omit<NumberField<"timeout" | "retries">, "label">[];
 
 export function SchedulerAgentSupervisorDemo({ language }: { language: Language; reducedMotion: boolean }) {
-  const { config, current, configure, controls } = useSimulation(supervisorModel, defaultSupervisorConfig);
+  const { config, current, configure, controls } = useSimulation(supervisorModel, defaultSupervisorConfig, 2000);
   const text = supervisorCopy[language];
   const observation = text.observations[observe(current)](observationContext(current, config, text.steps));
   return (

@@ -17,6 +17,7 @@ export type GeodeCopy = {
   regions: readonly [string, string, string, string];
   users: string;
   router: readonly [string, string];
+  packetLegend: readonly [string, string, string];
   noTarget: string;
   statuses: Record<BackendStatus, string>;
   valueNames: Record<ItemValue, string>;
@@ -68,6 +69,7 @@ export const geodeCopy = {
     regions: regionNames.ja,
     users: "ユーザー",
     router: ["ルーター", "グローバル"],
+    packetLegend: ["要求", "応答（× は失敗）", "レプリケーション中"],
     noTarget: "送信先なし",
     statuses: { up: "正常", down: "停止", off: "未配置" },
     valueNames: { initial: "初期値", na: "北米", eu: "欧州", asia: "アジア", sa: "南米" },
@@ -124,6 +126,7 @@ export const geodeCopy = {
     regions: regionNames.en,
     users: "Users",
     router: ["Router", "global"],
+    packetLegend: ["Request", "Response (× means failure)", "Replication in progress"],
     noTarget: "No target",
     statuses: { up: "Healthy", down: "Down", off: "Not deployed" },
     valueNames: { initial: "initial", na: "N. America", eu: "Europe", asia: "Asia", sa: "S. America" },
