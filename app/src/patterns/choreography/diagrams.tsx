@@ -1,10 +1,13 @@
-import { FlowParticles } from "../../simulation/FlowParticles";
+import { FlowParticles, routePath } from "../../simulation/FlowParticles";
 import { IsometricNode } from "../../simulation/IsometricNode";
 import { inventoryDown, notificationActive, stages } from "./model";
 import type { ChoreographyConfig, LaneState, ServiceId, Stage } from "./model";
 import type { ChoreographyText } from "./copy";
 
 export const particleTiming = { duration: 1500, stagger: 220 };
+const timingFor = (count: number) => ({
+  ...particleTiming, stagger: Math.min(particleTiming.stagger, 900 / Math.max(1, count - 1)),
+});
 
 type Point = readonly [number, number];
 type DiagramProps = { lane: LaneState; step: number; animate: boolean; config: ChoreographyConfig; text: ChoreographyText };
@@ -14,8 +17,6 @@ const serviceIds: readonly ServiceId[] = ["order", "payment", "inventory", "ship
 const controllerX: Record<Stage | "notification", number> = { payment: 70, inventory: 190, shipping: 310, notification: 430 };
 const controllerRoute = (service: Stage | "notification"): readonly Point[] =>
   [[270, 125], [270, 193], [controllerX[service], 193], [controllerX[service], 272]];
-const reversed = (points: readonly Point[]) => [...points].reverse();
-const routePath = (points: readonly Point[]) => points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
 
 function Service({ x, y, id, lane, down, added, subscribed = false, text }: {
   x: number; y: number; id: ServiceId; lane: LaneState; down: boolean; added: boolean; subscribed?: boolean; text: ChoreographyText;
@@ -54,14 +55,14 @@ export function ControllerDiagram({ lane, step, animate, config, text }: Diagram
         x="270" y="183" textAnchor="middle">{lane.changed > 0 ? text.redeployed : text.stoppedCount(lane.stopped)}</text>}
       {rows.map(id => <Service key={id} x={controllerX[id]} y={330} id={id} lane={lane} down={down} added={added} text={text} />)}
       {animate && <g key={step}>
-        <g data-flow="placed"><FlowParticles count={flow.placed} points={[[136, 108], [222, 108]]} tone="good" timing={particleTiming} /></g>
+        <g data-flow="placed"><FlowParticles count={flow.placed} points={[[136, 108], [222, 108]]} tone="good" timing={timingFor(flow.placed)} /></g>
         {stages.map(stage => <g key={stage}>
-          <g data-flow={`call-${stage}`}><FlowParticles count={flow.entered[stage]} points={controllerRoute(stage)} tone="good" timing={particleTiming} /></g>
-          <g data-flow={`reply-${stage}`}><FlowParticles count={flow.replied[stage]} points={reversed(controllerRoute(stage))} tone="good" timing={particleTiming} /></g>
+          <g data-flow={`call-${stage}`}><FlowParticles count={flow.entered[stage]} points={controllerRoute(stage)} tone="good" timing={timingFor(flow.entered[stage])} /></g>
+          <g data-flow={`reply-${stage}`}><FlowParticles count={flow.replied[stage]} points={controllerRoute(stage)} direction="response" tone="good" timing={timingFor(flow.replied[stage])} /></g>
         </g>)}
-        <g data-flow="failure"><FlowParticles count={flow.failed} points={reversed(controllerRoute("inventory"))} tone="bad" timing={particleTiming} /></g>
-        <g data-flow="notification"><FlowParticles count={flow.notified} points={controllerRoute("notification")} tone="good" timing={particleTiming} /></g>
-        <g data-flow="notification-reply"><FlowParticles count={flow.notified} points={reversed(controllerRoute("notification"))} tone="good" timing={particleTiming} /></g>
+        <g data-flow="failure"><FlowParticles count={flow.failed} points={controllerRoute("inventory")} direction="response" tone="bad" timing={timingFor(flow.failed)} /></g>
+        <g data-flow="notification"><FlowParticles count={flow.notified} points={controllerRoute("notification")} tone="good" timing={timingFor(flow.notified)} /></g>
+        <g data-flow="notification-reply"><FlowParticles count={flow.notified} points={controllerRoute("notification")} direction="response" tone="good" timing={timingFor(flow.notified)} /></g>
       </g>}
     </svg>
   );
@@ -101,14 +102,14 @@ export function BusDiagram({ lane, step, animate, config, text }: DiagramProps) 
         return <Service key={id} x={x} y={index < 3 ? 108 : 330} id={id} lane={lane} down={down} added={added} subscribed text={text} />;
       })}
       {animate && <g key={step}>
-        <g data-flow="placed"><FlowParticles count={flow.placed} points={[[6, 108], [44, 108]]} tone="good" timing={particleTiming} /></g>
-        <g data-flow="order-to-payment"><FlowParticles count={flow.entered.payment} points={viaBus("order", "payment")} tone="good" timing={particleTiming} /></g>
+        <g data-flow="placed"><FlowParticles count={flow.placed} points={[[6, 108], [44, 108]]} tone="good" timing={timingFor(flow.placed)} /></g>
+        <g data-flow="order-to-payment"><FlowParticles count={flow.entered.payment} points={viaBus("order", "payment")} tone="good" timing={timingFor(flow.entered.payment)} /></g>
         <g data-flow="payment-to-inventory"><FlowParticles count={flow.entered.inventory}
           points={down ? [busPort.payment, [250, busRow], [410, busRow], [410, busRow]] : viaBus("payment", "inventory")}
-          tone={down ? "wait" : "good"} timing={particleTiming} /></g>
-        <g data-flow="inventory-to-shipping"><FlowParticles count={flow.entered.shipping} points={viaBus("inventory", "shipping")} tone="good" timing={particleTiming} /></g>
-        <g data-flow="shipping-to-notification"><FlowParticles count={flow.notified} points={viaBus("shipping", "notification")} tone="good" timing={particleTiming} /></g>
-        <g data-flow="unsubscribed"><FlowParticles count={unsubscribed} points={[busPort.shipping, [busPort.shipping[0], busRow]]} tone="good" timing={particleTiming} /></g>
+          tone={down ? "wait" : "good"} timing={timingFor(flow.entered.inventory)} /></g>
+        <g data-flow="inventory-to-shipping"><FlowParticles count={flow.entered.shipping} points={viaBus("inventory", "shipping")} tone="good" timing={timingFor(flow.entered.shipping)} /></g>
+        <g data-flow="shipping-to-notification"><FlowParticles count={flow.notified} points={viaBus("shipping", "notification")} tone="good" timing={timingFor(flow.notified)} /></g>
+        <g data-flow="unsubscribed"><FlowParticles count={unsubscribed} points={[busPort.shipping, [busPort.shipping[0], busRow]]} tone="good" timing={timingFor(unsubscribed)} /></g>
       </g>}
     </svg>
   );

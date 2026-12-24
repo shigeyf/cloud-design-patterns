@@ -1,0 +1,13 @@
+.particle[data-flow-particle] {
+  offset-path: var(--flow-path);
+  offset-rotate: 0deg;
+  animation: request-flow 950ms linear both;
+}
+
+.motion-disabled .particle[data-flow-particle] { display: none; animation: none; }
+
+@keyframes request-flow {
+  0% { opacity: 0; offset-distance: 0%; }
+  15%, 80% { opacity: 1; }
+  100% { opacity: 0; offset-distance: 100%; }
+}

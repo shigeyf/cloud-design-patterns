@@ -3,7 +3,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useId } from "react";
 import type { Language } from "../../app/language";
-import { FlowParticles } from "../../simulation/FlowParticles";
+import { FlowParticles, routePath } from "../../simulation/FlowParticles";
 import { IsometricNode } from "../../simulation/IsometricNode";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
 import { SettingsForm } from "../../simulation/SettingsForm";
@@ -24,6 +24,9 @@ const fields = [
 const defaults: ReplyConfig = { scenario: "success", settings: defaultReplySettings };
 const left = 10;
 const right = 490;
+const requestRoute = [[154, 105], [218, 105], [282, 105], [346, 105]] as const;
+const responseRoute = [[154, 122], [218, 122], [282, 122], [346, 122]] as const;
+const orphanRoute = [[254, 122], [282, 122], [314, 122], [346, 122]] as const;
 
 type Kind = "sync" | "async";
 type DiagramProps = { kind: Kind; current: ReplyState; previous: ReplyState | null; config: ReplyConfig; text: ReplyText };
@@ -47,8 +50,8 @@ export function ReplyScene({ kind, current, previous, config, text }: DiagramPro
         data-request-flow={kind === "async" ? "primary" : "baseline"} data-connection={connection}
         data-work={current.working ? "working" : current.finished ? "finished" : "idle"}>
         <path className="ar-ground" d="M25 121 250 8 475 121 250 174Z M75 146 300 33 M150 158 375 45 M125 71 350 158 M200 33 425 146" />
-        <path className="ar-rail ar-request-rail" d="M154 105 H346" />
-        <path className="ar-rail ar-response-rail" d="M154 122 H346" />
+        <path className="ar-rail ar-request-rail" d={routePath(requestRoute)} />
+        <path className="ar-rail ar-response-rail" d={routePath(responseRoute)} />
         <path className="ar-arrows" d="m237 101 7 4-7 4 M263 118l-7 4 7 4" />
         {connection === "closed" && <path className="ar-break" d="m246 116 8 12 m0-12-8 12" />}
         <IsometricNode x={90} y={113} kind="caller" scale={1.45} state={connection === "closed" ? "bad" : undefined} />
@@ -57,10 +60,10 @@ export function ReplyScene({ kind, current, previous, config, text }: DiagramPro
         <rect className={`ar-progress ar-${workState ?? "wait"}`} x="377" y="139" width={66 * progress} height="7" rx="3.5" />
         {entry && <g key={`${kind}-${current.step}`}>
           {request && <g data-packet="request"><FlowParticles tone="wait" timing={{ duration: 650, stagger: 0 }}
-            points={[[154, 105], [218, 105], [282, 105], [346, 105]]} /></g>}
+            points={requestRoute} /></g>}
           {response && <g data-packet={orphan ? "orphan" : "response"} className={request ? "ar-delayed" : undefined}>
-            <FlowParticles tone={tone(entry.kind)} timing={{ duration: 650, stagger: 0 }}
-              points={orphan ? [[346, 122], [314, 122], [282, 122], [254, 122]] : [[346, 122], [282, 122], [218, 122], [154, 122]]} />
+            <FlowParticles tone={tone(entry.kind)} timing={{ duration: 650, delay: request ? 700 : 0, stagger: 0 }}
+              direction="response" points={orphan ? orphanRoute : responseRoute} />
           </g>}
         </g>}
       </svg>

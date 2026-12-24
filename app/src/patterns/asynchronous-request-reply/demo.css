@@ -11,7 +11,6 @@
 .ar-stage .ar-progress.ar-wait { fill: var(--wait); }
 .ar-stage .ar-progress.ar-good { fill: var(--good); }
 .ar-stage .ar-progress.ar-bad { fill: var(--bad); }
-.ar-stage .ar-delayed .particle { animation-delay: 700ms !important; }
 .ar-scene-labels { display: flex; justify-content: space-between; gap: .5rem; padding: .2rem .5rem; font-size: .8rem; }
 .ar-timeline { margin-top: .15rem; }
 .ar-demo .diagram .ar-track { fill: var(--inset); stroke: none; }
