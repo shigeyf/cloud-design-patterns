@@ -1,11 +1,36 @@
 .sh-key-point { font-weight: 700; }
 .sh-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; margin-block: .75rem .5rem; }
 .sh-select { display: grid; gap: .4rem; min-width: 0; }
-.sh-flow { display: grid; gap: 0; }
-.sh-flow > .sh-app { justify-self: center; min-width: 8rem; max-width: 100%; }
-.sh-nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 0 .4rem; }
-.sh-nodes.sh-single { grid-template-columns: minmax(0, 1fr); max-width: 14rem; justify-self: center; width: 100%; }
-.sh-cell { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.sh-flow { display: grid; gap: .5rem; min-width: 0; }
+.sh-scene {
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background:
+    repeating-linear-gradient(26.565deg, color-mix(in srgb, var(--control) 13%, transparent) 0 1px, transparent 1px 1.15rem),
+    repeating-linear-gradient(153.435deg, color-mix(in srgb, var(--control) 13%, transparent) 0 1px, transparent 1px 1.15rem),
+    var(--inset);
+}
+.sh-stage { display: block; width: 100%; height: auto; }
+.sh-stage-label, .sh-stage-load { fill: var(--text); text-anchor: middle; font-size: 12px; font-weight: 700; }
+.sh-stage-load { fill: var(--muted); font-size: 11px; }
+.sh-rail { fill: none; stroke-linejoin: round; }
+.sh-outbound { stroke: light-dark(#1763ab, #b0d7ff); stroke-width: 2.5; }
+.sh-inbound { stroke: var(--control); stroke-width: 2; stroke-dasharray: 4 3; }
+.sh-packet { opacity: 0; offset-path: var(--sh-path); offset-rotate: 0deg; stroke-width: 2; }
+.sh-request { fill: #ffd164; stroke: #724508; }
+.sh-success { fill: var(--good); stroke: var(--inset); }
+.sh-failure { fill: var(--bad); stroke: var(--inset); }
+.motion-enabled .sh-packet { animation: sh-travel 900ms linear both; }
+.motion-enabled .sh-response { animation-delay: 900ms; animation-direction: reverse; }
+.motion-enabled .sh-failure { animation-delay: 1200ms; }
+@keyframes sh-travel {
+  from { opacity: 0; offset-distance: 0%; }
+  12%, 88% { opacity: 1; }
+  to { opacity: 0; offset-distance: 100%; }
+}
+.sh-legend, .sh-source-role { margin: .25rem .5rem .5rem; color: var(--muted); font-size: .75rem; }
+.sh-nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .4rem; }
+.sh-cell { min-width: 0; }
 .sh-node {
   display: grid;
   align-content: start;

@@ -3,26 +3,16 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
-import { RequestBatch, RequestDots } from "../../simulation/RequestBatch";
 import { SettingsForm } from "../../simulation/SettingsForm";
 import { useSimulation } from "../../simulation/useSimulation";
+import { CqrsScene } from "./CqrsScene";
 import { cqrsCopy, type CqrsText } from "./copy";
-import { cqrsModel, defaultCqrsConfig, scripts, waitingCounts } from "./model";
+import { cqrsModel, defaultCqrsConfig, scripts } from "./model";
 import type { Lane, Scenario } from "./model";
 import "./demo.css";
 
 const scenarios = Object.keys(scripts) as Scenario[];
 const fields = [{ key: "lag", min: 1, max: 4 }, { key: "capacity", min: 3, max: 6 }] as const;
-
-function Node({ title, role, touched, children }: { title: string; role: string; touched?: boolean; children?: React.ReactNode }) {
-  return (
-    <div className={`cq-node${touched ? " cq-touched" : ""}`}>
-      <strong>{title}</strong>
-      <span>{role}</span>
-      {children}
-    </div>
-  );
-}
 
 function Metrics({ lane, text }: { lane: Lane; text: CqrsText }) {
   const { metrics } = lane;
@@ -34,61 +24,6 @@ function Metrics({ lane, text }: { lane: Lane; text: CqrsText }) {
       <div><dt>{text.staleAnswers}</dt><dd className={metrics.stale > 0 ? "bad" : "good"}>{metrics.stale}</dd></div>
       <div><dt>{text.mostBehind}</dt><dd className={metrics.behind > 0 ? "bad" : "good"}>{metrics.behind}</dd></div>
     </dl>
-  );
-}
-
-function SingleFlow({ lane, step, text }: { lane: Lane; step: number; text: CqrsText }) {
-  const { tick } = lane;
-  const waiting = waitingCounts(lane);
-  return (
-    <div className="cq-flow" data-request-flow="baseline">
-      <Node title={text.clients} role={text.clientsRole} />
-      <RequestBatch key={step} batches={[{ count: tick.arrivedWrites, tone: "wait" }, { count: tick.arrivedReads, tone: "good" }]} />
-      <small className="cq-call">{text.writeArriving(tick.arrivedWrites)} · {text.readArriving(tick.arrivedReads)}</small>
-      <Node title={text.singleNode} role={text.singleRole} touched={tick.doneReads + tick.doneWrites > 0}>
-        <ul>
-          <li>{text.version(lane)}</li>
-          <li className={waiting.commands + waiting.queries > 0 ? "bad" : "muted"}>{text.waiting(waiting.commands, waiting.queries)}</li>
-        </ul>
-      </Node>
-    </div>
-  );
-}
-
-function SplitFlow({ lane, step, lag, text }: { lane: Lane; step: number; lag: number; text: CqrsText }) {
-  const { tick } = lane;
-  const waiting = waitingCounts(lane);
-  const behind = lane.committed - lane.visible;
-  return (
-    <div className="cq-flow" data-request-flow="primary">
-      <Node title={text.clients} role={text.clientsRole} />
-      <div className="cq-branches">
-        <div className="cq-branch">
-          <RequestBatch key={`write-${step}`} batches={[{ count: tick.arrivedWrites, tone: "wait" }]} />
-          <small className="cq-call">{text.writeArriving(tick.arrivedWrites)}</small>
-          <Node title={text.writeNode} role={text.writeRole} touched={tick.doneWrites > 0}>
-            <ul>
-              <li>{text.version(lane)}</li>
-              <li className={waiting.commands > 0 ? "bad" : "muted"}>{text.waiting(waiting.commands, 0)}</li>
-            </ul>
-          </Node>
-        </div>
-        <div className="cq-branch">
-          <RequestBatch key={`read-${step}`} batches={[{ count: tick.arrivedReads, tone: "good" }]} />
-          <small className="cq-call">{text.readArriving(tick.arrivedReads)}</small>
-          <Node title={text.readNode} role={text.readRole} touched={tick.doneReads > 0}>
-            <ul>
-              <li>{text.readVersion(lane)}{behind > 0 && <b className="bad"> · {text.behindBadge(behind)}</b>}</li>
-              <li className={waiting.queries > 0 ? "bad" : "muted"}>{text.waiting(0, waiting.queries)}</li>
-            </ul>
-          </Node>
-        </div>
-      </div>
-      <div className="cq-projection">
-        <RequestDots batches={[{ count: lane.pending.length, tone: "wait" }]} />
-        <span>{text.projection(lane, lag)}</span>
-      </div>
-    </div>
   );
 }
 
@@ -108,7 +43,7 @@ function LaneCard({ title, hint, lane, step, text, children }: {
   );
 }
 
-export function CqrsDemo({ language }: { language: Language; reducedMotion: boolean }) {
+export function CqrsDemo({ language, reducedMotion }: { language: Language; reducedMotion: boolean }) {
   const text = cqrsCopy[language];
   const { config, current, configure, controls } = useSimulation(cqrsModel, defaultCqrsConfig, 2200);
 
@@ -145,10 +80,10 @@ export function CqrsDemo({ language }: { language: Language; reducedMotion: bool
       </Card>
       <div className="comparison">
         <LaneCard title={text.single} hint={text.singleHint} lane={current.single} step={current.step} text={text}>
-          <SingleFlow lane={current.single} step={current.step} text={text} />
+          <CqrsScene lane={current.single} step={current.step} split={false} lag={config.lag} text={text} reducedMotion={reducedMotion} />
         </LaneCard>
         <LaneCard title={text.split} hint={text.splitHint} lane={current.split} step={current.step} text={text}>
-          <SplitFlow lane={current.split} step={current.step} lag={config.lag} text={text} />
+          <CqrsScene lane={current.split} step={current.step} split lag={config.lag} text={text} reducedMotion={reducedMotion} />
         </LaneCard>
       </div>
       <Card className="panel observation">

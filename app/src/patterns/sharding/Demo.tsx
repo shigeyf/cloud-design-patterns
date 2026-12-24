@@ -3,10 +3,10 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
-import { RequestBatch } from "../../simulation/RequestBatch";
 import { SettingsForm } from "../../simulation/SettingsForm";
 import { useSimulation } from "../../simulation/useSimulation";
 import { shardingCopy, type ShardingText } from "./copy";
+import { ShardingScene } from "./ShardingScene";
 import { defaultShardingConfig, overflow, rangeLabel, shardFor, shardingModel } from "./model";
 import type { Scenario, ShardingConfig, ShardingState, Strategy } from "./model";
 import "./demo.css";
@@ -53,17 +53,11 @@ function Lane({ lane, state, config, text }: {
       <h3>{sharded ? text.sharded : text.single}</h3>
       <p className="muted">{sharded ? text.shardedHint : text.singleHint}</p>
       <div className="sh-flow" data-request-flow={sharded ? "primary" : "baseline"}>
-        <div className="sh-node sh-app">
-          <strong>{sharded ? text.router : text.app}</strong>
-          <span>{sharded ? text.routerRole(strategy, shards) : text.appRole}</span>
-        </div>
-        <div className={`sh-nodes${sharded ? "" : " sh-single"}`}>
+        <ShardingScene loads={nodeLoads} capacity={capacity} step={step} sharded={sharded} text={text} />
+        <p className="sh-source-role">{sharded ? text.routerRole(strategy, shards) : text.appRole}</p>
+        <div className="sh-nodes">
           {nodeLoads.map((load, index) => (
             <div className="sh-cell" key={index}>
-              <RequestBatch key={`${index}-${step}`} batches={[
-                { count: Math.min(load, capacity), tone: "good" },
-                { count: overflow(load, capacity), tone: "bad" },
-              ]} />
               <StoreNode
                 name={sharded ? text.shard(index) : text.store}
                 role={sharded ? text.shardRole(strategy, index, rangeLabel(index, shards), shards) : text.storeRole}
