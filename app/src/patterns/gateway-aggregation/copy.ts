@@ -15,6 +15,9 @@ export type AggregationCopy = {
   assumptions: string;
   direct: string;
   gateway: string;
+  sceneClient: string;
+  sceneGateway: string;
+  sceneHelp: string;
   clock: string;
   ms: (value: number) => string;
   services: Record<ServiceId, string>;
@@ -58,6 +61,9 @@ export const aggregationCopy = {
     assumptions: "時間は仮想ミリ秒で、同じ条件を左右に適用しています。",
     direct: "ゲートウェイなし：クライアントが 3 サービスを呼ぶ",
     gateway: "ゲートウェイ集約：1 回の要求をゲートウェイが集約する",
+    sceneClient: "クライアント",
+    sceneGateway: "ゲートウェイ",
+    sceneHelp: "球は要求、チェックまたは×は応答です。高速な通信も再生中に表示します。タイムアウトには応答がありません。",
     clock: "仮想時刻",
     ms: value => `${value} 仮想 ms`,
     services: { order: "注文", shipment: "配送", profile: "顧客プロフィール" },
@@ -122,6 +128,9 @@ export const aggregationCopy = {
     assumptions: "Times are virtual milliseconds, and both sides get the same conditions.",
     direct: "Without a gateway: the client calls three services",
     gateway: "Gateway Aggregation: the gateway aggregates one request",
+    sceneClient: "Client",
+    sceneGateway: "Gateway",
+    sceneHelp: "A ball is a request; a check or cross is a response. Fast trips appear during playback too. A timeout has no response.",
     clock: "Virtual time",
     ms: value => `${value} virtual ms`,
     services: { order: "Orders", shipment: "Shipping", profile: "Customer profile" },

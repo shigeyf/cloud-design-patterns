@@ -10,6 +10,7 @@ export type StranglerCopy = {
   defectNone: string;
   defectHint: (defective: boolean) => string;
   instructions: string;
+  trafficLegend: string;
   without: string;
   withFacade: string;
   withoutNote: string;
@@ -42,6 +43,7 @@ export const copy = {
       ? "選んだ機能は、新システムへ切り替えた時点で不具合が見つかります。"
       : "不具合がない場合は、どちらも最後は新システムが100%を処理します。",
     instructions: "「1ステップ」で、機能を1つずつ移す様子を進めます。設定を変えるとステップ0に戻ります。",
+    trafficLegend: "実線はリクエスト、破線はレスポンスです。粒は機能ごとの経路を示し、数は割合を表しません。アニメーションをオフにしても表で状態を確認できます。",
     without: "一括切り替え（ビッグバン）",
     withFacade: "ストラングラーフィグ（ファサード）",
     withoutNote: "すべての機能が揃ってから、一度に新システムへ切り替えます。",
@@ -98,6 +100,7 @@ export const copy = {
       ? "The defect appears as soon as the chosen feature is switched to the new system."
       : "Without a defect, both approaches end with the new system serving 100%.",
     instructions: "“Step” moves the migration forward one feature at a time. Changing a setting returns to step 0.",
+    trafficLegend: "Solid lines are requests and dashed lines are responses. Dots show each feature's route, not traffic volume. The table shows the state when animation is off.",
     without: "Big-bang cutover",
     withFacade: "Strangler Fig (facade)",
     withoutNote: "Wait until every feature is ready, then switch everything to the new system at once.",

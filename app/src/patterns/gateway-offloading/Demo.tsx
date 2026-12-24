@@ -3,27 +3,14 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Language } from "../../app/language";
 import { PlaybackControls } from "../../simulation/PlaybackControls";
-import { RequestBatch } from "../../simulation/RequestBatch";
 import { useSimulation } from "../../simulation/useSimulation";
+import { OffloadScene } from "./OffloadScene";
 import { offloadCopy } from "./copy";
 import type { OffloadCopy } from "./copy";
 import { defaultOffloadConfig, gapService, offloadModel, scenarios, serviceCounts } from "./model";
-import type { OffloadConfig, OffloadState, RequestKind } from "./model";
+import type { OffloadConfig, OffloadState } from "./model";
 import { laneStatus, metricValues, observation, serviceBadge } from "./status";
 import "./demo.css";
-
-const kinds = ["valid", "unauthenticated", "overLimit"] as const satisfies readonly RequestKind[];
-const kindTone = { valid: "good", unauthenticated: "bad", overLimit: "wait" } as const;
-
-function hopBatches(state: OffloadState, config: OffloadConfig, offloaded: boolean, hop: 1 | 2) {
-  if (config.scenario === "certificate") {
-    const working = offloaded ? state.step === 1 && hop === 1 : state.step > 0;
-    return [{ count: Number(working), tone: "wait" as const }];
-  }
-  return kinds
-    .filter(kind => !(offloaded && hop === 2 && kind !== "valid"))
-    .map(kind => ({ count: state.requests.filter(request => request.kind === kind).length, tone: kindTone[kind] }));
-}
 
 function Concerns({ text, gap }: { text: OffloadCopy; gap?: boolean }) {
   const { tls, auth, limit } = text.concerns;
@@ -50,25 +37,21 @@ function Lane({ offloaded, state, config, text }: {
     <Card as="section" className="panel lane gateway-offloading-lane" aria-label={offloaded ? text.offloaded : text.without}>
       <h3>{offloaded ? text.offloaded : text.without}</h3>
       <p className="muted">{offloaded ? text.offloadedHint : text.withoutHint}</p>
-      <div className="gateway-offloading-node gateway-offloading-source" data-request-flow={offloaded ? "primary" : "baseline"}>
-        {scenario.source}
-      </div>
-      <RequestBatch key={`in-${state.step}`} batches={hopBatches(state, config, offloaded, 1)} />
-      {offloaded
-        ? <div className="gateway-offloading-node gateway-offloading-gateway">
+      <OffloadScene key={state.step} offloaded={offloaded} state={state} config={config} text={text} />
+      {offloaded &&
+        <div className="gateway-offloading-node gateway-offloading-gateway">
             <strong>{text.gateway}</strong>
             <span className="muted">{text.gatewayHint}</span>
             <Concerns text={text} />
             <span className={certificate && !lane.edgeCertificateUpdated ? "wait" : "good"}>
               {state.step > 0 || certificate ? gatewayBadge : "—"}
             </span>
-          </div>
-        : <div className="gateway-offloading-node gateway-offloading-none">{text.noGateway}</div>}
-      <RequestBatch key={`out-${state.step}`} stage={1} batches={hopBatches(state, config, offloaded, 2)} />
+          </div>}
       <ul className="gateway-offloading-services" role="list" aria-label={text.serviceList}>
         {lane.services.map((service, index) => {
           const badge = serviceBadge(service, config, offloaded, text);
-          const touched = state.requests.some(request => request.service === index) || (certificate && state.step === index + 1);
+          const touched = state.requests.some(request => request.service === index && (!offloaded || request.kind === "valid"))
+            || (certificate && !offloaded && state.step === index + 1);
           return (
             <li key={index} className="gateway-offloading-service" data-touched={touched || undefined}>
               <strong>{text.serviceNames[index]}</strong>
@@ -117,6 +100,7 @@ export function GatewayOffloadingDemo({ language }: { language: Language; reduce
           </div>
         </div>
         <p>{scenario.description}</p>
+        <p className="muted">{text.routeHint}</p>
         <p className="muted gateway-offloading-legend">
           <span>{text.legend}:</span>
           {scenario.legend.map(([tone, label]) => <span key={tone}><span className={tone} aria-hidden="true">●</span> {label}</span>)}

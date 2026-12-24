@@ -5,6 +5,39 @@
 .gateway-offloading-lane .metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
 .gateway-offloading-lane .metrics div { min-width: 0; }
 .gateway-offloading-lane .metrics dt { overflow-wrap: anywhere; }
+.offload-scene { min-width: 0; }
+.offload-scene-key {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: .35rem;
+  color: var(--muted);
+  font-size: .73rem;
+  line-height: 1.25;
+}
+.offload-scene-key span { flex: 1; overflow-wrap: anywhere; }
+.offload-scene-key span:nth-child(2) { text-align: center; }
+.offload-scene-key span:last-child { text-align: right; }
+.offload-stage { display: block; width: 100%; height: auto; overflow: visible; }
+.offload-shadow { fill: color-mix(in srgb, var(--text) 12%, transparent); }
+.offload-request-rail, .offload-response-rail { fill: none; stroke: var(--muted); stroke-width: 2; }
+.offload-response-rail { stroke-dasharray: 4 3; }
+.offload-arrow { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.offload-service-name { fill: var(--text); font-size: 9px; font-weight: 700; }
+.offload-packet { opacity: 0; }
+.offload-packet circle { fill: var(--good); stroke: var(--surface); stroke-width: 1.5; }
+.offload-packet[data-kind="unauthenticated"] circle { fill: var(--bad); }
+.offload-packet[data-kind="overLimit"] circle { fill: var(--wait); }
+.offload-packet[data-response] circle { fill: var(--good); }
+.offload-packet[data-rejected] circle { fill: var(--bad); }
+.offload-packet path { fill: none; stroke: white; stroke-width: 1.5; stroke-linecap: round; }
+.motion-enabled .offload-packet { animation: offload-travel 220ms linear both; }
+.motion-enabled .offload-packet[data-response] { animation-direction: reverse; }
+@keyframes offload-travel {
+  0% { opacity: 0; transform: translateX(0); }
+  5%, 95% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(var(--offload-distance)); }
+}
 .gateway-offloading-node {
   display: grid;
   justify-items: center;
@@ -64,12 +97,4 @@
 .gateway-offloading-service[data-touched] {
   border-color: var(--text);
   box-shadow: 0 0 0 1px var(--text);
-}
-@media (width > 51rem) {
-  .gateway-offloading-demo .comparison { row-gap: .45rem; }
-  .gateway-offloading-lane {
-    /* Share heading, flow, services, status and metrics rows across both lanes. */
-    grid-row: span 9;
-    grid-template-rows: subgrid;
-  }
 }
